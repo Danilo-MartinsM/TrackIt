@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from datetime import datetime
 import uuid
@@ -157,6 +158,8 @@ def tela_dashboard(
     request: Request,
     busca: str | None = None,
     filtro_local: str | None = None,
+    filtro_usuario: str | None = None,
+    filtro_setor: str | None = None,
     db: Session = Depends(get_db)
 ):
     # 1. Montamos a base da busca (sem o .all() ainda)
@@ -164,4 +167,57 @@ def tela_dashboard(
 
     # 2. Se a variável 'busca' tiver algum texto, adicionamos o filtro de nome
     if busca:
-        query_equipamentos = query_equipamentos.filter(models.Equipamento.nome.contains(busca))
+        query_equipamentos = query_equipamentos.filter(or_(
+            models.Equipamento.nome.contains(busca),
+            models.Equipamento.patrimonio.contains(busca),
+            models.Equipamento.numero_serie.contains(busca)
+            )
+        )
+
+    if filtro_local:
+        query_equipamentos = query_equipamentos.filter(models.Equipamento.local_atual_id == int(filtro_local))
+    if filtro_usuario:
+        query_equipamentos = query_equipamentos.filter(models.Equipamento.responsavel_atual_id == int(filtro_usuario))
+    if filtro_setor:
+        query_equipamentos = query_equipamentos.filter(models.Equipamento.setor_atual_id == int(filtro_setor))
+
+    equipamentos = query_equipamentos.all()
+    locais = db.query(models.Local).all()
+    usuarios = db.query(models.Usuario).all()
+    setores = db.query(models.Setor).all()
+
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard.html",
+        context={
+            "equipamentos": equipamentos,
+            "locais": locais,
+            "usuarios": usuarios,
+            "setores": setores,
+            "busca": busca,
+            "filtro_local": filtro_local,
+            "filtro_usuario": filtro_usuario,
+            "filtro_setor": filtro_setor
+        }
+    )
+
+
+# =====================================================================
+# ROTA ADMINISTRATIVA: GERENCIAR EQUIPAMENTO
+# =====================================================================
+
+@app.get("/equipamento/{equipamento_id}")
+def tela_detalhes(
+    request: Request,
+    equipamento_id: str,
+    db: Session = Depends(get_db)
+):
+    equipamento = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
+
+    return templates.TemplateResponse(
+        request= request,
+        name="detalhes.html",
+        context={
+            "equipamento": equipamento
+        }
+    )

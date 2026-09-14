@@ -13,6 +13,7 @@ class EquipamentoCriar(BaseModel):
     patrimonio : str | None = None
     numero_serie : str | None = None
     observacao : str | None = None
+    responsavel_atual_id: int
     local_atual_id : int
 
 class UsuarioCriar(BaseModel):
@@ -40,3 +41,4 @@ class MovimentacaoCriar(BaseModel):
     responsavel_id : int | None = None
     recebedor_externo : str | None = None
     entregador_id : int
+    observacao: str | None = None

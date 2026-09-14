@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 p-6">
+    <main>
+        <div>
+            <form class="bg-white rounded-xl shadow-md p-6 mb-6 flex flex-wrap gap-4" action="/dashboard" method="GET">
+                <input class="flex-1 rounded-md border border-gray-300 p-2 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" type="text" name="busca" value="{{ busca if busca else '' }}" placeholder="Buscar...">
+                <select class="rounded-md border border-gray-300 p-2 outline-none" name="filtro_local" id="local_id">
+                    <option value="">Selecione um local...</option>
+                    {% for local in locais %}
+                        <option value="{{ local.id }}" {{ 'selected' if local.id|string == filtro_local else '' }}>{{ local.nome }}</option>
+                    {% endfor %}
+                </select>
+                <select class="border border-gray-300 rounded-md p-2 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" name="filtro_usuario" id="usuario_id">
+                    <option value="">Selecione um Usuário/Responsável...</option>
+                    {% for usuario in usuarios %}
+                        <option value="{{ usuario.id }}" {{ 'selected' if usuario.id|string == filtro_usuario else '' }}>{{ usuario.nome }}</option>
+                    {% endfor %}
+                </select>
+                <select class="border border-gray-300 rounded-md p-2 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" name="filtro_setor" id="setor_id">
+                    <option value="">Selecione um setor...</option>
+                    {% for setor in setores %}
+                        <option value="{{ setor.id }}" {{ 'selected' if setor.id|string == filtro_setor else '' }}>{{ setor.nome }}</option>
+                    {% endfor %}
+                </select>
+                <button class="bg-blue-600 text-white font-bold py-2 px-4 rounded hover:bg-blue-700 transition">Buscar</button>
+            </form>
+            <div>
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">Nome</th>
+                            <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">Patrimônio</th>
+                            <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">Nº de Série</th>
+                            <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">Local</th>
+                            <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">Responsável</th>
+                            <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">Setor</th>
+                            <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">Última movimentação</th>
+                            <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase flex justify-center">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for equipamento in equipamentos %}
+                        <tr>
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.nome }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.patrimonio if equipamento.patrimonio else 'Não definido'}}</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.numero_serie if equipamento.numero_serie else 'Não definido'}}</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.local.nome }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.responsavel.nome if equipamento.responsavel else 'Não definido'}}</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.setor.nome if equipamento.setor else 'Não definido'}}</td>
+
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.data_ultima_movimentacao }}</td>
+                            <td class="px-6 py-4 text-sm font-medium">
+                                <div class="flex gap-2 flex justify-center">
+                                    <a href="/equipamento/{{ equipamento.id }}" class="text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-md transition">
+                                        <i class="fa-solid fa-pen mr-1"></i> Editar
+                                    </a>
+                                    <a href="/bipar/{{ equipamento.id }}" class="text-blue-600 hover:text-blue-900 bg-blue-100 hover:bg-blue-200 px-3 py-1 rounded-md transition">
+                                        <i class="fa-solid fa-exchange-alt mr-1"></i> Transferir
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalhes</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+        <!-- O Cartão Principal -->
+    <div class="bg-white rounded-xl shadow-md p-6 mb-6">
+        
+        <!-- O contêiner flexível que joga um item para cada lado -->
+        <div class="flex justify-between items-start">
+            
+            <!-- LADO ESQUERDO: Dados e Formulário -->
+            <div class="flex-1 pr-4">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Editar Equipamento</h2>
+                <form class="space-y-4">
+    
+                    <!-- CAMPO NOME -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Nome do Equipamento</label>
+                        <input type="text" name="nome" value="{{ equipamento.nome }}" class="mt-1 block w-full rounded-md border border-gray-300 p-2 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Patrimônio</label>
+                        <input type="text" name="patrimonio" value="{{ equipamento.patrimonio }}" class="mt-1 block w-full rounded-md border border-gray-300 p-2 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">N° de série</label>
+                        <input type="text" name="numero_serie" value="{{ equipamento.numero_serie }}" class="mt-1 block w-full rounded-md border border-gray-300 p-2 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                    </div>
+
+                    <!-- BOTÕES -->
+                    <div class="flex gap-4 pt-4">
+                        <button type="submit" class="bg-blue-600 text-white font-bold py-2 px-4 rounded hover:bg-blue-700 transition">Salvar Alterações</button>
+                        <button type="button" class="bg-red-600 text-white font-bold py-2 px-4 rounded hover:bg-red-700 transition">Excluir Equipamento</button>
+                    </div>
+
+                </form>
+            </div>
+
+            <!-- LADO DIREITO: O QR Code -->
+            <div class="flex flex-col items-center border border-gray-200 p-2 rounded-lg">
+                <!-- A API gera a imagem usando o ID do seu equipamento! -->
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data={{ equipamento.id }}" alt="QR Code do Equipamento">
+                <span class="text-xs text-gray-500 mt-2">ID: {{ equipamento.id[:8] }}...</span>
+            </div>
+
+        </div>
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr>
+                    <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">Data/hora</th>
+                    <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">Local de destino</th>
+                    <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">setor</th>
+                    <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">responsavel</th>
+                    <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">observação</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+                {% for movimentacao in equipamento.movimentacoes %}
+                <tr>
+                    <td class="px-6 py-4 text-sm text-gray-700">{{ movimentacao.data_hora }}</td>
+                    <td class="px-6 py-4 text-sm text-gray-700">{{ movimentacao.local.nome }}</td>
+                    <td class="px-6 py-4 text-sm text-gray-700">{{ movimentacao.setor.nome }}</td>
+                    <td class="px-6 py-4 text-sm text-gray-700">{{ movimentacao.recebedor.nome }}</td>
+                    <td class="px-6 py-4 text-sm text-gray-700">{{ movimentacao.observacao }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

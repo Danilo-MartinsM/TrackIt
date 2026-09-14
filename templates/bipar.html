@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -80,6 +80,8 @@
                 <input type="text" id="recebedor_externo" placeholder="Ex: Dr. Plantonista" class="mt-1 block w-full rounded-md border border-gray-300 p-2">
             </div>
 
+            <textarea id="observacao" class="mt-1 block w-full rounded-md border border-gray-300 p-2" placeholder="Observações..."></textarea>
+
             <!-- BOTÃO DE ENVIO -->
             <button onclick="registrarMovimentacao()" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded hover:bg-blue-700 mt-4">
                 Confirmar Transferência
@@ -114,6 +116,8 @@
             const entregador_id = document.getElementById("entregador_id").value;
             const entregador_id_int = parseInt(entregador_id); // Obrigatório
 
+            const observacao = document.getElementById("observacao").value
+
             // TRAVA NO JAVASCRIPT: Se ambos estiverem vazios, avisa e para a função (return)
             if (!responsavel_id && !recebedor_externo) {
                 alert("Por favor, preencha o Responsável Interno OU o Recebedor Externo.");
@@ -134,7 +138,8 @@
                 setor_id : setor_id_int,
                 responsavel_id : responsavel_id_int,
                 recebedor_externo : recebedor_externo,
-                entregador_id : entregador_id_int
+                entregador_id : entregador_id_int,
+                observacao : observacao
             };
 
             // 4. Envio para o Backend (FastAPI) via Fetch API
