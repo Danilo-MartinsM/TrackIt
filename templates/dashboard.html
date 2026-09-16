@@ -50,12 +50,12 @@
                     <tbody class="divide-y divide-gray-200">
                         {% for equipamento in equipamentos %}
                         <tr>
-                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.nome }}</td>
-                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.patrimonio if equipamento.patrimonio else 'Não definido'}}</td>
-                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.numero_serie if equipamento.numero_serie else 'Não definido'}}</td>
-                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.local.nome }}</td>
-                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.responsavel.nome if equipamento.responsavel else 'Não definido'}}</td>
-                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.setor.nome if equipamento.setor else 'Não definido'}}</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.nome|truncate(30 , True, "...") }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.patrimonio|truncate(20, True, "...") if equipamento.patrimonio else 'Não definido'}}</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.numero_serie|truncate(20, True, "...") if equipamento.numero_serie else 'Não definido'}}</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.local.nome|truncate(20, True, "...") }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.responsavel.nome|truncate(20, True, "...") if equipamento.responsavel else 'Não definido'}}</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.setor.nome|truncate(20, True, "...") if equipamento.setor else 'Não definido'}}</td>
 
                             <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.data_ultima_movimentacao }}</td>
                             <td class="px-6 py-4 text-sm font-medium">

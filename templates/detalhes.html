@@ -47,8 +47,7 @@
             <!-- LADO DIREITO: O QR Code -->
             <div class="flex flex-col items-center border border-gray-200 p-2 rounded-lg">
                 <!-- A API gera a imagem usando o ID do seu equipamento! -->
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data={{ equipamento.id }}" alt="QR Code do Equipamento">
-                <span class="text-xs text-gray-500 mt-2">ID: {{ equipamento.id[:8] }}...</span>
+                <img src="qrcodes/{{ equipamento.id }}.png" alt="QR Code do Equipamento">
             </div>
 
         </div>

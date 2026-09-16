@@ -72,7 +72,7 @@ def criar_equipamento(pacote: schemas.EquipamentoCriar, db: Session = Depends(ge
 
     # 2. Geração do QR Code físico
     # OBS: Em produção na clínica, alterar '192.168.100.16' pelo IP do servidor na rede local
-    url_etiqueta = f"http://192.168.100.16:8000/bipar/{novo_id}"
+    url_etiqueta = f"http://192.168.62.20:8080/bipar/{novo_id}"
     imagem_qr = qrcode.make(url_etiqueta)
     
     # Salva a imagem na pasta 'qrcodes' usando o ID como nome do arquivo
