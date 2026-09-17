@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ForeignKey
+from sqlalchemy import Column, Integer, String, ForeignKey, Boolean
 from sqlalchemy.orm import relationship
 from database import Base
 
@@ -41,6 +41,7 @@ class Equipamento(Base):
     patrimonio = Column(String, nullable=True)
     numero_serie = Column(String, nullable=True)
     observacao = Column(String, nullable=True)
+    ativo = Column(Boolean, default=True)
     
     # Status atual de localização e responsabilidade
     local_atual_id = Column(Integer, ForeignKey("locais.id"), nullable=False)

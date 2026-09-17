@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from datetime import datetime
 import uuid
 import qrcode
+from fastapi.staticfiles import StaticFiles
 
 import models
 import schemas
@@ -24,6 +25,8 @@ templates = Jinja2Templates(directory="templates")
 models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
+
+app.mount("/qrcodes", StaticFiles(directory="qrcodes"), name="qrcodes")
 
 # Dependência que abre e fecha a conexão com o banco de dados a cada requisição
 def get_db():
@@ -71,11 +74,23 @@ def criar_equipamento(pacote: schemas.EquipamentoCriar, db: Session = Depends(ge
     novo_id = str(uuid.uuid4())
 
     # 2. Geração do QR Code físico
-    # OBS: Em produção na clínica, alterar '192.168.100.16' pelo IP do servidor na rede local
-    url_etiqueta = f"http://192.168.100.16:8080/bipar/{novo_id}"
-    imagem_qr = qrcode.make(url_etiqueta)
-    
-    # Salva a imagem na pasta 'qrcodes' usando o ID como nome do arquivo
+    # OBS: Em produção na clínica, alterar '192.168.100.16:8000' pelo IP do servidor na rede local
+    url_etiqueta = f"http://192.168.100.16:8000/bipar/{novo_id}"
+
+    # 1. Configurando a "receita" do QR Code para ser leve
+    qr = qrcode.QRCode(
+        version=1, # 1 é o menor tamanho de matriz possível. Ele aumenta sozinho se a URL for muito grande.
+        error_correction=qrcode.constants.ERROR_CORRECT_L, # "L" (Low) permite ler com até 7% de dano. Deixa a imagem mais limpa e leve.
+        box_size=6, # AQUI ESTÁ A MÁGICA! O padrão é 10. Reduzindo para 4, a imagem fica muito menor em pixels.
+        border=2, # O padrão é 4. Uma borda de 2 já é suficiente para a câmera ler bem.
+    )
+
+    # 2. Injetando a URL
+    qr.add_data(url_etiqueta)
+    qr.make(fit=True)
+
+    # 3. Criando e salvando a imagem final otimizada
+    imagem_qr = qr.make_image(fill_color="black", back_color="white")
     imagem_qr.save(f"qrcodes/{novo_id}.png")
     
     # 3. Salva o equipamento no banco de dados com seu ID gerado e o local inicial
@@ -221,3 +236,38 @@ def tela_detalhes(
             "equipamento": equipamento
         }
     )
+
+@app.delete("/equipamento/{equipamento_id}")
+def deletar_equipamento(
+    equipamento_id: str,
+    db: Session = Depends(get_db)
+):
+    equipamento_banco = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
+        
+    if equipamento_banco is None:
+        raise HTTPException(status_code=404, detail="Equipamento não encontrado!")
+    
+    equipamento_banco.ativo = False
+    db.commit()
+
+    return {"mensagem": "Equipamento excluído"}
+
+@app.put("/equipamento/{equipamento_id}")
+def atualizar_equipamento(
+    equipamento_id: str,
+    pacote: schemas.EquipamentoEditar,
+    db: Session = Depends(get_db)
+):
+    equipamento_banco = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
+            
+    if equipamento_banco is None:
+        raise HTTPException(status_code=404, detail="Equipamento não encontrado!")
+
+    equipamento_banco.nome = pacote.nome
+    equipamento_banco.patrimonio = pacote.patrimonio
+    equipamento_banco.numero_serie = pacote.numero_serie
+    equipamento_banco.observacao = pacote.observacao
+
+    db.commit()
+
+    return {"mensagem": "Equipamento atualizado"}

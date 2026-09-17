@@ -3,76 +3,181 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Detalhes</title>
-
+    <title>Detalhes do Equipamento</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body>
-        <!-- O Cartão Principal -->
-    <div class="bg-white rounded-xl shadow-md p-6 mb-6">
-        
-        <!-- O contêiner flexível que joga um item para cada lado -->
-        <div class="flex justify-between items-start">
+<body class="bg-gray-50 font-sans antialiased text-gray-900">
+    
+    <!-- HEADER SIMPLES -->
+    <header class="bg-white shadow-sm border-b border-gray-200 px-8 py-4 mb-8">
+        <div class="flex items-center gap-4">
+            <a href="/dashboard" class="text-gray-400 hover:text-blue-600 transition"><i class="fa-solid fa-arrow-left text-xl"></i></a>
+            <h1 class="text-xl font-bold text-gray-800">Detalhes do Ativo</h1>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 pb-12">
+        <!-- O Cartão Principal de Edição -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 mb-8 flex justify-between items-start gap-8">
             
             <!-- LADO ESQUERDO: Dados e Formulário -->
-            <div class="flex-1 pr-4">
-                <h2 class="text-2xl font-bold text-gray-800 mb-4">Editar Equipamento</h2>
-                <form class="space-y-4">
-    
-                    <!-- CAMPO NOME -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">Nome do Equipamento</label>
-                        <input type="text" name="nome" value="{{ equipamento.nome }}" class="mt-1 block w-full rounded-md border border-gray-300 p-2 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+            <div class="flex-1">
+                <h2 class="text-lg font-semibold text-gray-700 mb-6 uppercase tracking-wider border-b pb-2">Informações Base</h2>
+                
+                <form class="space-y-5" id="formEditar">
+                    <input type="hidden" id="equipamento_id" value="{{ equipamento.id }}">
+                    
+                    <!-- GRID DE 2 COLUNAS PARA POUPAR ESPAÇO -->
+                    <div class="grid grid-cols-2 gap-6">
+                        <!-- CAMPO NOME (Ocupa as 2 colunas) -->
+                        <div class="col-span-2">
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Nome do Equipamento</label>
+                            <input type="text" name="nome" value="{{ equipamento.nome }}" class="mt-1 block w-full bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 transition">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Patrimônio</label>
+                            <input type="text" name="patrimonio" value="{{ equipamento.patrimonio if equipamento.patrimonio else '' }}" class="mt-1 block w-full bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">N° de Série</label>
+                            <input type="text" name="numero_serie" value="{{ equipamento.numero_serie if equipamento.numero_serie else '' }}" class="mt-1 block w-full bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 transition">
+                        </div>
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700">Patrimônio</label>
-                        <input type="text" name="patrimonio" value="{{ equipamento.patrimonio }}" class="mt-1 block w-full rounded-md border border-gray-300 p-2 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">N° de série</label>
-                        <input type="text" name="numero_serie" value="{{ equipamento.numero_serie }}" class="mt-1 block w-full rounded-md border border-gray-300 p-2 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Observações (Padrão)</label>
+                        <textarea name="observacao" rows="2" class="mt-1 block w-full bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 transition">{{ equipamento.observacao if equipamento.observacao else '' }}</textarea>
                     </div>
 
-                    <!-- BOTÕES -->
-                    <div class="flex gap-4 pt-4">
-                        <button type="submit" class="bg-blue-600 text-white font-bold py-2 px-4 rounded hover:bg-blue-700 transition">Salvar Alterações</button>
-                        <button type="button" class="bg-red-600 text-white font-bold py-2 px-4 rounded hover:bg-red-700 transition">Excluir Equipamento</button>
-                    </div>
+                    <!-- BOTÕES REDESENHADOS -->
+                    <div class="flex items-center gap-3 pt-6 border-t border-gray-100 mt-6">
+                        <button type="submit" class="bg-blue-600 text-white font-medium py-2 px-6 rounded-lg hover:bg-blue-700 shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-check"></i> Salvar
+                        </button>
+                        
+                        <a href="/bipar/{{ equipamento.id }}" class="bg-white text-gray-700 font-medium py-2 px-6 rounded-lg border border-gray-300 hover:bg-gray-50 shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-exchange-alt text-gray-400"></i> Transferir
+                        </a>
 
+                        <button type="button" onclick="deletarEquipamento()" class="ml-auto text-red-500 hover:text-red-700 hover:bg-red-50 font-medium py-2 px-4 rounded-lg transition flex items-center gap-2">
+                            <i class="fa-solid fa-trash-can"></i> Excluir
+                        </button>
+                    </div>
                 </form>
             </div>
 
-            <!-- LADO DIREITO: O QR Code -->
-            <div class="flex flex-col items-center border border-gray-200 p-2 rounded-lg">
-                <!-- A API gera a imagem usando o ID do seu equipamento! -->
-                <img src="qrcodes/{{ equipamento.id }}.png" alt="QR Code do Equipamento">
+            <!-- LADO DIREITO: O QR Code e Status Atual (Mantido e refinado) -->
+            <div class="flex flex-col items-center border border-gray-100 p-6 rounded-2xl bg-gray-50 w-72 shadow-inner">
+                <div class="bg-white p-2 rounded-xl shadow-sm mb-4">
+                    <img src="/qrcodes/{{ equipamento.id }}.png" alt="QR Code do Equipamento" class="w-32 h-32 opacity-90">
+                </div>
+                
+                <div class="w-full text-sm text-gray-600 space-y-3 pt-4 border-t border-gray-200">
+                    <div>
+                        <span class="block text-xs font-bold text-gray-400 uppercase mb-1">Localização Atual</span>
+                        <span class="inline-flex items-center rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-700/10">{{ equipamento.local.nome }}</span>
+                    </div>
+                    <div>
+                        <span class="block text-xs font-bold text-gray-400 uppercase mb-1">Sob Guarda De</span>
+                        <span class="text-gray-800 font-medium"><i class="fa-regular fa-user mr-1 text-gray-400"></i> {{ equipamento.responsavel.nome if equipamento.responsavel else 'Não definido' }}</span>
+                    </div>
+                </div>
             </div>
-
         </div>
-        <table class="w-full text-left border-collapse">
-            <thead>
-                <tr>
-                    <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">Data/hora</th>
-                    <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">Local de destino</th>
-                    <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">setor</th>
-                    <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">responsavel</th>
-                    <th class="px-6 py-3 text-sm font-medium text-gray-500 uppercase">observação</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-200">
-                {% for movimentacao in equipamento.movimentacoes %}
-                <tr>
-                    <td class="px-6 py-4 text-sm text-gray-700">{{ movimentacao.data_hora }}</td>
-                    <td class="px-6 py-4 text-sm text-gray-700">{{ movimentacao.local.nome }}</td>
-                    <td class="px-6 py-4 text-sm text-gray-700">{{ movimentacao.setor.nome }}</td>
-                    <td class="px-6 py-4 text-sm text-gray-700">{{ movimentacao.recebedor.nome }}</td>
-                    <td class="px-6 py-4 text-sm text-gray-700">{{ movimentacao.observacao }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+
+        <!-- O Cartão da Tabela de Histórico -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+                <h2 class="text-lg font-semibold text-gray-700"><i class="fa-solid fa-clock-rotate-left mr-2 text-gray-400"></i> Histórico de Movimentações</h2>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200">
+                        <tr>
+                            <th scope="col" class="px-6 py-4 font-medium">Data/Hora</th>
+                            <th scope="col" class="px-6 py-4 font-medium">Destino</th>
+                            <th scope="col" class="px-6 py-4 font-medium">Setor</th>
+                            <th scope="col" class="px-6 py-4 font-medium">Responsável</th>
+                            <th scope="col" class="px-6 py-4 font-medium">Entregador</th>
+                            <th scope="col" class="px-6 py-4 font-medium">Observação</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 bg-white">
+                        {% for movimentacao in equipamento.movimentacoes %}
+                        <!-- Classe hover:bg-gray-50 dá um efeito suave ao passar o mouse na linha -->
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-6 py-4 text-gray-500"><i class="fa-regular fa-calendar mr-2"></i>{{ movimentacao.data_hora }}</td>
+                            <td class="px-6 py-4 font-medium text-gray-900">{{ movimentacao.local.nome }}</td>
+                            <td class="px-6 py-4 text-gray-600">{{ movimentacao.setor.nome if movimentacao.setor else '-' }}</td>
+                            <td class="px-6 py-4 text-gray-600">{{ movimentacao.recebedor.nome if movimentacao.recebedor else '-' }}</td>
+                            <td class="px-6 py-4 text-gray-600">{{ movimentacao.entregador.nome }}</td>
+                            <!-- Max-w truncate evita que uma observação gigante quebre o layout da tabela -->
+                            <td class="px-6 py-4 text-gray-500 max-w-xs truncate" title="{{ movimentacao.observacao }}">{{ movimentacao.observacao if movimentacao.observacao else '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+    <script>
+        // ==========================================
+        // AÇÃO 1: SALVAR ALTERAÇÕES (PUT)
+        // ==========================================
+        document.getElementById("formEditar").addEventListener("submit", async function(evento) {
+            evento.preventDefault(); // Impede a página de recarregar sozinha
+
+            const id = document.getElementById("equipamento_id").value;
+            
+            // Montamos o pacote capturando o que está escrito nos inputs pelo atributo "name"
+            // Se estiver vazio, mandamos 'null' para o banco aceitar
+            const pacote = {
+                nome: document.querySelector("input[name='nome']").value,
+                patrimonio: document.querySelector("input[name='patrimonio']").value || null,
+                numero_serie: document.querySelector("input[name='numero_serie']").value || null,
+                observacao: document.querySelector("textarea[name='observacao']").value || null
+            };
+
+            const resposta = await fetch(`/equipamento/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(pacote)
+            });
+
+            if (resposta.ok) {
+                alert("Equipamento atualizado com sucesso!");
+                window.location.reload(); // Recarrega para mostrar os novos dados
+            } else {
+                alert("Erro ao atualizar o equipamento.");
+            }
+        });
+
+        // ==========================================
+        // AÇÃO 2: EXCLUIR EQUIPAMENTO (DELETE)
+        // ==========================================
+        async function deletarEquipamento() {
+            // Trava de segurança para evitar exclusão acidental
+            const confirmacao = confirm("Tem certeza que deseja excluir? Isso apagará o equipamento e todo o seu histórico permanentemente.");
+            
+            if (confirmacao) {
+                const id = document.getElementById("equipamento_id").value;
+
+                const resposta = await fetch(`/equipamento/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (resposta.ok) {
+                    alert("Equipamento excluído com sucesso!");
+                    window.location.href = "/dashboard"; // Redireciona de volta pro painel
+                } else {
+                    alert("Erro ao excluir o equipamento.");
+                }
+            }
+        }
+    </script>
 </body>
 </html>

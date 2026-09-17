@@ -42,3 +42,13 @@ class MovimentacaoCriar(BaseModel):
     recebedor_externo : str | None = None
     entregador_id : int
     observacao: str | None = None
+
+
+class EquipamentoEditar(BaseModel):
+    # Classe dedicada à edição manual da máquina.
+    # Excluímos as chaves de local e responsável para forçar o usuário
+    # a usar o botão de "Transferência" caso queira mover o ativo.
+    nome: str
+    patrimonio: str | None = None
+    numero_serie: str | None = None
+    observacao: str | None = None
