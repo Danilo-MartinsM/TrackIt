@@ -15,7 +15,6 @@ class EquipamentoCriar(BaseModel):
     observacao : str | None = None
     responsavel_atual_id: int
     local_atual_id : int
-    ativo : bool 
 
 class UsuarioCriar(BaseModel):
     # Cadastro de funcionários. O local é obrigatório, mas o setor é opcional 

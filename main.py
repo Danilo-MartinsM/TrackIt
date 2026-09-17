@@ -179,7 +179,7 @@ def tela_dashboard(
     db: Session = Depends(get_db)
 ):
     # 1. Montamos a base da busca (sem o .all() ainda)
-    query_equipamentos = db.query(models.Equipamento).filter(models.Equipamento.ativo == bool(ativo))
+    query_equipamentos = db.query(models.Equipamento).filter(models.Equipamento.ativo == bool(True))
 
     # 2. Se a variável 'busca' tiver algum texto, adicionamos o filtro de nome
     if busca:
