@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, Request
+from fastapi import FastAPI, Depends, HTTPException, Request, Form
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
@@ -6,6 +6,9 @@ from datetime import datetime
 import uuid
 import qrcode
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.sessions import SessionMiddleware
+from fastapi.responses import RedirectResponse
+from passlib.context import CryptContext
 
 import models
 import schemas
@@ -27,6 +30,16 @@ models.Base.metadata.create_all(bind=engine)
 app = FastAPI()
 
 app.mount("/qrcodes", StaticFiles(directory="qrcodes"), name="qrcodes")
+app.add_middleware(SessionMiddleware, secret_key="XFz5R4qdvzpldKJdWhhcjOKOIX19f8xa")
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+def gerar_hash(senha_plana):
+    # Transforma "1234" em "$2b$12$KjH..."
+    return pwd_context.hash(senha_plana)
+
+def verificar_senha(senha_plana, senha_criptografada):
+    # Compara "1234" com o Hash do banco e devolve True ou False
+    return pwd_context.verify(senha_plana, senha_criptografada)
 
 # Dependência que abre e fecha a conexão com o banco de dados a cada requisição
 def get_db():
@@ -42,7 +55,15 @@ def get_db():
 
 @app.post("/usuarios")
 def criar_usuario(pacote: schemas.UsuarioCriar, db: Session = Depends(get_db)):
-    novo_usuario = models.Usuario(**pacote.model_dump())
+    # 1. Converte o pacote Pydantic em um dicionário Python
+    dados_usuario = pacote.model_dump()
+    
+    # 2. Sobrescreve o PIN normal (1234) pelo PIN Criptografado ($2b$12...)
+    dados_usuario["pin"] = gerar_hash(pacote.pin)
+    
+    # 3. Salva no banco desempacotando o dicionário corrigido
+    novo_usuario = models.Usuario(**dados_usuario)
+    
     db.add(novo_usuario)
     db.commit()
     db.refresh(novo_usuario)
@@ -69,13 +90,15 @@ def criar_setor(pacote: schemas.SetorCriar, db: Session = Depends(get_db)):
 # =====================================================================
 
 @app.post("/equipamentos")
-def criar_equipamento(pacote: schemas.EquipamentoCriar, db: Session = Depends(get_db)):
+def criar_equipamento(pacote: schemas.EquipamentoCriar, 
+                      db: Session = Depends(get_db)
+                    ):
     # 1. Gera um UUID único para o equipamento (segurança contra IDs sequenciais)
     novo_id = str(uuid.uuid4())
 
     # 2. Geração do QR Code físico
-    # OBS: Em produção na clínica, alterar '192.168.100.16:8000' pelo IP do servidor na rede local
-    url_etiqueta = f"http://192.168.24.191:8080/bipar/{novo_id}"
+    # OBS: Em produção na clínica, alterar '192.168.100.16:8000 | 192.168.24.191:8080' pelo IP do servidor na rede local
+    url_etiqueta = f"http://192.168.100.16:8000/bipar/{novo_id}"
 
     # 1. Configurando a "receita" do QR Code para ser leve
     qr = qrcode.QRCode(
@@ -106,7 +129,9 @@ def criar_equipamento(pacote: schemas.EquipamentoCriar, db: Session = Depends(ge
 # =====================================================================
 
 @app.post("/movimentacoes")
-def registrar_movimentacao(pacote: schemas.MovimentacaoCriar, db: Session = Depends(get_db)):
+def registrar_movimentacao(pacote: schemas.MovimentacaoCriar, 
+                           db: Session = Depends(get_db)
+                        ):
     # Se os dois estiverem vazios, bloqueia a requisição!
     if pacote.responsavel_id is None and (pacote.recebedor_externo is None or pacote.recebedor_externo.strip() == ""):
         raise HTTPException(status_code=400, detail="É obrigatório informar o Responsável Interno OU o Recebedor Externo.")
@@ -140,7 +165,11 @@ def registrar_movimentacao(pacote: schemas.MovimentacaoCriar, db: Session = Depe
 # =====================================================================
 
 @app.get("/bipar/{equipamento_id}")
-def tela_bipar(equipamento_id: str, request: Request, db: Session = Depends(get_db)):
+def tela_bipar(
+    equipamento_id: str, 
+    request: Request, 
+    db: Session = Depends(get_db)
+):
     # 1. Busca os dados do equipamento para exibir o nome na tela
     equipamento_banco = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
     
@@ -272,3 +301,51 @@ def atualizar_equipamento(
     db.commit()
 
     return {"mensagem": "Equipamento atualizado"}
+
+@app.get("/login")
+def tela_login(
+    request: Request
+):
+    return templates.TemplateResponse(
+            request= request,
+            name="login.html",
+        )
+
+@app.post("/login")
+def validar_login(
+    request: Request,
+    pin: str = Form(...),
+    db: Session = Depends(get_db)
+):
+    usuarios = db.query(models.Usuario).all()
+
+    usuario_autenticado = None
+
+    for usuario in usuarios:
+        valido = verificar_senha(pin, usuario.senha)
+        if valido == True:
+            usuario_autenticado = usuario
+            break    
+    if usuario_autenticado is None:
+        return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+        context={
+        "request": request,
+        "erro": "Usuário ou senha incorretos!"
+    }
+    )
+    # 1. Entregando a Pulseira VIP (Gravando no Cookie)
+    request.session["usuario_id"] = usuario_autenticado.id
+    # DESAFIO A: Guarde também o "usuario_nome" e a flag "is_admin" usando a mesma lógica acima.
+    request.session["usuario_nome"] = usuario_autenticado.nome
+    request.session["admin"] = usuario_autenticado.admin
+    # 2. A Porta Certa
+    # DESAFIO B: Crie um if/else checando o "usuario_banco.is_admin".
+    if usuario_autenticado.admin == True:
+         return RedirectResponse(url="/dashboard", status_code=303)
+    else:
+        return RedirectResponse(url="/minha-area", status_code=303)
+    # Se for verdadeiro (TI), retorne: RedirectResponse(url="/dashboard", status_code=303)
+    # Se for falso (Funcionário), retorne: RedirectResponse(url="/minha-area", status_code=303)
+

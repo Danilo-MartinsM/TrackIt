@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso Restrito</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<!-- Adicionado p-4 para garantir que o cartão não encoste nas bordas em celulares pequenos -->
+<body class="bg-gray-50 flex items-center justify-center min-h-screen p-4">
+
+    <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-lg border border-gray-100 w-full max-w-sm">
+        <div class="text-center mb-8">
+            <div class="bg-blue-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-600 text-2xl">
+                <i class="fa-solid fa-fingerprint"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-800 mb-1">Acesso Rápido</h1>
+            <p class="text-sm text-gray-500">Digite seu PIN para continuar</p>
+        </div>
+
+        <form action="/login" method="POST" class="space-y-6">
+            
+            <div>
+                <div class="relative">
+                    <!-- 
+                      1. name="pin": Exatamente o que o backend espera.
+                      2. type="password": Oculta os números.
+                      3. inputmode="numeric" e pattern="[0-9]*": Força o celular a abrir o teclado numérico!
+                      4. tracking-[1em]: Dá aquele espaçamento largo entre as bolinhas da senha.
+                    -->
+                    <input 
+                        type="password" 
+                        name="pin" 
+                        required 
+                        maxlength="6"
+                        inputmode="numeric" 
+                        pattern="[0-9]*"
+                        placeholder="••••" 
+                        class="block w-full bg-gray-50 rounded-2xl border-0 py-4 text-center text-4xl tracking-[1em] text-gray-900 ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-blue-600 transition placeholder:tracking-[0.5em] placeholder:text-gray-300"
+                    >
+                </div>
+            </div>
+
+            <!-- Alerta de erro centralizado -->
+            {% if erro %}
+            <div class="bg-red-50 text-red-600 text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 font-medium">
+                <i class="fa-solid fa-circle-exclamation"></i> {{ erro }}
+            </div>
+            {% endif %}
+
+            <button type="submit" class="w-full bg-blue-600 text-white font-bold text-lg py-4 rounded-2xl hover:bg-blue-700 active:bg-blue-800 shadow-md shadow-blue-200 transition-all">
+                Entrar
+            </button>
+        </form>
+    </div>
+
+</body>
+</html>

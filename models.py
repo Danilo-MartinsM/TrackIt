@@ -20,9 +20,10 @@ class Usuario(Base):
     __tablename__ = "usuarios"
     id = Column(Integer, primary_key=True, index=True)
     nome = Column(String, nullable=False)
-    senha = Column(String, nullable=False)
+    pin = Column(String, nullable=False)
     local_id = Column(Integer, ForeignKey("locais.id"), nullable=False)
     setor_id = Column(Integer, ForeignKey("setores.id"), nullable=True)
+    admin = Column(Boolean, default=False)
 
     # Pontes virtuais do SQLAlchemy
     local = relationship("Local")
