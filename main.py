@@ -8,7 +8,6 @@ import qrcode
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 from fastapi.responses import RedirectResponse
-from passlib.context import CryptContext
 
 import models
 import schemas
@@ -32,14 +31,24 @@ app = FastAPI()
 app.mount("/qrcodes", StaticFiles(directory="qrcodes"), name="qrcodes")
 app.add_middleware(SessionMiddleware, secret_key="XFz5R4qdvzpldKJdWhhcjOKOIX19f8xa")
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-def gerar_hash(senha_plana):
-    # Transforma "1234" em "$2b$12$KjH..."
-    return pwd_context.hash(senha_plana)
+import bcrypt
 
-def verificar_senha(senha_plana, senha_criptografada):
-    # Compara "1234" com o Hash do banco e devolve True ou False
-    return pwd_context.verify(senha_plana, senha_criptografada)
+def gerar_hash(senha_plana: str) -> str:
+    # 1. O bcrypt precisa que o texto seja convertido para 'bytes' (encode)
+    senha_bytes = senha_plana.encode('utf-8')
+    # 2. Gera o "sal" aleatório
+    salt = bcrypt.gensalt()
+    # 3. Cria o hash criptografado
+    hash_bytes = bcrypt.hashpw(senha_bytes, salt)
+    # 4. Devolve como texto normal (decode) para salvar no banco
+    return hash_bytes.decode('utf-8')
+
+def verificar_senha(senha_plana: str, senha_criptografada: str) -> bool:
+    # Converte tanto a tentativa quanto o hash do banco para bytes
+    senha_bytes = senha_plana.encode('utf-8')
+    hash_bytes = senha_criptografada.encode('utf-8')
+    # O bcrypt compara e diz se é verdadeiro ou falso
+    return bcrypt.checkpw(senha_bytes, hash_bytes)
 
 # Dependência que abre e fecha a conexão com o banco de dados a cada requisição
 def get_db():
@@ -207,6 +216,18 @@ def tela_dashboard(
     ativo: bool | None = None,
     db: Session = Depends(get_db)
 ):
+    # 1. Verifica se a pessoa tem a pulseira de login
+    usuario_id = request.session.get("usuario_id")
+    if not usuario_id:
+        # Se não tem, manda para a tela de login da clínica
+        return RedirectResponse(url="/login", status_code=303)
+        
+    # 2. Verifica se a pulseira dela é da cor de TI (Admin)
+    is_admin = request.session.get("admin")
+    if not is_admin:
+        # Se ela fez login mas não é admin, manda pra área dela
+        return RedirectResponse(url="/minha-area", status_code=303)
+    
     # 1. Montamos a base da busca (sem o .all() ainda)
     query_equipamentos = db.query(models.Equipamento).filter(models.Equipamento.ativo == bool(True))
 
@@ -322,7 +343,7 @@ def validar_login(
     usuario_autenticado = None
 
     for usuario in usuarios:
-        valido = verificar_senha(pin, usuario.senha)
+        valido = verificar_senha(pin, usuario.pin)
         if valido == True:
             usuario_autenticado = usuario
             break    
@@ -349,3 +370,64 @@ def validar_login(
     # Se for verdadeiro (TI), retorne: RedirectResponse(url="/dashboard", status_code=303)
     # Se for falso (Funcionário), retorne: RedirectResponse(url="/minha-area", status_code=303)
 
+
+@app.get("/login-ti")
+def tela_login_ti(request: Request):
+    return templates.TemplateResponse(request=request, name="login_ti.html")
+
+@app.post("/login-ti")
+def validar_login_ti(
+    request: Request,
+    nome: str = Form(...),
+    senha: str = Form(...),
+    db: Session = Depends(get_db)
+):
+    # 1. Busca o usuário pelo nome direto no banco
+    usuario_banco = db.query(models.Usuario).filter(models.Usuario.nome == nome).first()
+
+    # 2. Verifica se a senha forte bate com o "pin" salvo no banco (já criptografado)
+    senha_valida = False
+    if usuario_banco:
+        senha_valida = verificar_senha(senha, usuario_banco.pin)
+
+    # DESAFIO: Escreva a lógica do IF abaixo.
+    # Nós queremos dar ERRO se: o usuario_banco não existir, OU a senha_valida for falsa, OU o usuario_banco.admin for falso.
+    if usuario_banco is None or senha_valida is False or usuario_banco.admin is False:
+        return templates.TemplateResponse(
+            request=request,
+            name="login_ti.html",
+            context={"erro": "Credenciais inválidas ou acesso negado!"}
+        )
+
+    # 3. Entregando a Pulseira VIP do TI
+    request.session["usuario_id"] = usuario_banco.id
+    request.session["usuario_nome"] = usuario_banco.nome
+    request.session["admin"] = usuario_banco.admin
+
+    return RedirectResponse(url="/dashboard", status_code=303)
+
+
+@app.get("/minha-area")
+def tela_minha_area(request: Request, db: Session = Depends(get_db)):
+    
+    # 1. Verifica se a pessoa tem a pulseira de login (qualquer um logado pode entrar aqui)
+    usuario_id = request.session.get("usuario_id")
+    if not usuario_id:
+        return RedirectResponse(url="/login", status_code=303)
+        
+    # DESAFIO: Escreva a query que busca os equipamentos.
+    # Regras: O equipamento precisa estar ATIVO (True) E o responsavel_atual_id precisa ser igual ao usuario_id da sessão.
+    meus_equipamentos = db.query(models.Equipamento).filter(
+        models.Equipamento.ativo == True,
+        models.Equipamento.responsavel_atual_id == usuario_id
+    ).all()
+    
+    return templates.TemplateResponse(
+        request=request,
+        name="minha_area.html",
+        context={
+            "equipamentos": meus_equipamentos,
+            # Passamos o nome para a tela para dar um "Olá, Fulano!"
+            "nome_usuario": request.session.get("usuario_nome") 
+        }
+    )

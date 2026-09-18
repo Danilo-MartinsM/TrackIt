@@ -24,6 +24,7 @@ class Usuario(Base):
     local_id = Column(Integer, ForeignKey("locais.id"), nullable=False)
     setor_id = Column(Integer, ForeignKey("setores.id"), nullable=True)
     admin = Column(Boolean, default=False)
+    username = Column(String, unique=True, index=True)
 
     # Pontes virtuais do SQLAlchemy
     local = relationship("Local")

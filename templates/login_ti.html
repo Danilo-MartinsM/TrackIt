@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso TI - Restrito</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-900 flex items-center justify-center min-h-screen p-4">
+
+    <div class="bg-slate-800 p-8 rounded-2xl shadow-2xl border border-slate-700 w-full max-w-sm">
+        <div class="text-center mb-8">
+            <div class="bg-slate-700 w-16 h-16 rounded-lg flex items-center justify-center mx-auto mb-4 text-emerald-400 text-2xl border border-slate-600">
+                <i class="fa-solid fa-server"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-white mb-1">Painel Administrativo</h1>
+            <p class="text-sm text-slate-400">Acesso exclusivo TI</p>
+        </div>
+
+        <form action="/login-ti" method="POST" class="space-y-5">
+            
+            <div>
+                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">Usuário de Rede</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                        <i class="fa-regular fa-user text-slate-500"></i>
+                    </div>
+                    <!-- Nome do TI -->
+                    <input type="text" name="nome" required class="block w-full bg-slate-900 rounded-lg border border-slate-700 py-2.5 pl-10 pr-3 text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition placeholder-slate-600" placeholder="Admin">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">Senha de Acesso</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                        <i class="fa-solid fa-key text-slate-500"></i>
+                    </div>
+                    <!-- Senha do TI (Que vai ser comparada com a coluna PIN) -->
+                    <input type="password" name="senha" required class="block w-full bg-slate-900 rounded-lg border border-slate-700 py-2.5 pl-10 pr-3 text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition placeholder-slate-600" placeholder="Senha">
+                </div>
+            </div>
+
+            {% if erro %}
+            <div class="bg-red-900/50 border border-red-800 text-red-200 text-sm p-3 rounded-lg flex items-center gap-2">
+                <i class="fa-solid fa-circle-exclamation"></i> {{ erro }}
+            </div>
+            {% endif %}
+
+            <button type="submit" class="w-full bg-emerald-600 text-white font-medium py-2.5 rounded-lg hover:bg-emerald-500 shadow-lg shadow-emerald-900/20 transition-all mt-4">
+                Autenticar
+            </button>
+        </form>
+    </div>
+
+</body>
+</html>
