@@ -20,6 +20,7 @@ class UsuarioCriar(BaseModel):
     # Cadastro de funcionários. O local é obrigatório, mas o setor é opcional 
     # (caso o funcionário atenda a clínica toda, por exemplo).
     nome : str
+    username : str
     pin : str
     local_id : int
     setor_id : int | None = None

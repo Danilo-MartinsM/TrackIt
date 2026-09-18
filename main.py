@@ -107,7 +107,7 @@ def criar_equipamento(pacote: schemas.EquipamentoCriar,
 
     # 2. Geração do QR Code físico
     # OBS: Em produção na clínica, alterar '192.168.100.16:8000 | 192.168.24.191:8080' pelo IP do servidor na rede local
-    url_etiqueta = f"http://192.168.100.16:8000/bipar/{novo_id}"
+    url_etiqueta = f"http://192.168.24.191:8080/bipar/{novo_id}"
 
     # 1. Configurando a "receita" do QR Code para ser leve
     qr = qrcode.QRCode(
@@ -179,6 +179,11 @@ def tela_bipar(
     request: Request, 
     db: Session = Depends(get_db)
 ):
+
+    usuario_id = request.session.get("usuario_id")
+    if not usuario_id:
+        return RedirectResponse(url="/login", status_code=303)
+        
     # 1. Busca os dados do equipamento para exibir o nome na tela
     equipamento_banco = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
     
@@ -378,12 +383,12 @@ def tela_login_ti(request: Request):
 @app.post("/login-ti")
 def validar_login_ti(
     request: Request,
-    nome: str = Form(...),
+    username: str = Form(...),
     senha: str = Form(...),
     db: Session = Depends(get_db)
 ):
-    # 1. Busca o usuário pelo nome direto no banco
-    usuario_banco = db.query(models.Usuario).filter(models.Usuario.nome == nome).first()
+    # 1. Busca o usuário pelo username direto no banco
+    usuario_banco = db.query(models.Usuario).filter(models.Usuario.username == username).first()
 
     # 2. Verifica se a senha forte bate com o "pin" salvo no banco (já criptografado)
     senha_valida = False
@@ -431,3 +436,11 @@ def tela_minha_area(request: Request, db: Session = Depends(get_db)):
             "nome_usuario": request.session.get("usuario_nome") 
         }
     )
+
+@app.get("/logout")
+def sair(request: Request):
+    # Limpa todos os dados da sessão
+    request.session.clear()
+    
+    # Manda o usuário de volta para a tela do PIN
+    return RedirectResponse(url="/login", status_code=303)
