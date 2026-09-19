@@ -27,16 +27,6 @@
 
         <!-- Agrupamento dos campos com espaçamento (space-y-4) -->
         <div class="space-y-4">
-            <!-- QUEM ESTÁ ENTREGANDO? -->
-            <div>
-                <label class="block text-sm font-medium text-gray-700">Quem está registrando? (Você)</label>
-                <select id="entregador_id" class="mt-1 block w-full rounded-md border border-gray-300 p-2">
-                    <option value="">Selecione seu nome...</option>
-                    {% for usuario in usuarios %}
-                        <option value="{{ usuario.id }}">{{ usuario.nome }}</option>
-                    {% endfor %}
-                </select>
-            </div>
 
             <!-- 1. SELEÇÃO DE DESTINO (OBRIGATÓRIO) -->
             <div>
@@ -112,9 +102,6 @@
 
             const recebedor_externo = document.getElementById("recebedor_externo").value;
             
-            // Captura o entregador
-            const entregador_id = document.getElementById("entregador_id").value;
-            const entregador_id_int = parseInt(entregador_id); // Obrigatório
 
             const observacao = document.getElementById("observacao").value
 
@@ -122,12 +109,6 @@
             if (!responsavel_id && !recebedor_externo) {
                 alert("Por favor, preencha o Responsável Interno OU o Recebedor Externo.");
                 return; 
-            }
-
-            // NOVA TRAVA: Validar se preencheu quem está entregando
-            if (!entregador_id) {
-                alert("Por favor, informe quem está registrando a movimentação.");
-                return;
             }
 
             // 3. Montagem do Pacote 
@@ -138,7 +119,6 @@
                 setor_id : setor_id_int,
                 responsavel_id : responsavel_id_int,
                 recebedor_externo : recebedor_externo,
-                entregador_id : entregador_id_int,
                 observacao : observacao
             };
 

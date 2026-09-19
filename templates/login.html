@@ -20,7 +20,9 @@
         </div>
 
         <form action="/login" method="POST" class="space-y-6">
-            
+            {% if proxima %}
+            <input type="hidden" name="proxima" value="{{ proxima }}">
+            {% endif %}
             <div>
                 <div class="relative">
                     <!-- 
@@ -53,6 +55,7 @@
                 Entrar
             </button>
         </form>
+        
     </div>
 
 </body>

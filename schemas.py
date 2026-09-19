@@ -42,7 +42,6 @@ class MovimentacaoCriar(BaseModel):
     setor_id : int | None = None
     responsavel_id : int | None = None
     recebedor_externo : str | None = None
-    entregador_id : int
     observacao: str | None = None
 
 

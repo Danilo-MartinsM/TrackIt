@@ -107,7 +107,7 @@ def criar_equipamento(pacote: schemas.EquipamentoCriar,
 
     # 2. Geração do QR Code físico
     # OBS: Em produção na clínica, alterar '192.168.100.16:8000 | 192.168.24.191:8080' pelo IP do servidor na rede local
-    url_etiqueta = f"http://192.168.24.191:8080/bipar/{novo_id}"
+    url_etiqueta = f"http://192.168.100.16:8000/bipar/{novo_id}"
 
     # 1. Configurando a "receita" do QR Code para ser leve
     qr = qrcode.QRCode(
@@ -139,6 +139,7 @@ def criar_equipamento(pacote: schemas.EquipamentoCriar,
 
 @app.post("/movimentacoes")
 def registrar_movimentacao(pacote: schemas.MovimentacaoCriar, 
+                           request: Request,
                            db: Session = Depends(get_db)
                         ):
     # Se os dois estiverem vazios, bloqueia a requisição!
@@ -148,8 +149,10 @@ def registrar_movimentacao(pacote: schemas.MovimentacaoCriar,
     # 1. Captura o timestamp do momento exato da transferência
     agora = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
 
+    usuario_logado = request.session.get("usuario_id")
+
     # 2. Cria o registro estático no Histórico (Log imutável)
-    novo_historico = models.HistoricoMovimentacao(**pacote.model_dump(), data_hora=agora)
+    novo_historico = models.HistoricoMovimentacao(**pacote.model_dump(), data_hora=agora, entregador_id = usuario_logado)
     db.add(novo_historico)
 
     # 3. Busca o equipamento para atualizar a "foto de momento" dele
@@ -182,7 +185,8 @@ def tela_bipar(
 
     usuario_id = request.session.get("usuario_id")
     if not usuario_id:
-        return RedirectResponse(url="/login", status_code=303)
+        caminho_tentado = request.url.path
+        return RedirectResponse(url=f"/login?proxima={caminho_tentado}", status_code=303)
         
     # 1. Busca os dados do equipamento para exibir o nome na tela
     equipamento_banco = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
@@ -330,17 +334,23 @@ def atualizar_equipamento(
 
 @app.get("/login")
 def tela_login(
-    request: Request
+    request: Request,
+    proxima: str | None = None
 ):
     return templates.TemplateResponse(
-            request= request,
-            name="login.html",
-        )
+        request= request,
+        name="login.html",
+        context={
+            "request": request,
+            "proxima": proxima
+        }
+    )
 
 @app.post("/login")
 def validar_login(
     request: Request,
     pin: str = Form(...),
+    proxima: str | None = Form(None),
     db: Session = Depends(get_db)
 ):
     usuarios = db.query(models.Usuario).all()
@@ -363,10 +373,12 @@ def validar_login(
     )
     # 1. Entregando a Pulseira VIP (Gravando no Cookie)
     request.session["usuario_id"] = usuario_autenticado.id
-    # DESAFIO A: Guarde também o "usuario_nome" e a flag "is_admin" usando a mesma lógica acima.
+    # DESAFIO A: Guarde também o "usuario_nome" e a flag "admin" usando a mesma lógica acima.
     request.session["usuario_nome"] = usuario_autenticado.nome
     request.session["admin"] = usuario_autenticado.admin
     # 2. A Porta Certa
+    if proxima:
+        return RedirectResponse(url=proxima, status_code=303)
     # DESAFIO B: Crie um if/else checando o "usuario_banco.is_admin".
     if usuario_autenticado.admin == True:
          return RedirectResponse(url="/dashboard", status_code=303)
