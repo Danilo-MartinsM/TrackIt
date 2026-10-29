@@ -3,58 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Acesso Restrito</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <title>Acesso pessoal · Custódia</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/site-theme.css">
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
-<body class="bg-gray-50 flex items-center justify-center min-h-screen p-4">
+<body class="auth-page">
+    <main class="auth-shell">
+        <a class="auth-brand" href="/login">CUSTÓDIA <span>·</span> ATIVOS</a>
+        <section class="auth-card" aria-labelledby="titulo-login">
+            <p class="eyebrow">Área pessoal</p>
+            <h1 id="titulo-login">Entrar com PIN</h1>
+            <p class="auth-intro">Informe seu PIN para acessar seus equipamentos e transferências.</p>
 
-    <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-lg border border-gray-100 w-full max-w-sm">
-        <div class="text-center mb-8">
-            <div class="bg-blue-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-600 text-2xl">
-                <i class="fa-solid fa-fingerprint"></i>
-            </div>
-            <h1 class="text-2xl font-bold text-gray-800 mb-1">Acesso Rápido</h1>
-            <p class="text-sm text-gray-500">Digite seu PIN para continuar</p>
-        </div>
-
-        <form action="/login" method="POST" class="space-y-6">
-            {% if proxima %}
-            <input type="hidden" name="proxima" value="{{ proxima }}">
-            {% endif %}
-            <div>
-                <div class="relative">
-                    <input 
-                        type="password" 
-                        name="pin" 
-                        required 
-                        maxlength="6"
-                        inputmode="numeric" 
-                        pattern="[0-9]*"
-                        placeholder="••••" 
-                        class="block w-full bg-gray-50 rounded-2xl border-0 py-4 text-center text-4xl tracking-[1em] text-gray-900 ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-blue-600 transition placeholder:tracking-[0.5em] placeholder:text-gray-300"
-                    >
+            <form action="/login" method="POST" class="auth-form">
+                {% if proxima %}
+                <input type="hidden" name="proxima" value="{{ proxima }}">
+                {% endif %}
+                <div class="auth-field">
+                    <label for="pin">PIN pessoal</label>
+                    <input id="pin" type="password" name="pin" required maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" placeholder="••••">
                 </div>
-            </div>
 
-            {% if erro %}
-            <div class="bg-red-50 text-red-600 text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 font-medium">
-                <i class="fa-solid fa-circle-exclamation"></i> {{ erro }}
-            </div>
-            {% endif %}
+                {% if erro %}
+                <p class="auth-error" role="alert">{{ erro }}</p>
+                {% endif %}
 
-            <button type="submit" class="w-full bg-blue-600 text-white font-bold text-lg py-4 rounded-2xl hover:bg-blue-700 active:bg-blue-800 shadow-md shadow-blue-200 transition-all">
-                Entrar
-            </button>
-        </form>
+                <button type="submit">Entrar</button>
+            </form>
 
-        <p class="text-center text-sm text-gray-500 mt-6">
-            É administrador?
-            <a href="/login-ti" class="font-semibold text-blue-600 hover:text-blue-700">Entrar no painel administrativo</a>
-        </p>
-        
-    </div>
-
+            <p class="auth-switch">É administrador? <a href="/login-ti">Entrar no painel administrativo</a></p>
+        </section>
+    </main>
 </body>
 </html>

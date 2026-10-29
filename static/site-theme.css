@@ -1,0 +1,263 @@
+:root {
+    color-scheme: light;
+    --canvas: #f5f7fa;
+    --surface: #ffffff;
+    --surface-raised: #ffffff;
+    --surface-quiet: #eef1f5;
+    --ink: #202938;
+    --muted: #596579;
+    --faint: #818b9a;
+    --line: #e1e6ed;
+    --accent: #376da8;
+    --accent-strong: #2d5c91;
+    --accent-soft: #eaf1f9;
+    --danger: #a64b42;
+    --warning: #8b6428;
+    --font-sans: Inter, "Segoe UI", sans-serif;
+}
+
+html { background: var(--canvas); }
+
+body {
+    background-color: var(--canvas) !important;
+    color: var(--ink) !important;
+    font-family: var(--font-sans) !important;
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-weight: 650;
+    letter-spacing: -.02em;
+    line-height: 1.18;
+}
+
+h1 { letter-spacing: -.025em; }
+p { line-height: 1.6; }
+label { color: var(--ink); }
+a, button, input, select, textarea { font-family: inherit; }
+
+/* Substitui as classes utilitárias frias por uma paleta curta e consistente. */
+[class~="bg-gray-50"] { background-color: var(--canvas) !important; }
+[class~="bg-gray-100"], [class~="bg-slate-100"] { background-color: var(--surface-quiet) !important; }
+[class~="bg-white"] { background-color: var(--surface) !important; }
+[class~="bg-slate-900"], [class~="bg-slate-800"], [class~="bg-slate-700"] {
+    background-color: var(--surface) !important;
+}
+[class~="bg-blue-600"], [class~="bg-blue-700"], [class~="bg-blue-500"],
+[class~="bg-emerald-600"], [class~="bg-green-600"] {
+    background-color: var(--accent) !important;
+}
+[class~="hover:bg-blue-700"]:hover, [class~="hover:bg-blue-600"]:hover,
+[class~="hover:bg-emerald-500"]:hover, [class~="hover:bg-green-700"]:hover {
+    background-color: var(--accent-strong) !important;
+}
+[class~="bg-blue-50"], [class~="bg-blue-100"], [class~="bg-indigo-50"],
+[class~="bg-indigo-100"], [class~="bg-violet-50"], [class~="bg-emerald-50"] {
+    background-color: var(--accent-soft) !important;
+}
+[class~="text-blue-400"], [class~="text-blue-500"], [class~="text-blue-600"], [class~="text-blue-700"], [class~="text-blue-800"],
+[class~="text-indigo-700"], [class~="text-emerald-400"], [class~="text-emerald-700"] {
+    color: var(--accent) !important;
+}
+[class~="text-gray-900"], [class~="text-gray-800"] { color: var(--ink) !important; }
+[class~="text-gray-700"], [class~="text-gray-600"] { color: var(--muted) !important; }
+[class~="text-gray-500"], [class~="text-gray-400"] { color: var(--faint) !important; }
+[class~="border-gray-100"], [class~="border-gray-200"], [class~="border-gray-300"] {
+    border-color: var(--line) !important;
+}
+[class~="ring-gray-200"], [class~="ring-gray-300"] { --tw-ring-color: var(--line) !important; }
+[class~="focus:ring-blue-600"]:focus, [class~="focus:ring-inset"]:focus {
+    --tw-ring-color: color-mix(in srgb, var(--accent) 28%, transparent) !important;
+}
+[class~="focus:border-blue-500"]:focus, [class~="focus:border-emerald-500"]:focus {
+    border-color: var(--accent) !important;
+}
+
+/* Nenhuma superfície de conteúdo usa brilho ou sombra pesada. */
+[class~="shadow-2xl"], [class~="shadow-xl"], [class~="shadow-lg"], [class~="shadow-md"] {
+    box-shadow: 0 8px 24px rgb(30 50 80 / 6%) !important;
+}
+[class~="shadow-sm"] { box-shadow: 0 2px 10px rgb(30 50 80 / 4%) !important; }
+[class~="shadow-inner"] { box-shadow: inset 0 1px 3px rgb(30 50 80 / 4%) !important; }
+[class*="rounded-2xl"] { border-radius: 14px !important; }
+[class*="rounded-3xl"] { border-radius: 18px !important; }
+
+header[class*="bg-white"] {
+    background-color: rgb(245 247 250 / 95%) !important;
+    border-color: var(--line) !important;
+    box-shadow: none !important;
+}
+
+main { color: var(--ink); }
+button, a[class*="bg-blue-"], a[class*="bg-emerald-"],
+button[class*="bg-blue-"], button[class*="bg-green-"] {
+    transition: background-color .16s ease, color .16s ease, transform .12s ease, box-shadow .16s ease;
+}
+button:active, a[class*="bg-blue-"]:active, button[class*="bg-green-"]:active {
+    transform: scale(.98);
+}
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 3px solid rgb(55 109 168 / 24%);
+    outline-offset: 2px;
+}
+
+input:not([type="checkbox"]):not([type="radio"]), textarea, select {
+    color: var(--ink);
+}
+input::placeholder, textarea::placeholder { color: #93978f; }
+
+/* Abas usam uma linha de seleção em vez de uma grade de cartões. */
+nav[aria-label="Tipos de cadastro"], nav[aria-label="Tipos de registro"] {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    gap: .25rem !important;
+}
+.tab-botao {
+    border-radius: 0 !important;
+    color: var(--muted) !important;
+    border-bottom: 2px solid transparent !important;
+    padding: .85rem .7rem !important;
+}
+.tab-botao:hover { background: transparent !important; color: var(--ink) !important; }
+.tab-botao.ativa {
+    color: var(--accent) !important;
+    border-bottom-color: var(--accent) !important;
+    background: transparent !important;
+}
+
+/* Conteúdo agrupado por fundo e espaço, sem contornos em cada cartão. */
+.painel-cadastro, .painel-admin > article, .painel-admin > [data-lista-controles],
+main > form.bg-white, main > div.bg-white[class*="rounded"],
+main > section.bg-white[class*="rounded"] {
+    border-color: transparent !important;
+    box-shadow: 0 2px 12px rgb(30 50 80 / 4%) !important;
+}
+.overflow-x-auto[class*="rounded-b-2xl"] { border-color: transparent !important; }
+.painel-admin > article { border-bottom: 1px solid var(--line) !important; }
+.painel-admin > article + article { margin-top: .7rem; }
+
+.campo-form, .campo-pesquisa, input[class*="ring-inset"], textarea[class*="ring-inset"] {
+    background-color: var(--surface-raised) !important;
+    border-color: var(--line) !important;
+    border-radius: 9px !important;
+    box-shadow: none;
+    min-height: 42px;
+}
+.campo-form:focus, .campo-pesquisa:focus, input[class*="ring-inset"]:focus, textarea[class*="ring-inset"]:focus {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px rgb(55 109 168 / 12%) !important;
+}
+
+/* O painel é uma ferramenta de trabalho: dados alinhados e leitura compacta. */
+#linhasEquipamentos tr { border-color: var(--line) !important; }
+#linhasEquipamentos tr:hover { background-color: #f1f4f8 !important; }
+table thead { background-color: var(--surface-quiet) !important; }
+table th { color: var(--muted) !important; letter-spacing: .04em; }
+table td { line-height: 1.45; }
+
+/* Drawer administrativo segue a mesma superfície e usa apenas o tom de ação. */
+#menuAdmin { background: var(--surface) !important; box-shadow: 12px 0 32px rgb(30 50 80 / 8%) !important; }
+#menuFundo { background: rgb(20 32 50 / 30%) !important; }
+#menuAdmin nav a[class*="bg-blue-50"] { background: var(--accent-soft) !important; }
+
+/* Select pesquisável mantém aparência nativa, com foco e lista no mesmo tema. */
+.select-busca-entrada {
+    background: var(--surface-raised) !important;
+    border-color: var(--line) !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+}
+.select-busca-entrada:focus {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px rgb(55 109 168 / 12%) !important;
+}
+.select-busca-lista { border-color: var(--line) !important; box-shadow: 0 12px 24px rgb(30 50 80 / 10%) !important; }
+.select-busca-opcao:hover, .select-busca-opcao[aria-selected="true"] {
+    background: var(--accent-soft) !important;
+    color: var(--accent-strong) !important;
+}
+
+/* Login usa uma única coluna para manter o acesso direto e sem distrações. */
+.auth-page {
+    min-height: 100vh;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 1.5rem !important;
+    background: var(--canvas) !important;
+}
+.auth-shell { width: min(100%, 420px); }
+.auth-brand { display: inline-block; margin: 0 0 1.25rem .15rem; color: var(--ink); font-size: .82rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.auth-brand span { color: var(--accent); }
+.auth-form-side { display: block; width: 100%; }
+.auth-card {
+    width: 100%;
+    padding: 2rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface) !important;
+    box-shadow: 0 8px 24px rgb(30 50 80 / 5%) !important;
+}
+.auth-card h1, .auth-card h2 { margin: .35rem 0 0; font-size: 1.65rem; letter-spacing: -.025em; }
+.auth-card .auth-intro { margin-top: .5rem; margin-bottom: 1.5rem; color: var(--muted); }
+.auth-card label { display: block; margin-bottom: .5rem; color: var(--muted); font-size: .83rem; font-weight: 600; }
+.auth-card input:not([type="checkbox"]) {
+    width: 100%; min-height: 48px; border: 1px solid var(--line) !important;
+    border-radius: 8px !important; background: var(--surface-raised) !important;
+    padding: .75rem .9rem; color: var(--ink) !important; box-shadow: none !important;
+}
+.auth-card input[type="password"][name="pin"] { text-align: left !important; font-size: 1.2rem !important; letter-spacing: .35em !important; }
+.auth-form { display: flex; flex-direction: column; gap: 1.15rem; }
+.auth-card button[type="submit"] {
+    min-height: 48px; border: 0; border-radius: 9px !important; background: var(--accent) !important;
+    color: white !important; font-size: .96rem !important; font-weight: 650; box-shadow: none !important;
+}
+.auth-card button[type="submit"]:hover { background: var(--accent-strong) !important; }
+.auth-error { margin: 0; padding: .75rem .9rem; border-radius: 8px; background: #f4e8e5; color: var(--danger); font-size: .88rem; }
+.auth-card .auth-switch { margin-top: 1.5rem; color: var(--muted); font-size: .88rem; }
+.auth-card .auth-switch a { color: var(--accent) !important; font-weight: 700; }
+
+/* Área pessoal: lista de custódia com largura de leitura confortável. */
+.area-header {
+    background: var(--surface) !important;
+    color: var(--ink) !important;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 1.2rem clamp(1rem, 4vw, 3rem) !important;
+}
+.area-header p { color: var(--muted) !important; }
+.area-header h1 { font-size: clamp(1.5rem, 3vw, 2.1rem); }
+.area-header .area-actions a { color: var(--ink); }
+.area-header [class~="text-white"] { color: var(--ink) !important; }
+.area-header [class*="bg-white/"] { background: var(--surface-quiet) !important; }
+.area-header [class*="bg-white/"]:hover { background: var(--accent-soft) !important; }
+.area-content { max-width: 76rem !important; padding-top: 2rem !important; }
+.equipment-row { background: var(--surface) !important; border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; box-shadow: none !important; }
+.eyebrow { color: var(--accent); font-size: .78rem; font-weight: 600; letter-spacing: .01em; }
+.page-intro { padding: .85rem 0 1.1rem; border-bottom: 1px solid var(--line); }
+.campo-form:focus { box-shadow: 0 0 0 3px rgb(55 109 168 / 12%) !important; }
+
+/* Transferência e edição: duas colunas assimétricas, com foco no formulário. */
+.transfer-page { min-height: 100vh; padding: clamp(1rem, 4vw, 3.5rem) !important; }
+.transfer-card { max-width: 760px !important; margin: 0 auto !important; padding: clamp(1.25rem, 4vw, 2.5rem) !important; border-radius: 14px !important; box-shadow: 0 5px 24px rgb(30 50 80 / 5%) !important; }
+.asset-overview { align-items: stretch !important; }
+.asset-main { flex: 1 1 68% !important; }
+.asset-qr { flex: 0 0 270px; width: 270px !important; background: var(--surface-quiet) !important; border: 0 !important; box-shadow: none !important; }
+
+@media (max-width: 760px) {
+    .auth-page { padding: 1rem !important; }
+    .auth-card { padding: 1.5rem; }
+    .area-content { padding-top: 1.25rem !important; }
+    .asset-overview { flex-direction: column; }
+    .asset-qr { width: 100% !important; flex-basis: auto; }
+    main > form.bg-white { padding: 1rem !important; }
+}

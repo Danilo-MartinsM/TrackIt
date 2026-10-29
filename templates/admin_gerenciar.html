@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administrar cadastros</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/select-busca.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/site-theme.css">
+    <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
+</head>
+<body class="min-h-screen bg-gray-50 font-sans text-gray-900">
+    <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/95 px-4 py-4 shadow-sm backdrop-blur sm:px-8">
+        <div class="mx-auto flex max-w-7xl items-center gap-4">
+            <button type="button" onclick="abrirMenu()" aria-label="Abrir menu" class="rounded-lg p-2 text-gray-600 transition hover:bg-gray-100 hover:text-blue-700"><i class="fa-solid fa-bars text-xl"></i></button>
+            <div><p class="text-xs font-bold uppercase tracking-widest text-blue-600">Administração</p><h1 class="text-lg font-bold text-gray-900">Gerenciar cadastros</h1></div>
+            <a href="/dashboard" class="ml-auto rounded-lg px-3 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-100"><i class="fa-solid fa-arrow-left mr-2"></i><span class="hidden sm:inline">Voltar ao painel</span><span class="sm:hidden">Painel</span></a>
+        </div>
+    </header>
+
+    <div id="menuFundo" onclick="fecharMenu()" class="fixed inset-0 z-40 hidden bg-gray-900/40"></div>
+    <aside id="menuAdmin" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] -translate-x-full bg-white shadow-2xl transition-transform duration-300" aria-label="Menu administrativo">
+        <div class="flex items-center justify-between border-b border-gray-100 px-6 py-5"><div><p class="text-xs font-bold uppercase tracking-wider text-blue-600">Custódia</p><h2 class="font-bold text-gray-900">Menu administrativo</h2></div><button type="button" onclick="fecharMenu()" aria-label="Fechar menu" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100"><i class="fa-solid fa-xmark"></i></button></div>
+        <nav class="space-y-1 p-3">
+            <a href="/dashboard" class="flex items-center gap-3 rounded-xl px-4 py-3 font-medium text-gray-700 hover:bg-gray-50"><i class="fa-solid fa-chart-line w-5"></i>Painel de ativos</a>
+            <a href="/admin/cadastros" class="flex items-center gap-3 rounded-xl px-4 py-3 font-medium text-gray-700 hover:bg-gray-50"><i class="fa-solid fa-square-plus w-5"></i>Cadastros</a>
+            <a href="/admin/administracao?aba=usuarios" class="flex items-center gap-3 rounded-xl bg-blue-50 px-4 py-3 font-semibold text-blue-700"><i class="fa-solid fa-sliders w-5"></i>Administrar registros</a>
+        </nav>
+        <div class="absolute bottom-0 left-0 right-0 border-t border-gray-100 p-4"><p class="mb-3 px-2 text-sm text-gray-500">{{ nome_usuario }}</p><a href="/logout" class="flex items-center gap-3 rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-50"><i class="fa-solid fa-arrow-right-from-bracket w-5"></i>Sair</a></div>
+    </aside>
+
+    <main class="mx-auto max-w-6xl px-4 py-8 sm:px-8">
+        <section class="page-intro mb-7">
+            <p class="eyebrow">Manutenção de registros</p>
+            <h2 class="mt-2 text-2xl font-bold">Administrar cadastros</h2>
+            <p class="mt-2 max-w-3xl text-sm text-gray-600">Atualize dados e permissões. Desativar preserva os vínculos e o histórico do sistema.</p>
+        </section>
+
+        <nav class="mb-6 grid grid-cols-3 gap-2 rounded-2xl border border-gray-100 bg-white p-2 shadow-sm" aria-label="Tipos de registro">
+            <button data-tab="usuarios" onclick="selecionarAba('usuarios')" class="tab-botao px-2 py-3 text-sm font-semibold transition">Usuários</button>
+            <button data-tab="setores" onclick="selecionarAba('setores')" class="tab-botao px-2 py-3 text-sm font-semibold transition">Setores</button>
+            <button data-tab="unidades" onclick="selecionarAba('unidades')" class="tab-botao px-2 py-3 text-sm font-semibold transition">Unidades</button>
+        </nav>
+
+        <section data-panel="usuarios" class="painel-admin space-y-4">
+            {% for usuario in usuarios %}
+            <article class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <div><h3 class="font-bold text-gray-900">{{ usuario.nome }}</h3><p class="text-sm text-gray-500">{{ 'Administrador' if usuario.admin else 'Funcionário' }} · {{ 'Ativo' if usuario.ativo else 'Desativado' }}</p></div>
+                    {% if usuario.ativo %}<span class="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700">Ativo</span>{% else %}<span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-bold text-gray-600">Desativado</span>{% endif %}
+                </div>
+                <form class="form-usuario grid gap-4 sm:grid-cols-2" data-id="{{ usuario.id }}">
+                    <label class="text-sm font-semibold text-gray-700">Nome<input name="nome" value="{{ usuario.nome }}" required class="campo-form"></label>
+                    <label class="text-sm font-semibold text-gray-700">Nome de usuário<input name="username" value="{{ usuario.username }}" required class="campo-form"></label>
+                    <label class="text-sm font-semibold text-gray-700">Unidade<select data-busca name="local_id" required class="campo-form">{% for local in locais %}<option value="{{ local.id }}" {% if usuario.local_id == local.id %}selected{% endif %}>{{ local.nome }}{% if not local.ativo %} (desativada){% endif %}</option>{% endfor %}</select></label>
+                    <label class="text-sm font-semibold text-gray-700">Setor<select data-busca name="setor_id" class="campo-form"><option value="">Sem setor</option>{% for setor in setores %}<option value="{{ setor.id }}" {% if usuario.setor_id == setor.id %}selected{% endif %}>{{ setor.nome }}{% if not setor.ativo %} (desativado){% endif %}</option>{% endfor %}</select></label>
+                    <label class="flex items-center gap-3 rounded-xl border border-gray-200 p-3 text-sm font-semibold text-gray-700 sm:col-span-2"><input name="admin" type="checkbox" {% if usuario.admin %}checked{% endif %} class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-600">Permissão administrativa</label>
+                    <details class="rounded-xl border border-gray-200 p-4 sm:col-span-2"><summary class="cursor-pointer text-sm font-semibold text-gray-700">Redefinir credenciais (opcional)</summary><div class="mt-4 grid gap-4 sm:grid-cols-2"><label class="text-sm font-semibold text-gray-700">Novo PIN<input name="pin" type="password" inputmode="numeric" maxlength="6" class="campo-form" placeholder="Deixe vazio para manter"></label><label class="text-sm font-semibold text-gray-700">Nova senha admin<input name="senha_admin" type="password" minlength="8" class="campo-form" placeholder="Deixe vazio para manter"></label></div></details>
+                    <div data-feedback class="hidden rounded-xl px-4 py-3 text-sm sm:col-span-2"></div>
+                    <div class="flex flex-wrap gap-2 sm:col-span-2">
+                        <button class="rounded-xl bg-blue-600 px-4 py-2.5 font-bold text-white transition hover:bg-blue-700"><i class="fa-solid fa-floppy-disk mr-2"></i>Salvar alterações</button>
+                        <button type="button" onclick="alterarStatus('usuarios', {{ usuario.id }}, {{ 'false' if usuario.ativo else 'true' }}, this)" class="rounded-xl border border-gray-300 px-4 py-2.5 font-semibold text-gray-700 transition hover:bg-gray-50">{{ 'Desativar usuário' if usuario.ativo else 'Reativar usuário' }}</button>
+                    </div>
+                </form>
+            </article>
+            {% else %}<p class="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">Nenhum usuário cadastrado.</p>{% endfor %}
+        </section>
+
+        <section data-panel="setores" class="painel-admin hidden space-y-4">
+            {% for setor in setores %}
+            <article class="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:flex-row sm:items-end sm:p-6">
+                <form class="form-nome flex-1" data-kind="setores" data-id="{{ setor.id }}"><label class="text-sm font-semibold text-gray-700">Nome do setor<input name="nome" value="{{ setor.nome }}" required class="campo-form"></label><div data-feedback class="hidden mt-3 rounded-xl px-4 py-3 text-sm"></div><button class="mt-3 rounded-xl bg-blue-600 px-4 py-2.5 font-bold text-white transition hover:bg-blue-700"><i class="fa-solid fa-floppy-disk mr-2"></i>Salvar</button></form>
+                <div class="flex items-center gap-3"><span class="text-sm {{ 'text-green-700' if setor.ativo else 'text-gray-500' }}">{{ 'Ativo' if setor.ativo else 'Desativado' }}</span><button type="button" onclick="alterarStatus('setores', {{ setor.id }}, {{ 'false' if setor.ativo else 'true' }}, this)" class="rounded-xl border border-gray-300 px-4 py-2.5 font-semibold text-gray-700 hover:bg-gray-50">{{ 'Desativar' if setor.ativo else 'Reativar' }}</button></div>
+            </article>
+            {% else %}<p class="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">Nenhum setor cadastrado.</p>{% endfor %}
+        </section>
+
+        <section data-panel="unidades" class="painel-admin hidden space-y-4">
+            {% for unidade in locais %}
+            <article class="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:flex-row sm:items-end sm:p-6">
+                <form class="form-nome flex-1" data-kind="unidades" data-id="{{ unidade.id }}"><label class="text-sm font-semibold text-gray-700">Nome da unidade<input name="nome" value="{{ unidade.nome }}" required class="campo-form"></label><div data-feedback class="hidden mt-3 rounded-xl px-4 py-3 text-sm"></div><button class="mt-3 rounded-xl bg-blue-600 px-4 py-2.5 font-bold text-white transition hover:bg-blue-700"><i class="fa-solid fa-floppy-disk mr-2"></i>Salvar</button></form>
+                <div class="flex items-center gap-3"><span class="text-sm {{ 'text-green-700' if unidade.ativo else 'text-gray-500' }}">{{ 'Ativa' if unidade.ativo else 'Desativada' }}</span><button type="button" onclick="alterarStatus('unidades', {{ unidade.id }}, {{ 'false' if unidade.ativo else 'true' }}, this)" class="rounded-xl border border-gray-300 px-4 py-2.5 font-semibold text-gray-700 hover:bg-gray-50">{{ 'Desativar' if unidade.ativo else 'Reativar' }}</button></div>
+            </article>
+            {% else %}<p class="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">Nenhuma unidade cadastrada.</p>{% endfor %}
+        </section>
+    </main>
+
+    <style>
+        .campo-form { display:block; width:100%; margin-top:.5rem; border:1px solid var(--line); border-radius:9px; background:var(--surface-raised); padding:.7rem .85rem; color:var(--ink); font-weight:400; outline:none; }
+        .campo-form:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgb(55 109 168 / 12%); }
+        .tab-botao { color:var(--muted); border-bottom:2px solid transparent; }
+        .tab-botao:hover { background:transparent; color:var(--ink); }
+        .tab-botao.ativa { background:transparent; color:var(--accent); border-bottom-color:var(--accent); }
+    </style>
+    <script>
+        function abrirMenu() {
+            document.getElementById("menuAdmin").classList.remove("-translate-x-full");
+            document.getElementById("menuFundo").classList.remove("hidden");
+        }
+
+        function fecharMenu() {
+            document.getElementById("menuAdmin").classList.add("-translate-x-full");
+            document.getElementById("menuFundo").classList.add("hidden");
+        }
+
+        function selecionarAba(aba) {
+            document.querySelectorAll("[data-panel]").forEach(painel => painel.classList.toggle("hidden", painel.dataset.panel !== aba));
+            document.querySelectorAll("[data-tab]").forEach(botao => botao.classList.toggle("ativa", botao.dataset.tab === aba));
+            history.replaceState(null, "", `/admin/administracao?aba=${aba}`);
+        }
+
+        function configurarListaPaginada(painel) {
+            const registros = [...painel.querySelectorAll(":scope > article")];
+            const tamanhoPagina = 8;
+            let pagina = 1;
+            const barra = document.createElement("div");
+            barra.className = "mb-4 flex flex-col gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between";
+            barra.innerHTML = '<div class="relative w-full sm:max-w-sm"><i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i><input type="search" class="campo-pesquisa w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" placeholder="Buscar registro..." aria-label="Buscar registro"></div><p class="resumo-registros text-sm text-gray-500" aria-live="polite"></p>';
+            const controles = document.createElement("div");
+            controles.className = "flex items-center justify-end gap-3 rounded-b-2xl border-x border-b border-gray-100 bg-white px-4 py-3";
+            controles.innerHTML = '<button type="button" class="anterior rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">Anterior</button><span class="pagina-atual min-w-16 text-center text-sm font-semibold text-gray-600"></span><button type="button" class="proxima rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">Próxima</button>';
+            painel.prepend(barra);
+            painel.append(controles);
+
+            const busca = barra.querySelector("input");
+            const anterior = controles.querySelector(".anterior");
+            const proxima = controles.querySelector(".proxima");
+            function renderizar() {
+                const termo = busca.value.trim().toLocaleLowerCase("pt-BR");
+                const filtrados = registros.filter(registro => {
+                    // Inclui os valores atuais dos campos, como nomes de setor, unidade e usuário.
+                    const valores = [...registro.querySelectorAll("input, select, textarea")]
+                        .map(campo => campo.value)
+                        .join(" ");
+                    return `${registro.innerText} ${valores}`.toLocaleLowerCase("pt-BR").includes(termo);
+                });
+                const totalPaginas = Math.max(1, Math.ceil(filtrados.length / tamanhoPagina));
+                pagina = Math.min(pagina, totalPaginas);
+                const inicio = (pagina - 1) * tamanhoPagina;
+                registros.forEach(registro => registro.classList.add("hidden"));
+                filtrados.slice(inicio, inicio + tamanhoPagina).forEach(registro => registro.classList.remove("hidden"));
+                barra.querySelector(".resumo-registros").textContent = filtrados.length
+                    ? `${filtrados.length} registro(s) · ${inicio + 1}–${Math.min(inicio + tamanhoPagina, filtrados.length)} exibidos`
+                    : "Nenhum registro encontrado";
+                controles.querySelector(".pagina-atual").textContent = `Página ${pagina} de ${totalPaginas}`;
+                anterior.disabled = pagina <= 1;
+                proxima.disabled = pagina >= totalPaginas;
+            }
+            busca.addEventListener("input", () => { pagina = 1; renderizar(); });
+            anterior.addEventListener("click", () => { pagina--; renderizar(); });
+            proxima.addEventListener("click", () => { pagina++; renderizar(); });
+            renderizar();
+        }
+
+        async function enviarFormulario(formulario, url) {
+            const feedback = formulario.querySelector("[data-feedback]");
+            const dados = Object.fromEntries(new FormData(formulario).entries());
+            if (formulario.classList.contains("form-usuario")) {
+                dados.admin = formulario.querySelector("[name='admin']").checked;
+                dados.local_id = Number(dados.local_id);
+                dados.setor_id = dados.setor_id ? Number(dados.setor_id) : null;
+                dados.pin = dados.pin || null;
+                dados.senha_admin = dados.senha_admin || null;
+            }
+
+            try {
+                const resposta = await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(dados) });
+                const resultado = await resposta.json();
+                if (!resposta.ok) throw new Error(resultado.detail || "Não foi possível salvar as alterações.");
+                feedback.textContent = resultado.mensagem;
+                feedback.className = "rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-700";
+                setTimeout(() => location.reload(), 600);
+            } catch (erro) {
+                feedback.textContent = erro.message;
+                feedback.className = "rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700";
+            }
+        }
+
+        document.querySelectorAll(".form-usuario").forEach(formulario => formulario.addEventListener("submit", evento => {
+            evento.preventDefault();
+            enviarFormulario(formulario, `/admin/usuarios/${formulario.dataset.id}`);
+        }));
+        document.querySelectorAll(".form-nome").forEach(formulario => formulario.addEventListener("submit", evento => {
+            evento.preventDefault();
+            const grupo = formulario.dataset.kind === "setores" ? "setores" : "unidades";
+            enviarFormulario(formulario, `/admin/${grupo}/${formulario.dataset.id}`);
+        }));
+
+        async function alterarStatus(tipo, id, ativo, botao) {
+            botao.disabled = true;
+            try {
+                const resposta = await fetch(`/admin/${tipo}/${id}/status`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ ativo }),
+                });
+                const resultado = await resposta.json();
+                if (!resposta.ok) throw new Error(resultado.detail || "Não foi possível atualizar o status.");
+                location.reload();
+            } catch (erro) {
+                alert(erro.message);
+                botao.disabled = false;
+            }
+        }
+
+        const aba = new URLSearchParams(window.location.search).get("aba");
+        document.querySelectorAll(".painel-admin").forEach(configurarListaPaginada);
+        selecionarAba(["usuarios", "setores", "unidades"].includes(aba) ? aba : "usuarios");
+    </script>
+    <script src="/static/select-busca.js"></script>
+</body>
+</html>

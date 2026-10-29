@@ -6,6 +6,11 @@
     <title>Cadastros administrativos</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/select-busca.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/site-theme.css">
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
 <body class="min-h-screen bg-gray-50 font-sans text-gray-900">
@@ -45,31 +50,30 @@
     </aside>
 
     <main class="mx-auto max-w-5xl px-4 py-8 sm:px-8">
-        <section class="mb-7 rounded-2xl bg-gradient-to-r from-blue-700 to-blue-600 p-6 text-white shadow-sm sm:p-8">
-            <p class="text-sm font-semibold text-blue-100">Gerenciamento do sistema</p>
-            <h2 class="mt-1 text-2xl font-bold">O que você deseja cadastrar?</h2>
-            <p class="mt-2 max-w-2xl text-sm text-blue-100">Escolha uma aba para cadastrar pessoas, equipamentos, setores ou unidades usadas no controle de custódia.</p>
+        <section class="page-intro mb-7">
+            <p class="eyebrow">Configuração do patrimônio</p>
+            <h2 class="mt-2 text-2xl font-bold">Cadastrar registro</h2>
+            <p class="mt-2 max-w-2xl text-sm text-gray-600">Inclua pessoas, equipamentos, setores e unidades no controle de custódia.</p>
         </section>
 
         <nav class="mb-6 grid grid-cols-2 gap-2 rounded-2xl border border-gray-100 bg-white p-2 shadow-sm sm:grid-cols-4" aria-label="Tipos de cadastro">
-            <button data-tab="usuarios" onclick="selecionarAba('usuarios')" class="tab-botao rounded-xl px-3 py-3 text-sm font-semibold transition"><i class="fa-solid fa-users mb-1 block text-lg"></i>Usuários</button>
-            <button data-tab="equipamentos" onclick="selecionarAba('equipamentos')" class="tab-botao rounded-xl px-3 py-3 text-sm font-semibold transition"><i class="fa-solid fa-laptop mb-1 block text-lg"></i>Equipamentos</button>
-            <button data-tab="setores" onclick="selecionarAba('setores')" class="tab-botao rounded-xl px-3 py-3 text-sm font-semibold transition"><i class="fa-solid fa-sitemap mb-1 block text-lg"></i>Setores</button>
-            <button data-tab="unidades" onclick="selecionarAba('unidades')" class="tab-botao rounded-xl px-3 py-3 text-sm font-semibold transition"><i class="fa-solid fa-location-dot mb-1 block text-lg"></i>Unidades</button>
+            <button data-tab="usuarios" onclick="selecionarAba('usuarios')" class="tab-botao px-3 py-3 text-sm font-semibold transition">Usuários</button>
+            <button data-tab="equipamentos" onclick="selecionarAba('equipamentos')" class="tab-botao px-3 py-3 text-sm font-semibold transition">Equipamentos</button>
+            <button data-tab="setores" onclick="selecionarAba('setores')" class="tab-botao px-3 py-3 text-sm font-semibold transition">Setores</button>
+            <button data-tab="unidades" onclick="selecionarAba('unidades')" class="tab-botao px-3 py-3 text-sm font-semibold transition">Unidades</button>
         </nav>
 
         <section data-panel="usuarios" class="painel-cadastro rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-8">
             <div class="mb-6 flex items-start gap-4">
-                <div class="rounded-xl bg-blue-50 p-3 text-blue-700"><i class="fa-solid fa-user-plus text-xl"></i></div>
-                <div><h3 class="text-lg font-bold">Cadastrar usuário</h3><p class="text-sm text-gray-500">Defina o PIN para acesso pessoal. Usuários admin também precisam de usuário e senha administrativos.</p></div>
+                <div><p class="eyebrow">Acesso e responsabilidade</p><h3 class="mt-1 text-xl font-bold">Cadastrar usuário</h3><p class="text-sm text-gray-500">Defina o PIN pessoal. Administradores também usam usuário e senha para entrar no painel.</p></div>
             </div>
             <form data-endpoint="/usuarios" data-label="Usuário" class="form-cadastro space-y-5">
                 <div class="grid gap-5 sm:grid-cols-2">
                     <label class="text-sm font-semibold text-gray-700">Nome completo<input name="nome" required class="campo-form" placeholder="Ex.: Ana Silva"></label>
                     <label class="text-sm font-semibold text-gray-700">Nome de usuário<input name="username" required class="campo-form" autocomplete="off" placeholder="Ex.: ana.silva"></label>
                     <label class="text-sm font-semibold text-gray-700">PIN pessoal<input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" required class="campo-form" placeholder="PIN de acesso"></label>
-                    <label class="text-sm font-semibold text-gray-700">Unidade<select name="local_id" required class="campo-form"><option value="">Selecione uma unidade</option>{% for local in locais %}<option value="{{ local.id }}">{{ local.nome }}</option>{% endfor %}</select></label>
-                    <label class="text-sm font-semibold text-gray-700">Setor<select name="setor_id" class="campo-form"><option value="">Sem setor</option>{% for setor in setores %}<option value="{{ setor.id }}">{{ setor.nome }}</option>{% endfor %}</select></label>
+                    <label class="text-sm font-semibold text-gray-700">Unidade<select data-busca name="local_id" required class="campo-form"><option value="">Selecione uma unidade</option>{% for local in locais %}<option value="{{ local.id }}">{{ local.nome }}</option>{% endfor %}</select></label>
+                    <label class="text-sm font-semibold text-gray-700">Setor<select data-busca name="setor_id" class="campo-form"><option value="">Sem setor</option>{% for setor in setores %}<option value="{{ setor.id }}">{{ setor.nome }}</option>{% endfor %}</select></label>
                 </div>
                 <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 p-4">
                     <input id="usuarioAdmin" name="admin" type="checkbox" onchange="alternarSenhaAdmin()" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-600">
@@ -85,17 +89,16 @@
 
         <section data-panel="equipamentos" class="painel-cadastro hidden rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-8">
             <div class="mb-6 flex items-start gap-4">
-                <div class="rounded-xl bg-indigo-50 p-3 text-indigo-700"><i class="fa-solid fa-laptop text-xl"></i></div>
-                <div><h3 class="text-lg font-bold">Cadastrar equipamento</h3><p class="text-sm text-gray-500">O sistema gera um identificador e o QR Code para a etiqueta do ativo.</p></div>
+                <div><p class="eyebrow">Inventário</p><h3 class="mt-1 text-xl font-bold">Cadastrar equipamento</h3><p class="text-sm text-gray-500">O sistema gera um identificador e um QR Code para a etiqueta do ativo.</p></div>
             </div>
             <form data-endpoint="/equipamentos" data-label="Equipamento" class="form-cadastro space-y-5">
                 <div class="grid gap-5 sm:grid-cols-2">
                     <label class="text-sm font-semibold text-gray-700 sm:col-span-2">Nome do equipamento<input name="nome" required class="campo-form" placeholder="Ex.: Notebook Dell Latitude"></label>
                     <label class="text-sm font-semibold text-gray-700">Patrimônio<input name="patrimonio" class="campo-form" placeholder="Opcional"></label>
                     <label class="text-sm font-semibold text-gray-700">Número de série<input name="numero_serie" class="campo-form" placeholder="Opcional"></label>
-                    <label class="text-sm font-semibold text-gray-700">Unidade atual<select name="local_atual_id" required class="campo-form"><option value="">Selecione uma unidade</option>{% for local in locais %}<option value="{{ local.id }}">{{ local.nome }}</option>{% endfor %}</select></label>
-                    <label class="text-sm font-semibold text-gray-700">Responsável atual<select name="responsavel_atual_id" required class="campo-form"><option value="">Selecione uma pessoa</option>{% for usuario in usuarios %}<option value="{{ usuario.id }}">{{ usuario.nome }}</option>{% endfor %}</select></label>
-                    <label class="text-sm font-semibold text-gray-700">Setor atual<select name="setor_atual_id" class="campo-form"><option value="">Sem setor</option>{% for setor in setores %}<option value="{{ setor.id }}">{{ setor.nome }}</option>{% endfor %}</select></label>
+                    <label class="text-sm font-semibold text-gray-700">Unidade atual<select data-busca name="local_atual_id" required class="campo-form"><option value="">Selecione uma unidade</option>{% for local in locais %}<option value="{{ local.id }}">{{ local.nome }}</option>{% endfor %}</select></label>
+                    <label class="text-sm font-semibold text-gray-700">Responsável atual<select data-busca name="responsavel_atual_id" required class="campo-form"><option value="">Selecione uma pessoa</option>{% for usuario in usuarios %}<option value="{{ usuario.id }}">{{ usuario.nome }}</option>{% endfor %}</select></label>
+                    <label class="text-sm font-semibold text-gray-700">Setor atual<select data-busca name="setor_atual_id" class="campo-form"><option value="">Sem setor</option>{% for setor in setores %}<option value="{{ setor.id }}">{{ setor.nome }}</option>{% endfor %}</select></label>
                     <label class="text-sm font-semibold text-gray-700">Observações<textarea name="observacao" rows="3" class="campo-form" placeholder="Informações adicionais"></textarea></label>
                 </div>
                 <div data-feedback class="hidden rounded-xl px-4 py-3 text-sm"></div>
@@ -104,7 +107,7 @@
         </section>
 
         <section data-panel="setores" class="painel-cadastro hidden rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-8">
-            <div class="mb-6 flex items-start gap-4"><div class="rounded-xl bg-violet-50 p-3 text-violet-700"><i class="fa-solid fa-sitemap text-xl"></i></div><div><h3 class="text-lg font-bold">Cadastrar setor</h3><p class="text-sm text-gray-500">Setores cadastrados ficam disponíveis para pessoas e movimentações.</p></div></div>
+            <div class="mb-6"><p class="eyebrow">Estrutura organizacional</p><h3 class="mt-1 text-xl font-bold">Cadastrar setor</h3><p class="text-sm text-gray-500">Setores ficam disponíveis para pessoas e movimentações.</p></div>
             <form data-endpoint="/setores" data-label="Setor" class="form-cadastro max-w-xl space-y-5">
                 <label class="text-sm font-semibold text-gray-700">Nome do setor<input name="nome" required class="campo-form" placeholder="Ex.: Tecnologia da Informação"></label>
                 <div data-feedback class="hidden rounded-xl px-4 py-3 text-sm"></div>
@@ -113,7 +116,7 @@
         </section>
 
         <section data-panel="unidades" class="painel-cadastro hidden rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-8">
-            <div class="mb-6 flex items-start gap-4"><div class="rounded-xl bg-emerald-50 p-3 text-emerald-700"><i class="fa-solid fa-location-dot text-xl"></i></div><div><h3 class="text-lg font-bold">Cadastrar unidade</h3><p class="text-sm text-gray-500">Unidades são usadas como localização atual e destino de equipamentos.</p></div></div>
+            <div class="mb-6"><p class="eyebrow">Locais de operação</p><h3 class="mt-1 text-xl font-bold">Cadastrar unidade</h3><p class="text-sm text-gray-500">Unidades podem ser a localização atual ou o destino dos equipamentos.</p></div>
             <form data-endpoint="/locais" data-label="Unidade" class="form-cadastro max-w-xl space-y-5">
                 <label class="text-sm font-semibold text-gray-700">Nome da unidade<input name="nome" required class="campo-form" placeholder="Ex.: Unidade Central"></label>
                 <div data-feedback class="hidden rounded-xl px-4 py-3 text-sm"></div>
@@ -123,12 +126,13 @@
     </main>
 
     <style>
-        .campo-form { display:block; width:100%; margin-top:.5rem; border:1px solid #d1d5db; border-radius:.75rem; background:#f9fafb; padding:.7rem .85rem; color:#111827; font-weight:400; outline:none; }
-        .campo-form:focus { border-color:#2563eb; box-shadow:0 0 0 2px #bfdbfe; }
-        .tab-botao { color:#6b7280; }
-        .tab-botao:hover { background:#f9fafb; color:#374151; }
-        .tab-botao.ativa { background:#eff6ff; color:#1d4ed8; }
+        .campo-form { display:block; width:100%; margin-top:.5rem; border:1px solid var(--line); border-radius:9px; background:var(--surface-raised); padding:.7rem .85rem; color:var(--ink); font-weight:400; outline:none; }
+        .campo-form:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgb(55 109 168 / 12%); }
+        .tab-botao { color:var(--muted); border-bottom:2px solid transparent; }
+        .tab-botao:hover { background:transparent; color:var(--ink); }
+        .tab-botao.ativa { background:transparent; color:var(--accent); border-bottom-color:var(--accent); }
     </style>
+    <script src="/static/select-busca.js"></script>
     <script>
         function abrirMenu() {
             document.getElementById("menuAdmin").classList.remove("-translate-x-full");

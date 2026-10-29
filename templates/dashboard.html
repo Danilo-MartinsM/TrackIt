@@ -7,16 +7,22 @@
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/select-busca.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/site-theme.css">
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
 <body class="bg-gray-50 font-sans antialiased text-gray-900">
     
     <header class="bg-white shadow-sm border-b border-gray-200 px-4 sm:px-8 py-4 mb-8">
-        <div class="max-w-7xl mx-auto flex items-center gap-4">
+        <div class="w-full flex items-center gap-4">
             <button type="button" onclick="abrirMenu()" aria-label="Abrir menu" class="p-2 rounded-lg text-gray-600 hover:bg-gray-100 hover:text-blue-700 transition">
                 <i class="fa-solid fa-bars text-xl"></i>
             </button>
             <h1 class="text-xl font-bold text-gray-800"><i class="fa-solid fa-chart-line text-blue-600 mr-2"></i> Painel de Ativos</h1>
+            <a href="/minha-area" class="ml-auto rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"><i class="fa-regular fa-user mr-2"></i><span class="hidden sm:inline">Minha área</span><span class="sm:hidden">Área</span></a>
         </div>
     </header>
 
@@ -31,6 +37,7 @@
         </div>
         <nav class="p-3 space-y-1">
             <a href="/dashboard" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-blue-50 text-blue-700 font-semibold"><i class="fa-solid fa-chart-line w-5"></i>Painel de ativos</a>
+            <a href="/minha-area" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-regular fa-user w-5"></i>Minha área</a>
             <a href="/admin/cadastros" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-square-plus w-5"></i>Cadastros</a>
             <a href="/admin/administracao?aba=usuarios" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-sliders w-5"></i>Administrar registros</a>
         </nav>
@@ -40,7 +47,7 @@
         </div>
     </aside>
 
-    <main class="max-w-7xl mx-auto px-4 pb-12">
+    <main class="w-full px-2 pb-12 sm:px-4">
         
         <form class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6 flex flex-wrap gap-4 items-center" action="/dashboard" method="GET">
             
@@ -51,21 +58,21 @@
                 <input class="block w-full bg-gray-50 rounded-lg border-0 py-2.5 pl-10 pr-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm transition" type="text" name="busca" value="{{ busca if busca else '' }}" placeholder="Buscar equipamento...">
             </div>
 
-            <select class="bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm transition" name="filtro_local" id="local_id">
+            <select data-busca class="bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm transition" name="filtro_local" id="local_id">
                 <option value="">Todos os locais...</option>
                 {% for local in locais %}
                     <option value="{{ local.id }}" {{ 'selected' if local.id|string == filtro_local else '' }}>{{ local.nome }}</option>
                 {% endfor %}
             </select>
 
-            <select class="bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm transition" name="filtro_usuario" id="usuario_id">
+            <select data-busca class="bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm transition" name="filtro_usuario" id="usuario_id">
                 <option value="">Todos os responsáveis...</option>
                 {% for usuario in usuarios %}
                     <option value="{{ usuario.id }}" {{ 'selected' if usuario.id|string == filtro_usuario else '' }}>{{ usuario.nome }}</option>
                 {% endfor %}
             </select>
 
-            <select class="bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm transition" name="filtro_setor" id="setor_id">
+            <select data-busca class="bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm transition" name="filtro_setor" id="setor_id">
                 <option value="">Todos os setores...</option>
                 {% for setor in setores %}
                     <option value="{{ setor.id }}" {{ 'selected' if setor.id|string == filtro_setor else '' }}>{{ setor.nome }}</option>
@@ -78,46 +85,52 @@
         </form>
 
         {# Linhas e filtros são montados com os registros enviados pela rota /dashboard. #}
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse whitespace-nowrap">
+        <div class="flex flex-col gap-3 rounded-t-2xl border border-gray-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="relative w-full sm:max-w-sm">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                <input id="buscaNaTabela" type="search" placeholder="Buscar nesta lista..." class="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+            </div>
+            <p id="resumoPaginacao" class="text-sm text-gray-500" aria-live="polite"></p>
+        </div>
+        <div class="overflow-x-auto rounded-b-2xl border-x border-b border-gray-100 bg-white shadow-sm">
+                <table class="w-full table-fixed text-left border-collapse">
                     <thead class="bg-gray-50 border-b border-gray-200">
                         <tr>
-                            <th scope="col" class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Nome</th>
-                            <th scope="col" class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Patrimônio</th>
-                            <th scope="col" class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Nº de Série</th>
-                            <th scope="col" class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Local</th>
-                            <th scope="col" class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Responsável</th>
-                            <th scope="col" class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Transferência</th>
-                            <th scope="col" class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Setor</th>
-                            <th scope="col" class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Última movimentação</th>
-                            <th scope="col" class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Ações</th>
+                            <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Nome</th>
+                            <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Patrimônio</th>
+                            <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Nº de Série</th>
+                            <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Local</th>
+                            <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Responsável</th>
+                            <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Transferência</th>
+                            <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Setor</th>
+                            <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Última movimentação</th>
+                            <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Ações</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody id="linhasEquipamentos" class="divide-y divide-gray-100">
                         {% for equipamento in equipamentos %}
-                        <tr class="hover:bg-gray-50 transition-colors">
-                            <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ equipamento.nome|truncate(30 , True, "...") }}</td>
-                            <td class="px-6 py-4 text-sm text-gray-600">{{ equipamento.patrimonio|truncate(20, True, "...") if equipamento.patrimonio else 'Não definido'}}</td>
-                            <td class="px-6 py-4 text-sm text-gray-600">{{ equipamento.numero_serie|truncate(20, True, "...") if equipamento.numero_serie else 'Não definido'}}</td>
-                            <td class="px-6 py-4 text-sm text-gray-700">{{ equipamento.local.nome|truncate(20, True, "...") }}</td>
-                            <td class="px-6 py-4 text-sm text-gray-600">{{ equipamento.responsavel.nome|truncate(20, True, "...") if equipamento.responsavel else 'Não definido'}}</td>
-                            <td class="px-6 py-4 text-sm">
+                        <tr data-search="{{ equipamento.nome }} {{ equipamento.patrimonio or '' }} {{ equipamento.numero_serie or '' }} {{ equipamento.local.nome }} {{ equipamento.responsavel.nome if equipamento.responsavel else '' }} {{ equipamento.setor.nome if equipamento.setor else '' }}" class="hover:bg-gray-50 transition-colors">
+                            <td class="px-3 py-4 text-sm font-medium text-gray-900 break-words">{{ equipamento.nome|truncate(24 , True, "...") }}</td>
+                            <td class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.patrimonio|truncate(16, True, "...") if equipamento.patrimonio else 'Não definido'}}</td>
+                            <td class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.numero_serie|truncate(16, True, "...") if equipamento.numero_serie else 'Não definido'}}</td>
+                            <td class="px-3 py-4 text-sm text-gray-700 break-words">{{ equipamento.local.nome|truncate(16, True, "...") }}</td>
+                            <td class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.responsavel.nome|truncate(16, True, "...") if equipamento.responsavel else 'Não definido'}}</td>
+                            <td class="px-3 py-4 text-sm break-words">
                                 {% if equipamento.transferencia_pendente %}
                                     <span class="text-amber-700 font-medium">Pendente de {{ equipamento.transferencia_pendente.entregador.nome }} para {{ equipamento.transferencia_pendente.recebedor.nome }}</span>
                                 {% else %}
                                     <span class="text-green-700">Sem pendência</span>
                                 {% endif %}
                             </td>
-                            <td class="px-6 py-4 text-sm text-gray-600">{{ equipamento.setor.nome|truncate(20, True, "...") if equipamento.setor else 'Não definido'}}</td>
-                            <td class="px-6 py-4 text-sm text-gray-500"><i class="fa-regular fa-calendar mr-2"></i>{{ equipamento.data_ultima_movimentacao }}</td>
+                            <td class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.setor.nome|truncate(16, True, "...") if equipamento.setor else 'Não definido'}}</td>
+                            <td class="px-3 py-4 text-sm text-gray-500 break-words"><i class="fa-regular fa-calendar mr-1"></i>{{ equipamento.data_ultima_movimentacao }}</td>
                             
-                            <td class="px-6 py-4 text-sm font-medium">
-                                <div class="flex gap-2 justify-center">
-                                    <a href="/equipamento/{{ equipamento.id }}" class="text-gray-600 hover:text-blue-700 bg-gray-100 hover:bg-blue-50 px-3 py-1.5 rounded-md transition border border-transparent hover:border-blue-100">
+                            <td class="px-2 py-4 text-sm font-medium">
+                                <div class="flex gap-1 justify-center">
+                                    <a href="/equipamento/{{ equipamento.id }}" aria-label="Editar equipamento" class="text-gray-600 hover:text-blue-700 bg-gray-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-md transition border border-transparent hover:border-blue-100">
                                         <i class="fa-solid fa-pen"></i>
                                     </a>
-                                    <a href="/bipar/{{ equipamento.id }}" class="text-gray-600 hover:text-green-700 bg-gray-100 hover:bg-green-50 px-3 py-1.5 rounded-md transition border border-transparent hover:border-green-100" title="Transferir">
+                                    <a href="/bipar/{{ equipamento.id }}" aria-label="Transferir equipamento" class="text-gray-600 hover:text-green-700 bg-gray-100 hover:bg-green-50 px-2.5 py-1.5 rounded-md transition border border-transparent hover:border-green-100" title="Transferir">
                                         <i class="fa-solid fa-exchange-alt"></i>
                                     </a>
                                 </div>
@@ -126,7 +139,11 @@
                         {% endfor %}
                     </tbody>
                 </table>
-            </div>
+        </div>
+        <div class="flex items-center justify-end gap-3 border-x border-b border-gray-100 bg-white px-4 py-3">
+            <button id="paginaAnterior" type="button" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">Anterior</button>
+            <span id="paginaAtual" class="min-w-16 text-center text-sm font-semibold text-gray-600"></span>
+            <button id="proximaPagina" type="button" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">Próxima</button>
         </div>
 
     </main>
@@ -140,6 +157,31 @@
             document.getElementById("menuAdmin").classList.add("-translate-x-full");
             document.getElementById("menuFundo").classList.add("hidden");
         }
+
+        const linhasEquipamentos = [...document.querySelectorAll("#linhasEquipamentos tr")];
+        const buscaNaTabela = document.getElementById("buscaNaTabela");
+        const tamanhoPagina = 15;
+        let pagina = 1;
+
+        function atualizarTabela() {
+            const termo = buscaNaTabela.value.trim().toLocaleLowerCase("pt-BR");
+            const filtradas = linhasEquipamentos.filter(linha => `${linha.innerText} ${linha.dataset.search || ""}`.toLocaleLowerCase("pt-BR").includes(termo));
+            const paginas = Math.max(1, Math.ceil(filtradas.length / tamanhoPagina));
+            pagina = Math.min(pagina, paginas);
+            const inicio = (pagina - 1) * tamanhoPagina;
+            linhasEquipamentos.forEach(linha => linha.classList.add("hidden"));
+            filtradas.slice(inicio, inicio + tamanhoPagina).forEach(linha => linha.classList.remove("hidden"));
+            document.getElementById("resumoPaginacao").textContent = `${filtradas.length} equipamento(s) · ${filtradas.length ? inicio + 1 : 0}–${Math.min(inicio + tamanhoPagina, filtradas.length)} exibidos`;
+            document.getElementById("paginaAtual").textContent = `Página ${pagina} de ${paginas}`;
+            document.getElementById("paginaAnterior").disabled = pagina <= 1;
+            document.getElementById("proximaPagina").disabled = pagina >= paginas;
+        }
+
+        buscaNaTabela.addEventListener("input", () => { pagina = 1; atualizarTabela(); });
+        document.getElementById("paginaAnterior").addEventListener("click", () => { pagina--; atualizarTabela(); });
+        document.getElementById("proximaPagina").addEventListener("click", () => { pagina++; atualizarTabela(); });
+        atualizarTabela();
     </script>
+    <script src="/static/select-busca.js"></script>
 </body>
 </html>

@@ -23,6 +23,7 @@ class Usuario(Base):
     nome = Column(String, nullable=False)
     username = Column(String, unique=True, index=True)
     pin = Column(String, nullable=False)
+    pin_fingerprint = Column(String, nullable=True, unique=True, index=True)
     senha_admin = Column(String, nullable=True)
     ativo = Column(Boolean, nullable=False, default=True)
     local_id = Column(Integer, ForeignKey("locais.id"), nullable=False)

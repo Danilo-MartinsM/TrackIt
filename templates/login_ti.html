@@ -3,60 +3,40 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Acesso TI - Restrito</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <title>Painel administrativo · Custódia</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/site-theme.css">
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
-<body class="bg-slate-900 flex items-center justify-center min-h-screen p-4">
+<body class="auth-page">
+    <main class="auth-shell">
+        <a class="auth-brand" href="/login">CUSTÓDIA <span>·</span> ATIVOS</a>
+        <section class="auth-card" aria-labelledby="titulo-login-admin">
+            <p class="eyebrow">Acesso administrativo</p>
+            <h1 id="titulo-login-admin">Entrar no painel</h1>
+            <p class="auth-intro">Use seu usuário e sua senha administrativa.</p>
 
-    <div class="bg-slate-800 p-8 rounded-2xl shadow-2xl border border-slate-700 w-full max-w-sm">
-        <div class="text-center mb-8">
-            <div class="bg-slate-700 w-16 h-16 rounded-lg flex items-center justify-center mx-auto mb-4 text-emerald-400 text-2xl border border-slate-600">
-                <i class="fa-solid fa-server"></i>
-            </div>
-            <h1 class="text-2xl font-bold text-white mb-1">Painel Administrativo</h1>
-            <p class="text-sm text-slate-400">Acesso exclusivo TI</p>
-        </div>
-
-        <form action="/login-ti" method="POST" class="space-y-5">
-            
-            <div>
-                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">Usuário</label>
-                <div class="relative">
-                    <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                        <i class="fa-regular fa-user text-slate-500"></i>
-                    </div>
-                    <input type="text" name="username" required class="block w-full bg-slate-900 rounded-lg border border-slate-700 py-2.5 pl-10 pr-3 text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition placeholder-slate-600" placeholder="Admin">
+            <form action="/login-ti" method="POST" class="auth-form">
+                <div class="auth-field">
+                    <label for="username">Usuário</label>
+                    <input id="username" type="text" name="username" required autocomplete="username" placeholder="Seu usuário">
                 </div>
-            </div>
-
-            <div>
-                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">Senha de Acesso</label>
-                <div class="relative">
-                    <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                        <i class="fa-solid fa-key text-slate-500"></i>
-                    </div>
-                    <input type="password" name="senha" required class="block w-full bg-slate-900 rounded-lg border border-slate-700 py-2.5 pl-10 pr-3 text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition placeholder-slate-600" placeholder="Senha">
+                <div class="auth-field">
+                    <label for="senha">Senha administrativa</label>
+                    <input id="senha" type="password" name="senha" required autocomplete="current-password" placeholder="Sua senha">
                 </div>
-            </div>
 
-            {% if erro %}
-            <div class="bg-red-900/50 border border-red-800 text-red-200 text-sm p-3 rounded-lg flex items-center gap-2">
-                <i class="fa-solid fa-circle-exclamation"></i> {{ erro }}
-            </div>
-            {% endif %}
+                {% if erro %}
+                <p class="auth-error" role="alert">{{ erro }}</p>
+                {% endif %}
 
-            <button type="submit" class="w-full bg-emerald-600 text-white font-medium py-2.5 rounded-lg hover:bg-emerald-500 shadow-lg shadow-emerald-900/20 transition-all mt-4">
-                Autenticar
-            </button>
-        </form>
+                <button type="submit">Entrar</button>
+            </form>
 
-        <p class="text-center text-sm text-slate-400 mt-6">
-            Acesso com PIN?
-            <a href="/login" class="font-semibold text-emerald-400 hover:text-emerald-300">Ir para a área pessoal</a>
-        </p>
-    </div>
-
+            <p class="auth-switch">Acesso pessoal? <a href="/login">Entrar com PIN</a></p>
+        </section>
+    </main>
 </body>
 </html>
