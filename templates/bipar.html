@@ -30,7 +30,7 @@
 
             <div>
                 <label class="block text-sm font-medium text-gray-700">Novo Local (Destino)</label>
-                <select data-busca id="local_id" class="mt-1 block w-full rounded-md border border-gray-300 p-2">
+                <select data-busca id="local_id" required class="mt-1 block w-full rounded-md border border-gray-300 p-2">
                     <option value="">Selecione uma unidade...</option>
                     {# As opções são carregadas do banco pela rota /bipar/{equipamento_id}. #}
                     {% for local in locais %}
@@ -75,7 +75,9 @@
 
     <script src="/static/select-busca.js"></script>
     <script>
+        let enviandoMovimentacao = false;
         async function registrarMovimentacao() {
+            if (enviandoMovimentacao) return;
             // Os IDs numéricos chegam como texto do HTML; campos opcionais vazios viram null.
             const equipamento_id = document.getElementById("equipamento_id").value;
 
@@ -94,9 +96,17 @@
             const observacao = document.getElementById("observacao").value
 
             // A API também valida esta regra; a checagem aqui dá retorno imediato na tela.
-            if (!responsavel_id && !recebedor_externo) {
+            if (!local_id) {
+                alert("Selecione uma unidade de destino.");
+                return;
+            }
+            if (!responsavel_id && !recebedor_externo.trim()) {
                 alert("Por favor, preencha o Responsável Interno OU o Recebedor Externo.");
                 return; 
+            }
+            if (responsavel_id && recebedor_externo.trim()) {
+                alert("Escolha um destinatário interno ou externo, não os dois.");
+                return;
             }
 
             const pacote = {
@@ -109,6 +119,10 @@
             };
 
             // O caminho relativo permite usar a aplicação em qualquer endereço de servidor.
+            const botao = document.querySelector("button[onclick='registrarMovimentacao()']");
+            enviandoMovimentacao = true;
+            botao.disabled = true;
+            try {
             const resposta = await fetch('/movimentacoes', {
                 method: 'POST',
                 headers: {
@@ -124,6 +138,12 @@
             } else {
                 const erro = await resposta.json();
                 alert(erro.detail || "Erro ao salvar! Verifique os dados informados.");
+            }
+            } catch (erro) {
+                alert("Não foi possível enviar a transferência. Verifique sua conexão e tente novamente.");
+            } finally {
+                enviandoMovimentacao = false;
+                botao.disabled = false;
             }
         }
     </script>

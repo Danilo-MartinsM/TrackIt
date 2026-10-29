@@ -5,12 +5,14 @@ from sqlalchemy.orm import Session
 from datetime import datetime
 import hmac
 import os
+import secrets
 import uuid
 import qrcode
+from pathlib import Path
 from sqlalchemy.exc import IntegrityError
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, JSONResponse
 
 import models
 import schemas
@@ -45,8 +47,67 @@ app = FastAPI()
 
 app.mount("/qrcodes", StaticFiles(directory="qrcodes"), name="qrcodes")
 app.mount("/static", StaticFiles(directory="static"), name="static")
-APP_SECRET_KEY = os.environ.get("CUSTODIA_SECRET_KEY", "XFz5R4qdvzpldKJdWhhcjOKOIX19f8xa")
-app.add_middleware(SessionMiddleware, secret_key=APP_SECRET_KEY)
+APP_SECRET_KEY = os.environ.get("CUSTODIA_SECRET_KEY")
+AMBIENTE_PRODUCAO = os.environ.get("CUSTODIA_ENV", "development").lower() == "production"
+if APP_SECRET_KEY and len(APP_SECRET_KEY) < 32:
+    raise RuntimeError("CUSTODIA_SECRET_KEY precisa ter pelo menos 32 caracteres aleatórios.")
+if not APP_SECRET_KEY and AMBIENTE_PRODUCAO:
+    raise RuntimeError("Configure CUSTODIA_SECRET_KEY com pelo menos 32 caracteres aleatórios em produção.")
+if not APP_SECRET_KEY:
+    # Em desenvolvimento, manter uma chave local estável entre reinicializações.
+    arquivo_chave_local = Path(__file__).with_name(".custodia_dev_secret")
+    try:
+        with arquivo_chave_local.open("x", encoding="utf-8") as arquivo:
+            arquivo.write(secrets.token_urlsafe(48))
+    except FileExistsError:
+        pass
+    APP_SECRET_KEY = arquivo_chave_local.read_text(encoding="utf-8").strip()
+    if len(APP_SECRET_KEY) < 32:
+        raise RuntimeError("O arquivo .custodia_dev_secret está inválido; remova-o para gerar uma nova chave local.")
+
+PUBLIC_BASE_URL = os.environ.get("CUSTODIA_PUBLIC_BASE_URL", "").rstrip("/")
+if not PUBLIC_BASE_URL and not AMBIENTE_PRODUCAO:
+    # Mantém o endereço de rede usado pelas etiquetas existentes neste ambiente.
+    PUBLIC_BASE_URL = "http://192.168.100.16:8000"
+if AMBIENTE_PRODUCAO and not PUBLIC_BASE_URL.startswith("https://"):
+    raise RuntimeError("Configure CUSTODIA_PUBLIC_BASE_URL com uma URL HTTPS acessível aos celulares em produção.")
+app.add_middleware(SessionMiddleware, secret_key=APP_SECRET_KEY, https_only=AMBIENTE_PRODUCAO)
+
+def gerar_qrcode_equipamento(equipamento_id: str) -> None:
+    """Gera ou atualiza a etiqueta com o endereço acessível na rede configurada."""
+    if not PUBLIC_BASE_URL:
+        return
+    etiqueta = qrcode.QRCode(
+        version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_L,
+        box_size=6,
+        border=2,
+    )
+    etiqueta.add_data(f"{PUBLIC_BASE_URL}/bipar/{equipamento_id}")
+    etiqueta.make(fit=True)
+    etiqueta.make_image(fill_color="black", back_color="white").save(f"qrcodes/{equipamento_id}.png")
+
+# Atualiza etiquetas existentes também, para corrigir URLs geradas por uma
+# configuração de rede anterior quando o servidor for reiniciado.
+db_etiquetas = SessionLocal()
+try:
+    ids_equipamentos = [linha[0] for linha in db_etiquetas.query(models.Equipamento.id).all()]
+finally:
+    db_etiquetas.close()
+for id_equipamento in ids_equipamentos:
+    gerar_qrcode_equipamento(id_equipamento)
+
+@app.middleware("http")
+async def proteger_csrf(request: Request, call_next):
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        origem = request.headers.get("origin")
+        referer = request.headers.get("referer")
+        fonte = origem or referer
+        from urllib.parse import urlsplit
+        if (not fonte
+                or urlsplit(fonte).netloc.casefold() != (request.headers.get("host") or "").casefold()):
+            return JSONResponse(status_code=403, content={"detail": "Origem da solicitação não permitida."})
+    return await call_next(request)
 
 import bcrypt
 
@@ -153,7 +214,11 @@ def criar_local(pacote: schemas.LocalCriar, request: Request, db: Session = Depe
     exigir_admin(request, db)
     novo_local = models.Local(**pacote.model_dump())
     db.add(novo_local)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as erro:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Não foi possível cadastrar esta unidade.") from erro
     db.refresh(novo_local)
     return novo_local
 
@@ -163,7 +228,11 @@ def criar_setor(pacote: schemas.SetorCriar, request: Request, db: Session = Depe
     exigir_admin(request, db)
     novo_setor = models.Setor(**pacote.model_dump())
     db.add(novo_setor)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as erro:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Não foi possível cadastrar este setor.") from erro
     db.refresh(novo_setor)
     return novo_setor
 
@@ -183,22 +252,13 @@ def criar_equipamento(pacote: schemas.EquipamentoCriar,
         raise HTTPException(status_code=400, detail="Selecione um setor ativo.")
     novo_id = str(uuid.uuid4())
 
-    # Este endereço precisa apontar para o servidor acessível pelos celulares.
-    url_etiqueta = f"http://192.168.100.16:8000/bipar/{novo_id}"
+    if not PUBLIC_BASE_URL:
+        raise HTTPException(
+            status_code=503,
+            detail="Não foi possível descobrir o IP da rede local. Configure CUSTODIA_PUBLIC_BASE_URL com o endereço do computador acessível pelo celular.",
+        )
 
-    # Parâmetros controlam densidade, tolerância a danos, tamanho dos módulos e margem.
-    qr = qrcode.QRCode(
-        version=1,
-        error_correction=qrcode.constants.ERROR_CORRECT_L,
-        box_size=6,
-        border=2,
-    )
-
-    qr.add_data(url_etiqueta)
-    qr.make(fit=True)
-
-    imagem_qr = qr.make_image(fill_color="black", back_color="white")
-    imagem_qr.save(f"qrcodes/{novo_id}.png")
+    gerar_qrcode_equipamento(novo_id)
     
     novo_equipamento = models.Equipamento(id=novo_id, **pacote.model_dump())
     db.add(novo_equipamento)
@@ -410,10 +470,19 @@ def registrar_movimentacao(pacote: schemas.MovimentacaoCriar,
     if pacote.responsavel_id is not None and pacote.recebedor_externo and pacote.recebedor_externo.strip():
         raise HTTPException(status_code=400, detail="Escolha um destinatário interno ou externo, não os dois.")
 
+    if not db.query(models.Local).filter(models.Local.id == pacote.local_id, models.Local.ativo.is_(True)).first():
+        raise HTTPException(status_code=400, detail="Selecione uma unidade ativa para o destino.")
+    if pacote.setor_id and not db.query(models.Setor).filter(models.Setor.id == pacote.setor_id, models.Setor.ativo.is_(True)).first():
+        raise HTTPException(status_code=400, detail="Selecione um setor ativo.")
+    if pacote.responsavel_id and not db.query(models.Usuario).filter(models.Usuario.id == pacote.responsavel_id, models.Usuario.ativo.is_(True)).first():
+        raise HTTPException(status_code=400, detail="Selecione um responsável ativo.")
+
     equipamento_banco = db.query(models.Equipamento).filter(models.Equipamento.id == pacote.equipamento_id).first()
 
     if equipamento_banco is None:
         raise HTTPException(status_code=404, detail="Equipamento não encontrado!")
+    if not equipamento_banco.ativo:
+        raise HTTPException(status_code=400, detail="Este equipamento está inativo.")
 
     if equipamento_banco.status_transferencia == "pendente":
         raise HTTPException(status_code=400, detail="Este equipamento já tem uma transferência aguardando aceite.")
@@ -560,10 +629,16 @@ def tela_dashboard(
         )
 
     if filtro_local:
+        if not filtro_local.isdecimal():
+            raise HTTPException(status_code=400, detail="Filtro de unidade inválido.")
         query_equipamentos = query_equipamentos.filter(models.Equipamento.local_atual_id == int(filtro_local))
     if filtro_usuario:
+        if not filtro_usuario.isdecimal():
+            raise HTTPException(status_code=400, detail="Filtro de usuário inválido.")
         query_equipamentos = query_equipamentos.filter(models.Equipamento.responsavel_atual_id == int(filtro_usuario))
     if filtro_setor:
+        if not filtro_setor.isdecimal():
+            raise HTTPException(status_code=400, detail="Filtro de setor inválido.")
         query_equipamentos = query_equipamentos.filter(models.Equipamento.setor_atual_id == int(filtro_setor))
 
     equipamentos = query_equipamentos.all()
@@ -664,7 +739,7 @@ def tela_login(
 @app.post("/login")
 def validar_login(
     request: Request,
-    pin: str = Form(...),
+    pin: str = Form(..., min_length=4, max_length=6, pattern=r"^[0-9]{4,6}$"),
     proxima: str | None = Form(None),
     db: Session = Depends(get_db)
 ):
@@ -682,15 +757,16 @@ def validar_login(
         return templates.TemplateResponse(
         request=request,
         name="login.html",
-        context={
+            context={
         "request": request,
-        "erro": "Usuário ou senha incorretos!"
+        "erro": "Usuário ou senha incorretos!",
+        "proxima": proxima
     }
     )
     request.session["usuario_id"] = usuario_autenticado.id
     request.session["usuario_nome"] = usuario_autenticado.nome
     request.session["admin"] = usuario_autenticado.admin
-    if proxima:
+    if proxima and proxima.startswith("/") and not proxima.startswith("//") and "\\" not in proxima:
         return RedirectResponse(url=proxima, status_code=303)
     return RedirectResponse(url="/minha-area", status_code=303)
 
