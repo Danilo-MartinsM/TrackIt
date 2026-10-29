@@ -8,7 +8,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
-<!-- Adicionado p-4 para garantir que o cartão não encoste nas bordas em celulares pequenos -->
 <body class="bg-gray-50 flex items-center justify-center min-h-screen p-4">
 
     <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-lg border border-gray-100 w-full max-w-sm">
@@ -26,12 +25,6 @@
             {% endif %}
             <div>
                 <div class="relative">
-                    <!-- 
-                      1. name="pin": Exatamente o que o backend espera.
-                      2. type="password": Oculta os números.
-                      3. inputmode="numeric" e pattern="[0-9]*": Força o celular a abrir o teclado numérico!
-                      4. tracking-[1em]: Dá aquele espaçamento largo entre as bolinhas da senha.
-                    -->
                     <input 
                         type="password" 
                         name="pin" 
@@ -45,7 +38,6 @@
                 </div>
             </div>
 
-            <!-- Alerta de erro centralizado -->
             {% if erro %}
             <div class="bg-red-50 text-red-600 text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 font-medium">
                 <i class="fa-solid fa-circle-exclamation"></i> {{ erro }}
@@ -56,6 +48,11 @@
                 Entrar
             </button>
         </form>
+
+        <p class="text-center text-sm text-gray-500 mt-6">
+            É administrador?
+            <a href="/login-ti" class="font-semibold text-blue-600 hover:text-blue-700">Entrar no painel administrativo</a>
+        </p>
         
     </div>
 

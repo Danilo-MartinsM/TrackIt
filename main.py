@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException, Request, Form
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import or_
+from sqlalchemy import or_, inspect, text
 from sqlalchemy.orm import Session
 from datetime import datetime
 import uuid
@@ -13,18 +13,25 @@ import models
 import schemas
 from database import engine, SessionLocal
 
-# LIGAR SERVIDOR
-# uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-
-# =====================================================================
-# CONFIGURAÇÕES INICIAIS
-# =====================================================================
-
-# Configura o motor de templates HTML (Jinja2) apontando para a pasta 'templates'
+# Execute com `uvicorn main:app --host 0.0.0.0 --port 8000 --reload` durante o desenvolvimento.
 templates = Jinja2Templates(directory="templates")
 
-# Comando que lê o models.py e cria o banco de dados 'custodia.db' caso não exista
+# Cria tabelas ausentes. create_all não altera tabelas que já existem, então a
+# verificação seguinte adiciona manualmente a coluna nova em bancos antigos.
 models.Base.metadata.create_all(bind=engine)
+if "status_transferencia" not in {coluna["name"] for coluna in inspect(engine).get_columns("equipamentos")}:
+    with engine.begin() as conexao:
+        conexao.execute(text("ALTER TABLE equipamentos ADD COLUMN status_transferencia VARCHAR NOT NULL DEFAULT 'concluida'"))
+if "senha_admin" not in {coluna["name"] for coluna in inspect(engine).get_columns("usuarios")}:
+    with engine.begin() as conexao:
+        conexao.execute(text("ALTER TABLE usuarios ADD COLUMN senha_admin VARCHAR"))
+        # Contas admin antigas usavam o PIN também no login administrativo.
+        # Copiar o hash mantém esse acesso enquanto o administrador define uma senha exclusiva.
+        conexao.execute(text("UPDATE usuarios SET senha_admin = pin WHERE admin = 1"))
+for tabela in ("usuarios", "locais", "setores"):
+    if "ativo" not in {coluna["name"] for coluna in inspect(engine).get_columns(tabela)}:
+        with engine.begin() as conexao:
+            conexao.execute(text(f"ALTER TABLE {tabela} ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT 1"))
 
 app = FastAPI()
 
@@ -34,52 +41,65 @@ app.add_middleware(SessionMiddleware, secret_key="XFz5R4qdvzpldKJdWhhcjOKOIX19f8
 import bcrypt
 
 def gerar_hash(senha_plana: str) -> str:
-    # 1. O bcrypt precisa que o texto seja convertido para 'bytes' (encode)
+    """Gera o hash bcrypt que deve ser armazenado no lugar da senha em texto."""
     senha_bytes = senha_plana.encode('utf-8')
-    # 2. Gera o "sal" aleatório
     salt = bcrypt.gensalt()
-    # 3. Cria o hash criptografado
     hash_bytes = bcrypt.hashpw(senha_bytes, salt)
-    # 4. Devolve como texto normal (decode) para salvar no banco
     return hash_bytes.decode('utf-8')
 
 def verificar_senha(senha_plana: str, senha_criptografada: str) -> bool:
-    # Converte tanto a tentativa quanto o hash do banco para bytes
+    """Compara uma senha digitada com o hash bcrypt salvo para o usuário."""
     senha_bytes = senha_plana.encode('utf-8')
     hash_bytes = senha_criptografada.encode('utf-8')
-    # O bcrypt compara e diz se é verdadeiro ou falso
     return bcrypt.checkpw(senha_bytes, hash_bytes)
 
-# Dependência que abre e fecha a conexão com o banco de dados a cada requisição
 def get_db():
+    """Fornece uma sessão do banco à rota e sempre a fecha ao terminar."""
     db = SessionLocal()
     try:
         yield db
     finally:
         db.close()
 
-# =====================================================================
-# ROTAS DE CADASTRO BASE (CADASTROS SIMPLES)
-# =====================================================================
 
+def exigir_admin(request: Request) -> None:
+    """Bloqueia operações administrativas quando a sessão não pertence a um admin."""
+    if not request.session.get("usuario_id") or not request.session.get("admin"):
+        raise HTTPException(status_code=403, detail="Acesso permitido somente para administradores.")
+
+# Cadastros de entidades usadas pelas demais rotas.
 @app.post("/usuarios")
-def criar_usuario(pacote: schemas.UsuarioCriar, db: Session = Depends(get_db)):
-    # 1. Converte o pacote Pydantic em um dicionário Python
+def criar_usuario(pacote: schemas.UsuarioCriar, request: Request, db: Session = Depends(get_db)):
+    """Cria usuário e armazena credenciais como hashes separados."""
+    exigir_admin(request)
+    if pacote.admin and not pacote.senha_admin:
+        raise HTTPException(status_code=400, detail="Informe uma senha administrativa para a conta admin.")
+    if pacote.senha_admin and len(pacote.senha_admin) < 8:
+        raise HTTPException(status_code=400, detail="A senha administrativa deve ter pelo menos 8 caracteres.")
+    if not db.query(models.Local).filter(models.Local.id == pacote.local_id, models.Local.ativo.is_(True)).first():
+        raise HTTPException(status_code=400, detail="Selecione uma unidade ativa.")
+    if pacote.setor_id and not db.query(models.Setor).filter(models.Setor.id == pacote.setor_id, models.Setor.ativo.is_(True)).first():
+        raise HTTPException(status_code=400, detail="Selecione um setor ativo.")
+
     dados_usuario = pacote.model_dump()
-    
-    # 2. Sobrescreve o PIN normal (1234) pelo PIN Criptografado ($2b$12...)
     dados_usuario["pin"] = gerar_hash(pacote.pin)
-    
-    # 3. Salva no banco desempacotando o dicionário corrigido
+    dados_usuario["senha_admin"] = gerar_hash(pacote.senha_admin) if pacote.senha_admin else None
     novo_usuario = models.Usuario(**dados_usuario)
     
     db.add(novo_usuario)
     db.commit()
     db.refresh(novo_usuario)
-    return novo_usuario
+    return {
+        "id": novo_usuario.id,
+        "nome": novo_usuario.nome,
+        "username": novo_usuario.username,
+        "admin": novo_usuario.admin,
+    }
 
 @app.post("/locais")
-def criar_local(pacote: schemas.LocalCriar, db: Session = Depends(get_db)):
+def criar_local(pacote: schemas.LocalCriar, request: Request, db: Session = Depends(get_db)):
+    """Cadastra uma unidade que pode ser usada como destino de equipamento."""
+    exigir_admin(request)
     novo_local = models.Local(**pacote.model_dump())
     db.add(novo_local)
     db.commit()
@@ -87,45 +107,48 @@ def criar_local(pacote: schemas.LocalCriar, db: Session = Depends(get_db)):
     return novo_local
 
 @app.post("/setores")
-def criar_setor(pacote: schemas.SetorCriar, db: Session = Depends(get_db)):
+def criar_setor(pacote: schemas.SetorCriar, request: Request, db: Session = Depends(get_db)):
+    """Cadastra um setor disponível nas telas de cadastro e transferência."""
+    exigir_admin(request)
     novo_setor = models.Setor(**pacote.model_dump())
     db.add(novo_setor)
     db.commit()
     db.refresh(novo_setor)
     return novo_setor
 
-# =====================================================================
-# ROTA DE EQUIPAMENTOS (COM GERAÇÃO DE QR CODE)
-# =====================================================================
-
+# Cadastro do ativo e criação do QR Code impresso na etiqueta.
 @app.post("/equipamentos")
 def criar_equipamento(pacote: schemas.EquipamentoCriar, 
+                      request: Request,
                       db: Session = Depends(get_db)
                     ):
-    # 1. Gera um UUID único para o equipamento (segurança contra IDs sequenciais)
+    """Cria o equipamento e sua etiqueta QR com link direto para a transferência."""
+    exigir_admin(request)
+    if not db.query(models.Local).filter(models.Local.id == pacote.local_atual_id, models.Local.ativo.is_(True)).first():
+        raise HTTPException(status_code=400, detail="Selecione uma unidade ativa.")
+    if not db.query(models.Usuario).filter(models.Usuario.id == pacote.responsavel_atual_id, models.Usuario.ativo.is_(True)).first():
+        raise HTTPException(status_code=400, detail="Selecione um usuário ativo como responsável.")
+    if pacote.setor_atual_id and not db.query(models.Setor).filter(models.Setor.id == pacote.setor_atual_id, models.Setor.ativo.is_(True)).first():
+        raise HTTPException(status_code=400, detail="Selecione um setor ativo.")
     novo_id = str(uuid.uuid4())
 
-    # 2. Geração do QR Code físico
-    # OBS: Em produção na clínica, alterar '192.168.100.16:8000 | 192.168.24.191:8080' pelo IP do servidor na rede local
+    # Este endereço precisa apontar para o servidor acessível pelos celulares.
     url_etiqueta = f"http://192.168.100.16:8000/bipar/{novo_id}"
 
-    # 1. Configurando a "receita" do QR Code para ser leve
+    # Parâmetros controlam densidade, tolerância a danos, tamanho dos módulos e margem.
     qr = qrcode.QRCode(
-        version=1, # 1 é o menor tamanho de matriz possível. Ele aumenta sozinho se a URL for muito grande.
-        error_correction=qrcode.constants.ERROR_CORRECT_L, # "L" (Low) permite ler com até 7% de dano. Deixa a imagem mais limpa e leve.
-        box_size=6, # AQUI ESTÁ A MÁGICA! O padrão é 10. Reduzindo para 4, a imagem fica muito menor em pixels.
-        border=2, # O padrão é 4. Uma borda de 2 já é suficiente para a câmera ler bem.
+        version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_L,
+        box_size=6,
+        border=2,
     )
 
-    # 2. Injetando a URL
     qr.add_data(url_etiqueta)
     qr.make(fit=True)
 
-    # 3. Criando e salvando a imagem final otimizada
     imagem_qr = qr.make_image(fill_color="black", back_color="white")
     imagem_qr.save(f"qrcodes/{novo_id}.png")
     
-    # 3. Salva o equipamento no banco de dados com seu ID gerado e o local inicial
     novo_equipamento = models.Equipamento(id=novo_id, **pacote.model_dump())
     db.add(novo_equipamento)
     db.commit()
@@ -133,73 +156,303 @@ def criar_equipamento(pacote: schemas.EquipamentoCriar,
 
     return novo_equipamento
 
-# =====================================================================
-# ROTA PRINCIPAL: REGISTRO DE MOVIMENTAÇÃO (TRANSFERÊNCIA)
-# =====================================================================
 
+@app.get("/admin/cadastros")
+def tela_cadastros_admin(request: Request, db: Session = Depends(get_db)):
+    """Mostra formulários administrativos e dados necessários para seus menus."""
+    if not request.session.get("usuario_id"):
+        return RedirectResponse(url="/login-ti", status_code=303)
+    if not request.session.get("admin"):
+        return RedirectResponse(url="/minha-area", status_code=303)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="admin_cadastros.html",
+        context={
+            "nome_usuario": request.session.get("usuario_nome"),
+            "locais": db.query(models.Local).filter(models.Local.ativo.is_(True)).order_by(models.Local.nome).all(),
+            "setores": db.query(models.Setor).filter(models.Setor.ativo.is_(True)).order_by(models.Setor.nome).all(),
+            "usuarios": db.query(models.Usuario).filter(models.Usuario.ativo.is_(True)).order_by(models.Usuario.nome).all(),
+        },
+    )
+
+
+@app.get("/admin/administracao")
+def tela_administracao(request: Request, db: Session = Depends(get_db)):
+    """Lista usuários, setores e unidades para edição e ativação administrativa."""
+    if not request.session.get("usuario_id"):
+        return RedirectResponse(url="/login-ti", status_code=303)
+    if not request.session.get("admin"):
+        return RedirectResponse(url="/minha-area", status_code=303)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="admin_gerenciar.html",
+        context={
+            "nome_usuario": request.session.get("usuario_nome"),
+            "usuarios": db.query(models.Usuario).order_by(models.Usuario.nome).all(),
+            "locais": db.query(models.Local).order_by(models.Local.nome).all(),
+            "setores": db.query(models.Setor).order_by(models.Setor.nome).all(),
+        },
+    )
+
+
+@app.put("/admin/usuarios/{usuario_id}")
+def atualizar_usuario_admin(
+    usuario_id: int,
+    pacote: schemas.UsuarioAdminEditar,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Atualiza dados do usuário e permite redefinir PIN ou senha administrativa."""
+    exigir_admin(request)
+    usuario = db.query(models.Usuario).filter(models.Usuario.id == usuario_id).first()
+    if usuario is None:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+
+    duplicado = db.query(models.Usuario).filter(
+        models.Usuario.username == pacote.username,
+        models.Usuario.id != usuario_id,
+    ).first()
+    if duplicado:
+        raise HTTPException(status_code=409, detail="Este nome de usuário já está em uso.")
+    if pacote.admin and not usuario.admin and not pacote.senha_admin:
+        raise HTTPException(status_code=400, detail="Informe uma senha administrativa para promover este usuário.")
+    if pacote.senha_admin and len(pacote.senha_admin) < 8:
+        raise HTTPException(status_code=400, detail="A senha administrativa deve ter pelo menos 8 caracteres.")
+    if pacote.local_id and not db.query(models.Local).filter(models.Local.id == pacote.local_id).first():
+        raise HTTPException(status_code=400, detail="Unidade não encontrada.")
+    if pacote.setor_id and not db.query(models.Setor).filter(models.Setor.id == pacote.setor_id).first():
+        raise HTTPException(status_code=400, detail="Setor não encontrado.")
+
+    if usuario.admin and not pacote.admin:
+        outros_admins = db.query(models.Usuario).filter(
+            models.Usuario.admin.is_(True),
+            models.Usuario.ativo.is_(True),
+            models.Usuario.id != usuario_id,
+        ).count()
+        if usuario.ativo and outros_admins == 0:
+            raise HTTPException(status_code=400, detail="Não é possível remover o último administrador ativo.")
+
+    usuario.nome = pacote.nome
+    usuario.username = pacote.username
+    usuario.local_id = pacote.local_id
+    usuario.setor_id = pacote.setor_id
+    usuario.admin = pacote.admin
+    if pacote.pin:
+        usuario.pin = gerar_hash(pacote.pin)
+    if pacote.admin:
+        if pacote.senha_admin:
+            usuario.senha_admin = gerar_hash(pacote.senha_admin)
+        if not usuario.senha_admin:
+            raise HTTPException(status_code=400, detail="Defina uma senha administrativa para este usuário.")
+    else:
+        usuario.senha_admin = None
+
+    db.commit()
+    return {"mensagem": "Usuário atualizado."}
+
+
+@app.patch("/admin/usuarios/{usuario_id}/status")
+def alterar_status_usuario(
+    usuario_id: int,
+    pacote: schemas.AtivoAtualizar,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Desativa ou reativa uma conta sem apagar seus vínculos nem históricos."""
+    exigir_admin(request)
+    usuario = db.query(models.Usuario).filter(models.Usuario.id == usuario_id).first()
+    if usuario is None:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    if usuario_id == request.session.get("usuario_id") and not pacote.ativo:
+        raise HTTPException(status_code=400, detail="Você não pode desativar sua própria conta.")
+    if usuario.admin and usuario.ativo and not pacote.ativo:
+        outros_admins = db.query(models.Usuario).filter(
+            models.Usuario.admin.is_(True),
+            models.Usuario.ativo.is_(True),
+            models.Usuario.id != usuario_id,
+        ).count()
+        if outros_admins == 0:
+            raise HTTPException(status_code=400, detail="Não é possível desativar o último administrador ativo.")
+    usuario.ativo = pacote.ativo
+    db.commit()
+    return {"mensagem": "Usuário atualizado."}
+
+
+def _alterar_status_cadastro(modelo, cadastro_id: int, ativo: bool, request: Request, db: Session):
+    """Aplica ativação reversível a uma unidade ou setor após validar acesso admin."""
+    exigir_admin(request)
+    cadastro = db.query(modelo).filter(modelo.id == cadastro_id).first()
+    if cadastro is None:
+        raise HTTPException(status_code=404, detail="Cadastro não encontrado.")
+    cadastro.ativo = ativo
+    db.commit()
+    return {"mensagem": "Cadastro atualizado."}
+
+
+@app.put("/admin/setores/{setor_id}")
+def atualizar_setor_admin(setor_id: int, pacote: schemas.NomeCadastroEditar, request: Request, db: Session = Depends(get_db)):
+    """Altera o nome de um setor existente."""
+    exigir_admin(request)
+    setor = db.query(models.Setor).filter(models.Setor.id == setor_id).first()
+    if setor is None:
+        raise HTTPException(status_code=404, detail="Setor não encontrado.")
+    setor.nome = pacote.nome
+    db.commit()
+    return {"mensagem": "Setor atualizado."}
+
+
+@app.patch("/admin/setores/{setor_id}/status")
+def alterar_status_setor(setor_id: int, pacote: schemas.AtivoAtualizar, request: Request, db: Session = Depends(get_db)):
+    """Desativa ou reativa um setor sem remover suas referências históricas."""
+    return _alterar_status_cadastro(models.Setor, setor_id, pacote.ativo, request, db)
+
+
+@app.put("/admin/unidades/{unidade_id}")
+def atualizar_unidade_admin(unidade_id: int, pacote: schemas.NomeCadastroEditar, request: Request, db: Session = Depends(get_db)):
+    """Altera o nome de uma unidade existente."""
+    exigir_admin(request)
+    unidade = db.query(models.Local).filter(models.Local.id == unidade_id).first()
+    if unidade is None:
+        raise HTTPException(status_code=404, detail="Unidade não encontrada.")
+    unidade.nome = pacote.nome
+    db.commit()
+    return {"mensagem": "Unidade atualizada."}
+
+
+@app.patch("/admin/unidades/{unidade_id}/status")
+def alterar_status_unidade(unidade_id: int, pacote: schemas.AtivoAtualizar, request: Request, db: Session = Depends(get_db)):
+    """Desativa ou reativa uma unidade sem remover suas referências históricas."""
+    return _alterar_status_cadastro(models.Local, unidade_id, pacote.ativo, request, db)
+
+# Transferências internas aguardam o destinatário; saídas externas são imediatas.
 @app.post("/movimentacoes")
 def registrar_movimentacao(pacote: schemas.MovimentacaoCriar, 
                            request: Request,
                            db: Session = Depends(get_db)
                         ):
-    # Se os dois estiverem vazios, bloqueia a requisição!
+    """Abre pedido interno pendente ou conclui imediatamente uma entrega externa."""
     if pacote.responsavel_id is None and (pacote.recebedor_externo is None or pacote.recebedor_externo.strip() == ""):
         raise HTTPException(status_code=400, detail="É obrigatório informar o Responsável Interno OU o Recebedor Externo.")
     
-    # 1. Captura o timestamp do momento exato da transferência
     agora = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
 
     usuario_logado = request.session.get("usuario_id")
+    if not usuario_logado:
+        raise HTTPException(status_code=401, detail="Faça login para transferir um equipamento.")
+    if pacote.responsavel_id is not None and pacote.recebedor_externo and pacote.recebedor_externo.strip():
+        raise HTTPException(status_code=400, detail="Escolha um destinatário interno ou externo, não os dois.")
 
-    # 2. Cria o registro estático no Histórico (Log imutável)
-    novo_historico = models.HistoricoMovimentacao(**pacote.model_dump(), data_hora=agora, entregador_id = usuario_logado)
-    db.add(novo_historico)
-
-    # 3. Busca o equipamento para atualizar a "foto de momento" dele
     equipamento_banco = db.query(models.Equipamento).filter(models.Equipamento.id == pacote.equipamento_id).first()
 
     if equipamento_banco is None:
         raise HTTPException(status_code=404, detail="Equipamento não encontrado!")
 
-    # 4. Atualiza os dados de rastreio atuais do equipamento
-    equipamento_banco.local_atual_id = pacote.local_id
-    equipamento_banco.setor_atual_id = pacote.setor_id # <-- (CORRIGIDO AQUI DE 'setor' PARA 'setor_atual_id')
-    equipamento_banco.responsavel_atual_id = pacote.responsavel_id
-    equipamento_banco.recebedor_externo = pacote.recebedor_externo
+    if equipamento_banco.status_transferencia == "pendente":
+        raise HTTPException(status_code=400, detail="Este equipamento já tem uma transferência aguardando aceite.")
+    if pacote.responsavel_id == usuario_logado:
+        raise HTTPException(status_code=400, detail="Você já é o responsável atual deste equipamento.")
 
-    # 5. Commit único: salva tanto o histórico quanto a atualização do equipamento
+    if pacote.responsavel_id is not None:
+        # Em transferências internas, o estado atual só muda depois do aceite.
+        pedido = models.TransferenciaPendente(
+            equipamento_id=pacote.equipamento_id,
+            entregador_id=usuario_logado,
+            responsavel_id=pacote.responsavel_id,
+            local_id=pacote.local_id,
+            setor_id=pacote.setor_id,
+            observacao=pacote.observacao,
+            data_hora=agora,
+        )
+        db.add(pedido)
+        equipamento_banco.status_transferencia = "pendente"
+    else:
+        # Destinatários externos não têm conta para aceitar dentro do sistema.
+        novo_historico = models.HistoricoMovimentacao(
+            **pacote.model_dump(), data_hora=agora, entregador_id=usuario_logado
+        )
+        db.add(novo_historico)
+        equipamento_banco.local_atual_id = pacote.local_id
+        equipamento_banco.setor_atual_id = pacote.setor_id
+        equipamento_banco.responsavel_atual_id = None
+        equipamento_banco.recebedor_externo = pacote.recebedor_externo
+
     db.commit()
 
-    return {"mensagem": "Movimentação registrada com sucesso!", "data": agora}
+    return {"mensagem": "Transferência enviada para aceite." if pacote.responsavel_id else "Movimentação registrada com sucesso!", "data": agora}
 
-# =====================================================================
-# ROTA FRONTEND: INTERFACE DO CELULAR (BIPAR)
-# =====================================================================
+# Somente o destinatário do pedido pode aceitar ou recusar a transferência.
+@app.post("/transferencias/{transferencia_id}/aceitar")
+def aceitar_transferencia(transferencia_id: int, request: Request, db: Session = Depends(get_db)):
+    """Confirma pedido apenas para o destinatário e então atualiza custódia e histórico."""
+    usuario_id = request.session.get("usuario_id")
+    if not usuario_id:
+        raise HTTPException(status_code=401, detail="Faça login para aceitar a transferência.")
+    pedido = db.query(models.TransferenciaPendente).filter(models.TransferenciaPendente.id == transferencia_id).first()
+    if pedido is None:
+        raise HTTPException(status_code=404, detail="Transferência não encontrada.")
+    if pedido.responsavel_id != usuario_id:
+        raise HTTPException(status_code=403, detail="Somente o destinatário pode aceitar esta transferência.")
 
+    equipamento = pedido.equipamento
+    equipamento.local_atual_id = pedido.local_id
+    equipamento.setor_atual_id = pedido.setor_id
+    equipamento.responsavel_atual_id = pedido.responsavel_id
+    equipamento.recebedor_externo = None
+    equipamento.status_transferencia = "concluida"
+    db.add(models.HistoricoMovimentacao(
+        equipamento_id=pedido.equipamento_id,
+        entregador_id=pedido.entregador_id,
+        responsavel_id=pedido.responsavel_id,
+        local_id=pedido.local_id,
+        setor_id=pedido.setor_id,
+        observacao=pedido.observacao,
+        data_hora=datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
+    ))
+    db.delete(pedido)
+    db.commit()
+    return {"mensagem": "Transferência aceita."}
+
+
+@app.post("/transferencias/{transferencia_id}/recusar")
+def recusar_transferencia(transferencia_id: int, request: Request, db: Session = Depends(get_db)):
+    """Cancela pedido apenas para o destinatário, preservando a custódia atual."""
+    usuario_id = request.session.get("usuario_id")
+    if not usuario_id:
+        raise HTTPException(status_code=401, detail="Faça login para recusar a transferência.")
+    pedido = db.query(models.TransferenciaPendente).filter(models.TransferenciaPendente.id == transferencia_id).first()
+    if pedido is None:
+        raise HTTPException(status_code=404, detail="Transferência não encontrada.")
+    if pedido.responsavel_id != usuario_id:
+        raise HTTPException(status_code=403, detail="Somente o destinatário pode recusar esta transferência.")
+    pedido.equipamento.status_transferencia = "concluida"
+    db.delete(pedido)
+    db.commit()
+    return {"mensagem": "Transferência recusada."}
+
+# Páginas acessadas pelos funcionários e pela equipe administrativa.
 @app.get("/bipar/{equipamento_id}")
 def tela_bipar(
     equipamento_id: str, 
     request: Request, 
     db: Session = Depends(get_db)
 ):
-
+    """Exibe formulário de transferência e exige sessão autenticada."""
     usuario_id = request.session.get("usuario_id")
     if not usuario_id:
         caminho_tentado = request.url.path
         return RedirectResponse(url=f"/login?proxima={caminho_tentado}", status_code=303)
         
-    # 1. Busca os dados do equipamento para exibir o nome na tela
     equipamento_banco = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
     
     if equipamento_banco is None:
         raise HTTPException(status_code=404, detail="Equipamento não encontrado!")
 
-    # 2. Busca todas as opções do sistema para preencher os menus suspensos (selects)
-    usuarios_banco = db.query(models.Usuario).all()
-    locais_banco = db.query(models.Local).all()
-    setores_banco = db.query(models.Setor).all()
+    usuarios_banco = db.query(models.Usuario).filter(models.Usuario.ativo.is_(True)).all()
+    locais_banco = db.query(models.Local).filter(models.Local.ativo.is_(True)).all()
+    setores_banco = db.query(models.Setor).filter(models.Setor.ativo.is_(True)).all()
     
-    # 3. Renderiza e envia o HTML preenchido com os dados do banco
     return templates.TemplateResponse(
             request=request,
             name="bipar.html", 
@@ -211,10 +464,6 @@ def tela_bipar(
             }
         )
 
-# =====================================================================
-# ROTA ADMINISTRATIVA: DASHBOARD WEB
-# =====================================================================
-
 @app.get("/dashboard")
 def tela_dashboard(
     request: Request,
@@ -225,22 +474,17 @@ def tela_dashboard(
     ativo: bool | None = None,
     db: Session = Depends(get_db)
 ):
-    # 1. Verifica se a pessoa tem a pulseira de login
+    """Mostra equipamentos ativos, com filtros, apenas para usuários administradores."""
     usuario_id = request.session.get("usuario_id")
     if not usuario_id:
-        # Se não tem, manda para a tela de login da clínica
         return RedirectResponse(url="/login", status_code=303)
         
-    # 2. Verifica se a pulseira dela é da cor de TI (Admin)
     is_admin = request.session.get("admin")
     if not is_admin:
-        # Se ela fez login mas não é admin, manda pra área dela
         return RedirectResponse(url="/minha-area", status_code=303)
     
-    # 1. Montamos a base da busca (sem o .all() ainda)
     query_equipamentos = db.query(models.Equipamento).filter(models.Equipamento.ativo == bool(True))
 
-    # 2. Se a variável 'busca' tiver algum texto, adicionamos o filtro de nome
     if busca:
         query_equipamentos = query_equipamentos.filter(or_(
             models.Equipamento.nome.contains(busca),
@@ -258,7 +502,7 @@ def tela_dashboard(
 
     equipamentos = query_equipamentos.all()
     locais = db.query(models.Local).all()
-    usuarios = db.query(models.Usuario).all()
+    usuarios = db.query(models.Usuario).filter(models.Usuario.ativo.is_(True)).all()
     setores = db.query(models.Setor).all()
 
     return templates.TemplateResponse(
@@ -277,16 +521,14 @@ def tela_dashboard(
     )
 
 
-# =====================================================================
-# ROTA ADMINISTRATIVA: GERENCIAR EQUIPAMENTO
-# =====================================================================
-
 @app.get("/equipamento/{equipamento_id}")
 def tela_detalhes(
     request: Request,
     equipamento_id: str,
     db: Session = Depends(get_db)
 ):
+    """Renderiza os detalhes, o formulário de edição e o histórico do equipamento."""
+    exigir_admin(request)
     equipamento = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
 
     return templates.TemplateResponse(
@@ -299,9 +541,12 @@ def tela_detalhes(
 
 @app.delete("/equipamento/{equipamento_id}")
 def deletar_equipamento(
+    request: Request,
     equipamento_id: str,
     db: Session = Depends(get_db)
 ):
+    """Desativa logicamente o equipamento, preservando o histórico no banco."""
+    exigir_admin(request)
     equipamento_banco = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
         
     if equipamento_banco is None:
@@ -314,10 +559,13 @@ def deletar_equipamento(
 
 @app.put("/equipamento/{equipamento_id}")
 def atualizar_equipamento(
+    request: Request,
     equipamento_id: str,
     pacote: schemas.EquipamentoEditar,
     db: Session = Depends(get_db)
 ):
+    """Atualiza apenas os dados cadastrais, sem alterar local ou responsável."""
+    exigir_admin(request)
     equipamento_banco = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
             
     if equipamento_banco is None:
@@ -337,6 +585,7 @@ def tela_login(
     request: Request,
     proxima: str | None = None
 ):
+    """Exibe o formulário de PIN e preserva o destino solicitado após o login."""
     return templates.TemplateResponse(
         request= request,
         name="login.html",
@@ -353,7 +602,8 @@ def validar_login(
     proxima: str | None = Form(None),
     db: Session = Depends(get_db)
 ):
-    usuarios = db.query(models.Usuario).all()
+    """Localiza o usuário cujo PIN corresponde e cria a sessão autenticada."""
+    usuarios = db.query(models.Usuario).filter(models.Usuario.ativo.is_(True)).all()
 
     usuario_autenticado = None
 
@@ -371,25 +621,17 @@ def validar_login(
         "erro": "Usuário ou senha incorretos!"
     }
     )
-    # 1. Entregando a Pulseira VIP (Gravando no Cookie)
     request.session["usuario_id"] = usuario_autenticado.id
-    # DESAFIO A: Guarde também o "usuario_nome" e a flag "admin" usando a mesma lógica acima.
     request.session["usuario_nome"] = usuario_autenticado.nome
     request.session["admin"] = usuario_autenticado.admin
-    # 2. A Porta Certa
     if proxima:
         return RedirectResponse(url=proxima, status_code=303)
-    # DESAFIO B: Crie um if/else checando o "usuario_banco.is_admin".
-    if usuario_autenticado.admin == True:
-         return RedirectResponse(url="/dashboard", status_code=303)
-    else:
-        return RedirectResponse(url="/minha-area", status_code=303)
-    # Se for verdadeiro (TI), retorne: RedirectResponse(url="/dashboard", status_code=303)
-    # Se for falso (Funcionário), retorne: RedirectResponse(url="/minha-area", status_code=303)
+    return RedirectResponse(url="/minha-area", status_code=303)
 
 
 @app.get("/login-ti")
 def tela_login_ti(request: Request):
+    """Exibe o formulário de login administrativo por usuário e senha."""
     return templates.TemplateResponse(request=request, name="login_ti.html")
 
 @app.post("/login-ti")
@@ -399,16 +641,16 @@ def validar_login_ti(
     senha: str = Form(...),
     db: Session = Depends(get_db)
 ):
-    # 1. Busca o usuário pelo username direto no banco
-    usuario_banco = db.query(models.Usuario).filter(models.Usuario.username == username).first()
+    """Autentica conta administrativa e envia usuários comuns à rota correta."""
+    usuario_banco = db.query(models.Usuario).filter(
+        models.Usuario.username == username,
+        models.Usuario.ativo.is_(True),
+    ).first()
 
-    # 2. Verifica se a senha forte bate com o "pin" salvo no banco (já criptografado)
     senha_valida = False
     if usuario_banco:
-        senha_valida = verificar_senha(senha, usuario_banco.pin)
+        senha_valida = bool(usuario_banco.senha_admin) and verificar_senha(senha, usuario_banco.senha_admin)
 
-    # DESAFIO: Escreva a lógica do IF abaixo.
-    # Nós queremos dar ERRO se: o usuario_banco não existir, OU a senha_valida for falsa, OU o usuario_banco.admin for falso.
     if usuario_banco is None or senha_valida is False or usuario_banco.admin is False:
         return templates.TemplateResponse(
             request=request,
@@ -416,7 +658,6 @@ def validar_login_ti(
             context={"erro": "Credenciais inválidas ou acesso negado!"}
         )
 
-    # 3. Entregando a Pulseira VIP do TI
     request.session["usuario_id"] = usuario_banco.id
     request.session["usuario_nome"] = usuario_banco.nome
     request.session["admin"] = usuario_banco.admin
@@ -426,17 +667,17 @@ def validar_login_ti(
 
 @app.get("/minha-area")
 def tela_minha_area(request: Request, db: Session = Depends(get_db)):
-    
-    # 1. Verifica se a pessoa tem a pulseira de login (qualquer um logado pode entrar aqui)
+    """Mostra custódia atual do usuário e pedidos recebidos aguardando decisão."""
     usuario_id = request.session.get("usuario_id")
     if not usuario_id:
         return RedirectResponse(url="/login", status_code=303)
         
-    # DESAFIO: Escreva a query que busca os equipamentos.
-    # Regras: O equipamento precisa estar ATIVO (True) E o responsavel_atual_id precisa ser igual ao usuario_id da sessão.
     meus_equipamentos = db.query(models.Equipamento).filter(
         models.Equipamento.ativo == True,
         models.Equipamento.responsavel_atual_id == usuario_id
+    ).all()
+    transferencias_pendentes = db.query(models.TransferenciaPendente).filter(
+        models.TransferenciaPendente.responsavel_id == usuario_id
     ).all()
     
     return templates.TemplateResponse(
@@ -444,15 +685,14 @@ def tela_minha_area(request: Request, db: Session = Depends(get_db)):
         name="minha_area.html",
         context={
             "equipamentos": meus_equipamentos,
-            # Passamos o nome para a tela para dar um "Olá, Fulano!"
+            "transferencias_pendentes": transferencias_pendentes,
             "nome_usuario": request.session.get("usuario_nome") 
         }
     )
 
 @app.get("/logout")
 def sair(request: Request):
-    # Limpa todos os dados da sessão
+    """Encerra a sessão atual e redireciona para o login."""
     request.session.clear()
     
-    # Manda o usuário de volta para a tela do PIN
     return RedirectResponse(url="/login", status_code=303)

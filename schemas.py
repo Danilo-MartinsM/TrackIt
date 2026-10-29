@@ -1,42 +1,39 @@
 from pydantic import BaseModel
 
-# -----------------------------------------------------------------------
-# SCHEMAS (FILTROS DA API)
-# Estas classes definem exatamente o que o FastAPI deve exigir e validar 
-# quando o frontend enviar dados para o backend criar novos registros.
-# -----------------------------------------------------------------------
-
 class EquipamentoCriar(BaseModel):
-    # Regra: Todo equipamento novo precisa de um nome e já deve nascer 
-    # vinculado a um local físico na clínica (local_atual_id obrigatório).
+    """Campos aceitos ao cadastrar equipamento; nome e local inicial são obrigatórios."""
     nome : str
     patrimonio : str | None = None
     numero_serie : str | None = None
     observacao : str | None = None
     responsavel_atual_id: int
     local_atual_id : int
+    setor_atual_id : int | None = None
 
 class UsuarioCriar(BaseModel):
-    # Cadastro de funcionários. O local é obrigatório, mas o setor é opcional 
-    # (caso o funcionário atenda a clínica toda, por exemplo).
+    """Dados de conta: PIN para uso pessoal e senha_admin exclusiva para contas admin."""
     nome : str
     username : str
     pin : str
+    senha_admin : str | None = None
     local_id : int
     setor_id : int | None = None
     admin : bool = False
 
 class LocalCriar(BaseModel):
-    # Cadastro simples para alimentar a tabela e padronizar as unidades.
+    """Dados necessários para cadastrar uma unidade/local."""
     nome : str
 
 class SetorCriar(BaseModel):
-    # Cadastro simples para padronizar os setores em listas suspensas.
+    """Dados necessários para cadastrar um setor."""
     nome : str
 
 class MovimentacaoCriar(BaseModel):
-    # O pacote principal que o meu JavaScript envia quando eu bipo o QR Code e clico em "Confirmar Transferência".
-    # O equipamento e o destino (local_id) são obrigatórios para não perder a rastreabilidade.
+    """Dados enviados para solicitar transferência interna ou registrar saída externa.
+
+    A API exige um equipamento e um local de destino. A regra de que deve existir
+    um recebedor interno ou externo é validada pela rota de movimentações.
+    """
     equipamento_id : str
     local_id : int
     setor_id : int | None = None
@@ -46,10 +43,29 @@ class MovimentacaoCriar(BaseModel):
 
 
 class EquipamentoEditar(BaseModel):
-    # Classe dedicada à edição manual da máquina.
-    # Excluímos as chaves de local e responsável para forçar o usuário
-    # a usar o botão de "Transferência" caso queira mover o ativo.
+    """Campos editáveis sem dados de custódia, que mudam apenas por transferência."""
     nome: str
     patrimonio: str | None = None
     numero_serie: str | None = None
     observacao: str | None = None
+
+
+class UsuarioAdminEditar(BaseModel):
+    """Campos que um administrador pode editar sem receber hashes salvos."""
+    nome: str
+    username: str
+    local_id: int
+    setor_id: int | None = None
+    admin: bool = False
+    pin: str | None = None
+    senha_admin: str | None = None
+
+
+class NomeCadastroEditar(BaseModel):
+    """Nome atualizado de uma unidade ou setor."""
+    nome: str
+
+
+class AtivoAtualizar(BaseModel):
+    """Novo estado de ativação usado para desativar ou reativar um cadastro."""
+    ativo: bool

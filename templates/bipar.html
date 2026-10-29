@@ -5,67 +5,54 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Movimentar Equipamento</title>
     
-    <!-- CSS: Usando Tailwind via CDN para o MVP ser rápido de testar. 
-         No futuro, quando for para produção, trocar pelo arquivo CSS gerado pelo Node.js -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
 <body class="bg-gray-100 p-6 font-sans">
     
-    <!-- Container principal do formulário (estilo "cartão" branco) -->
     <div class="max-w-md mx-auto bg-white rounded-xl shadow-md p-6">
         
         <h1 class="text-xl font-bold text-gray-800 mb-1">Transferir Custódia</h1>
         
-        <!-- O Jinja2 injeta o nome do equipamento buscado no banco diretamente aqui -->
         <p class="text-sm text-gray-500 mb-6">Equipamento: 
             <span class="font-bold text-blue-600">{{ equipamento.nome }}</span>
         </p>
 
-        <!-- Campo invisível: O usuário não vê, mas o JavaScript precisa 
-             desse ID exato (UUID) para mandar de volta para a API. -->
         <input type="hidden" id="equipamento_id" value="{{ equipamento.id }}">
 
-        <!-- Agrupamento dos campos com espaçamento (space-y-4) -->
         <div class="space-y-4">
 
-            <!-- 1. SELEÇÃO DE DESTINO (OBRIGATÓRIO) -->
             <div>
                 <label class="block text-sm font-medium text-gray-700">Novo Local (Destino)</label>
                 <select id="local_id" class="mt-1 block w-full rounded-md border border-gray-300 p-2">
                     <option value="">Selecione uma unidade...</option>
-                    <!-- Loop do Jinja2 para criar as opções puxando da tabela 'locais' -->
+                    {# As opções são carregadas do banco pela rota /bipar/{equipamento_id}. #}
                     {% for local in locais %}
                         <option value="{{ local.id }}">{{ local.nome }}</option>
                     {% endfor %}
                 </select>
             </div>
 
-            <!-- 2. SELEÇÃO DE SETOR (OPCIONAL) -->
              <div>
                 <label class="block text-sm font-medium text-gray-700">Novo Setor</label>
                 <select id="setor_id" class="mt-1 block w-full rounded-md border border-gray-300 p-2">
                     <option value="">Selecione um setor...</option>
-                    <!-- Loop do Jinja2 puxando da nova tabela 'setores' -->
                     {% for setor in setores %}
                         <option value="{{ setor.id }}">{{ setor.nome }}</option>
                     {% endfor %}
                 </select>
             </div>
 
-            <!-- 3. SELEÇÃO DE USUÁRIO (OPCIONAL) -->
             <div>
                 <label class="block text-sm font-medium text-gray-700">Responsável (Usuário Interno)</label>
                 <select id="responsavel_id" class="mt-1 block w-full rounded-md border border-gray-300 p-2">
                     <option value="">Selecione um funcionário...</option>
-                    <!-- Loop do Jinja2 puxando da tabela 'usuarios' -->
                     {% for usuario in usuarios %}
                         <option value="{{ usuario.id }}">{{ usuario.nome }}</option>
                     {% endfor %}
                 </select>
             </div>
 
-            <!-- 4. RECEBEDOR EXTERNO (OPCIONAL) -->
             <div>
                 <label class="block text-sm font-medium text-gray-700">Ou Recebedor Externo (Texto Livre)</label>
                 <input type="text" id="recebedor_externo" placeholder="Ex: Transportadora" class="mt-1 block w-full rounded-md border border-gray-300 p-2">
@@ -73,7 +60,6 @@
 
             <textarea id="observacao" class="mt-1 block w-full rounded-md border border-gray-300 p-2" placeholder="Observações..."></textarea>
 
-            <!-- BOTÃO DE ENVIO -->
             <button onclick="registrarMovimentacao()" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded hover:bg-blue-700 mt-4">
                 Confirmar Transferência
             </button>
@@ -81,19 +67,13 @@
 
     </div>
 
-    <!-- ===================================================================
-         LÓGICA DE ENVIO (JAVASCRIPT)
-         =================================================================== -->
     <script>
         async function registrarMovimentacao() {
-            // 1. Captura de dados da tela
+            // Os IDs numéricos chegam como texto do HTML; campos opcionais vazios viram null.
             const equipamento_id = document.getElementById("equipamento_id").value;
 
-            // 2. Conversões (Type Casting)
-            // Tudo que vem do HTML é texto (String). Como nossa API espera IDs numéricos (Int),
-            // precisamos converter. Se o usuário não selecionou nada, enviamos 'null'.
             const local_id = document.getElementById("local_id").value;
-            const local_id_int = parseInt(local_id); // Obrigatório, então sempre converte
+            const local_id_int = parseInt(local_id);
 
             const setor_id = document.getElementById("setor_id").value;
             const setor_id_int = setor_id ? parseInt(setor_id) : null; 
@@ -106,14 +86,12 @@
 
             const observacao = document.getElementById("observacao").value
 
-            // TRAVA NO JAVASCRIPT: Se ambos estiverem vazios, avisa e para a função (return)
+            // A API também valida esta regra; a checagem aqui dá retorno imediato na tela.
             if (!responsavel_id && !recebedor_externo) {
                 alert("Por favor, preencha o Responsável Interno OU o Recebedor Externo.");
                 return; 
             }
 
-            // 3. Montagem do Pacote 
-            // As chaves (à esquerda) precisam ter exatamente o mesmo nome definido no schemas.py
             const pacote = {
                 equipamento_id : equipamento_id,
                 local_id : local_id_int,
@@ -123,8 +101,8 @@
                 observacao : observacao
             };
 
-            // 4. Envio para o Backend (FastAPI) via Fetch API
-            const resposta = await fetch('/movimentacoes', { // Caminho relativo, funciona em qualquer IP
+            // O caminho relativo permite usar a aplicação em qualquer endereço de servidor.
+            const resposta = await fetch('/movimentacoes', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -132,12 +110,13 @@
                 body: JSON.stringify(pacote)
             });
 
-            // 5. Tratamento da Resposta
             if (resposta.ok) {
-                alert("Movimentação registrada com sucesso!");
-                window.location.reload(); // Limpa a tela para o próximo bipe
+                const resultado = await resposta.json();
+                alert(resultado.mensagem);
+                window.location.href = "/minha-area";
             } else {
-                alert("Erro ao salvar! Verifique se preencheu o Local obrigatório.");
+                const erro = await resposta.json();
+                alert(erro.detail || "Erro ao salvar! Verifique os dados informados.");
             }
         }
     </script>

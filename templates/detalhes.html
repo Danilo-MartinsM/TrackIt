@@ -10,7 +10,6 @@
 </head>
 <body class="bg-gray-50 font-sans antialiased text-gray-900">
     
-    <!-- HEADER SIMPLES -->
     <header class="bg-white shadow-sm border-b border-gray-200 px-8 py-4 mb-8">
         <div class="flex items-center gap-4">
             <a href="/dashboard" class="text-gray-400 hover:text-blue-600 transition"><i class="fa-solid fa-arrow-left text-xl"></i></a>
@@ -19,19 +18,15 @@
     </header>
 
     <main class="max-w-6xl mx-auto px-4 pb-12">
-        <!-- O Cartão Principal de Edição -->
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 mb-8 flex justify-between items-start gap-8">
             
-            <!-- LADO ESQUERDO: Dados e Formulário -->
             <div class="flex-1">
                 <h2 class="text-lg font-semibold text-gray-700 mb-6 uppercase tracking-wider border-b pb-2">Informações Base</h2>
                 
                 <form class="space-y-5" id="formEditar">
                     <input type="hidden" id="equipamento_id" value="{{ equipamento.id }}">
                     
-                    <!-- GRID DE 2 COLUNAS PARA POUPAR ESPAÇO -->
                     <div class="grid grid-cols-2 gap-6">
-                        <!-- CAMPO NOME (Ocupa as 2 colunas) -->
                         <div class="col-span-2">
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Nome do Equipamento</label>
                             <input type="text" name="nome" value="{{ equipamento.nome }}" class="mt-1 block w-full bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 transition">
@@ -52,7 +47,6 @@
                         <textarea name="observacao" rows="2" class="mt-1 block w-full bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 transition">{{ equipamento.observacao if equipamento.observacao else '' }}</textarea>
                     </div>
 
-                    <!-- BOTÕES REDESENHADOS -->
                     <div class="flex items-center gap-3 pt-6 border-t border-gray-100 mt-6">
                         <button type="submit" class="bg-blue-600 text-white font-medium py-2 px-6 rounded-lg hover:bg-blue-700 shadow-sm transition flex items-center gap-2">
                             <i class="fa-solid fa-check"></i> Salvar
@@ -69,7 +63,6 @@
                 </form>
             </div>
 
-            <!-- LADO DIREITO: O QR Code e Status Atual (Mantido e refinado) -->
             <div class="flex flex-col items-center border border-gray-100 p-6 rounded-2xl bg-gray-50 w-72 shadow-inner">
                 <div class="bg-white p-2 rounded-xl shadow-sm mb-4">
                     <img src="/qrcodes/{{ equipamento.id }}.png" alt="QR Code do Equipamento" class="w-32 h-32 opacity-90">
@@ -88,7 +81,7 @@
             </div>
         </div>
 
-        <!-- O Cartão da Tabela de Histórico -->
+        {# Cada linha representa uma movimentação concluída; pedidos pendentes não entram no histórico. #}
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
                 <h2 class="text-lg font-semibold text-gray-700"><i class="fa-solid fa-clock-rotate-left mr-2 text-gray-400"></i> Histórico de Movimentações</h2>
@@ -108,14 +101,12 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 bg-white">
                         {% for movimentacao in equipamento.movimentacoes %}
-                        <!-- Classe hover:bg-gray-50 dá um efeito suave ao passar o mouse na linha -->
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-4 text-gray-500"><i class="fa-regular fa-calendar mr-2"></i>{{ movimentacao.data_hora }}</td>
                             <td class="px-6 py-4 font-medium text-gray-900">{{ movimentacao.local.nome }}</td>
                             <td class="px-6 py-4 text-gray-600">{{ movimentacao.setor.nome if movimentacao.setor else '-' }}</td>
                             <td class="px-6 py-4 text-gray-600">{{ movimentacao.recebedor.nome if movimentacao.recebedor else '-' }}</td>
                             <td class="px-6 py-4 text-gray-600">{{ movimentacao.entregador.nome }}</td>
-                            <!-- Max-w truncate evita que uma observação gigante quebre o layout da tabela -->
                             <td class="px-6 py-4 text-gray-500 max-w-xs truncate" title="{{ movimentacao.observacao }}">{{ movimentacao.observacao if movimentacao.observacao else '-' }}</td>
                         </tr>
                         {% endfor %}
@@ -126,16 +117,12 @@
 
     </main>
     <script>
-        // ==========================================
-        // AÇÃO 1: SALVAR ALTERAÇÕES (PUT)
-        // ==========================================
+        // Envia somente os dados cadastrais permitidos; campos vazios são convertidos para null.
         document.getElementById("formEditar").addEventListener("submit", async function(evento) {
-            evento.preventDefault(); // Impede a página de recarregar sozinha
+            evento.preventDefault();
 
             const id = document.getElementById("equipamento_id").value;
             
-            // Montamos o pacote capturando o que está escrito nos inputs pelo atributo "name"
-            // Se estiver vazio, mandamos 'null' para o banco aceitar
             const pacote = {
                 nome: document.querySelector("input[name='nome']").value,
                 patrimonio: document.querySelector("input[name='patrimonio']").value || null,
@@ -151,17 +138,14 @@
 
             if (resposta.ok) {
                 alert("Equipamento atualizado com sucesso!");
-                window.location.reload(); // Recarrega para mostrar os novos dados
+                window.location.reload();
             } else {
                 alert("Erro ao atualizar o equipamento.");
             }
         });
 
-        // ==========================================
-        // AÇÃO 2: EXCLUIR EQUIPAMENTO (DELETE)
-        // ==========================================
+        // A remoção é lógica: o backend marca o equipamento como inativo para preservar os registros.
         async function deletarEquipamento() {
-            // Trava de segurança para evitar exclusão acidental
             const confirmacao = confirm("Tem certeza que deseja excluir? Isso apagará o equipamento e todo o seu histórico permanentemente.");
             
             if (confirmacao) {
@@ -173,7 +157,7 @@
 
                 if (resposta.ok) {
                     alert("Equipamento excluído com sucesso!");
-                    window.location.href = "/dashboard"; // Redireciona de volta pro painel
+                    window.location.href = "/dashboard";
                 } else {
                     alert("Erro ao excluir o equipamento.");
                 }
