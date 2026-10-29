@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Detalhes do Equipamento</title>
+    <title>TrackIT · Detalhes do equipamento</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/site-theme.css">
+    <link rel="stylesheet" href="/static/site-theme.css?v=20261029-5">
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
 <body class="bg-gray-50 font-sans antialiased text-gray-900">
@@ -17,7 +17,7 @@
     <header class="bg-white shadow-sm border-b border-gray-200 px-8 py-4 mb-8">
         <div class="flex items-center gap-4">
             <a href="/dashboard" class="text-gray-400 hover:text-blue-600 transition"><i class="fa-solid fa-arrow-left text-xl"></i></a>
-            <h1 class="text-xl font-bold text-gray-800">Detalhes do Ativo</h1>
+            <h1 class="text-xl font-bold text-gray-800">TrackIT <span class="font-medium text-gray-500">· Detalhes do ativo</span></h1>
         </div>
     </header>
 
@@ -33,7 +33,7 @@
                     <div class="grid grid-cols-2 gap-6">
                         <div class="col-span-2">
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Nome do Equipamento</label>
-                            <input type="text" name="nome" value="{{ equipamento.nome }}" class="mt-1 block w-full bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 transition">
+                            <input type="text" name="nome" value="{{ equipamento.nome }}" required minlength="1" maxlength="200" class="mt-1 block w-full bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 transition">
                         </div>
 
                         <div>
@@ -56,12 +56,16 @@
                             <i class="fa-solid fa-check"></i> Salvar
                         </button>
                         
+                        {% if equipamento.ativo %}
                         <a href="/bipar/{{ equipamento.id }}" class="bg-white text-gray-700 font-medium py-2 px-6 rounded-lg border border-gray-300 hover:bg-gray-50 shadow-sm transition flex items-center gap-2">
                             <i class="fa-solid fa-exchange-alt text-gray-400"></i> Transferir
                         </a>
+                        {% else %}
+                        <span class="px-2 py-1 rounded-md bg-gray-100 text-gray-600 text-sm">Equipamento inativo</span>
+                        {% endif %}
 
-                        <button type="button" onclick="deletarEquipamento()" class="ml-auto text-red-500 hover:text-red-700 hover:bg-red-50 font-medium py-2 px-4 rounded-lg transition flex items-center gap-2">
-                            <i class="fa-solid fa-trash-can"></i> Excluir
+                        <button type="button" onclick="alterarStatusEquipamento()" class="ml-auto {{ 'text-red-600 hover:text-red-700 hover:bg-red-50' if equipamento.ativo else 'text-blue-700 hover:text-blue-800 hover:bg-blue-50' }} font-medium py-2 px-4 rounded-lg transition flex items-center gap-2">
+                            <i class="fa-solid {{ 'fa-box-archive' if equipamento.ativo else 'fa-rotate-left' }}"></i> {{ 'Inativar' if equipamento.ativo else 'Reativar' }}
                         </button>
                     </div>
                 </form>
@@ -96,23 +100,23 @@
                     <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200">
                         <tr>
                             <th scope="col" class="px-6 py-4 font-medium">Data/Hora</th>
+                            <th scope="col" class="px-6 py-4 font-medium">Origem</th>
                             <th scope="col" class="px-6 py-4 font-medium">Destino</th>
-                            <th scope="col" class="px-6 py-4 font-medium">Setor</th>
-                            <th scope="col" class="px-6 py-4 font-medium">Responsável</th>
                             <th scope="col" class="px-6 py-4 font-medium">Entregador</th>
                             <th scope="col" class="px-6 py-4 font-medium">Observação</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 bg-white">
-                        {% for movimentacao in equipamento.movimentacoes %}
+                        {% for movimentacao in historico %}
                         <tr class="hover:bg-gray-50 transition-colors">
-                            <td class="px-6 py-4 text-gray-500"><i class="fa-regular fa-calendar mr-2"></i>{{ movimentacao.data_hora }}</td>
-                            <td class="px-6 py-4 font-medium text-gray-900">{{ movimentacao.local.nome }}</td>
-                            <td class="px-6 py-4 text-gray-600">{{ movimentacao.setor.nome if movimentacao.setor else '-' }}</td>
-                            <td class="px-6 py-4 text-gray-600">{{ movimentacao.recebedor.nome if movimentacao.recebedor else '-' }}</td>
-                            <td class="px-6 py-4 text-gray-600">{{ movimentacao.entregador.nome }}</td>
+                            <td class="px-6 py-4 text-gray-500">{{ movimentacao.data_hora }}</td>
+                            <td class="px-6 py-4 text-gray-600">{{ movimentacao.origem }}</td>
+                            <td class="px-6 py-4 font-medium text-gray-900">{{ movimentacao.destino }}</td>
+                            <td class="px-6 py-4 text-gray-600">{{ movimentacao.entregador }}</td>
                             <td class="px-6 py-4 text-gray-500 max-w-xs truncate" title="{{ movimentacao.observacao }}">{{ movimentacao.observacao if movimentacao.observacao else '-' }}</td>
                         </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="px-6 py-10 text-center text-gray-500">Ainda não há movimentações concluídas para este equipamento.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -141,32 +145,44 @@
             });
 
             if (resposta.ok) {
-                alert("Equipamento atualizado com sucesso!");
-                window.location.reload();
+                uiFeedback.notificar("Equipamento atualizado com sucesso.", "success");
+                window.setTimeout(() => window.location.reload(), 750);
             } else {
-                alert("Erro ao atualizar o equipamento.");
+                const erro = await resposta.json().catch(() => ({}));
+                uiFeedback.notificar(erro.detail || "Erro ao atualizar o equipamento.", "error");
             }
         });
 
-        // A remoção é lógica: o backend marca o equipamento como inativo para preservar os registros.
-        async function deletarEquipamento() {
-            const confirmacao = confirm("Tem certeza que deseja excluir? Isso apagará o equipamento e todo o seu histórico permanentemente.");
-            
-            if (confirmacao) {
-                const id = document.getElementById("equipamento_id").value;
+        // Confirma a mudança de situação; a API preserva o equipamento e seu histórico.
+        async function alterarStatusEquipamento() {
+            const equipamentoId = document.getElementById("equipamento_id").value;
+            const atualmenteAtivo = {{ 'true' if equipamento.ativo else 'false' }};
+            const confirmacao = await uiFeedback.confirmar({
+                titulo: atualmenteAtivo ? "Inativar equipamento?" : "Reativar equipamento?",
+                mensagem: atualmenteAtivo
+                    ? "O equipamento sairá da lista de ativos, mas o cadastro e todo o histórico serão preservados."
+                    : "O equipamento voltará a aparecer entre os ativos e poderá ser movimentado novamente.",
+                confirmarTexto: atualmenteAtivo ? "Inativar equipamento" : "Reativar equipamento",
+                destrutiva: atualmenteAtivo,
+            });
+            if (!confirmacao) return;
 
-                const resposta = await fetch(`/equipamento/${id}`, {
-                    method: 'DELETE'
+            try {
+                const resposta = await fetch(`/equipamento/${equipamentoId}/status`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ ativo: !atualmenteAtivo }),
                 });
-
-                if (resposta.ok) {
-                    alert("Equipamento excluído com sucesso!");
-                    window.location.href = "/dashboard";
-                } else {
-                    alert("Erro ao excluir o equipamento.");
-                }
+                const resultado = await resposta.json();
+                if (!resposta.ok) throw new Error(resultado.detail || "Não foi possível atualizar a situação do equipamento.");
+                uiFeedback.notificar(resultado.mensagem, "success");
+                const filtro = atualmenteAtivo ? "inativos" : "ativos";
+                window.setTimeout(() => window.location.href = `/dashboard?status_equipamento=${filtro}`, 700);
+            } catch (erro) {
+                uiFeedback.notificar(erro.message, "error");
             }
         }
     </script>
+    <script src="/static/feedback-ui.js?v=20261029-4"></script>
 </body>
 </html>

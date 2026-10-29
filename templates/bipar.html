@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Movimentar Equipamento</title>
+    <title>TrackIT · Transferir equipamento</title>
     
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
@@ -11,13 +11,26 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/site-theme.css">
+    <link rel="stylesheet" href="/static/site-theme.css?v=20261029-5">
 </head>
 <body class="transfer-page bg-gray-100 p-6 font-sans">
     
     <div class="transfer-card max-w-md mx-auto bg-white rounded-xl shadow-md p-6">
-        
-        <p class="eyebrow">Solicitação de transferência</p>
+        <nav class="mb-6 flex flex-wrap items-center gap-2" aria-label="Navegação de retorno">
+            <a href="/minha-area" class="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-200">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Minha área
+            </a>
+            {% if is_admin %}
+            <a href="/dashboard" class="inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-100">
+                <i class="fa-solid fa-chart-line" aria-hidden="true"></i> Dashboard admin
+            </a>
+            {% elif conta_admin %}
+            <a href="/login-ti?proxima=/dashboard" class="inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-100">
+                <i class="fa-solid fa-lock" aria-hidden="true"></i> Entrar no painel admin
+            </a>
+            {% endif %}
+        </nav>
+        <p class="eyebrow">TrackIT · Solicitação de transferência</p>
         <h1 class="mt-2 text-2xl font-bold text-gray-800">Transferir equipamento</h1>
 
         <p class="mt-3 mb-7 text-sm text-gray-500">Ativo selecionado:
@@ -97,17 +110,38 @@
 
             // A API também valida esta regra; a checagem aqui dá retorno imediato na tela.
             if (!local_id) {
-                alert("Selecione uma unidade de destino.");
+                uiFeedback.notificar("Selecione uma unidade de destino.", "error");
                 return;
             }
             if (!responsavel_id && !recebedor_externo.trim()) {
-                alert("Por favor, preencha o Responsável Interno OU o Recebedor Externo.");
+                uiFeedback.notificar("Preencha o responsável interno ou o recebedor externo.", "error");
                 return; 
             }
             if (responsavel_id && recebedor_externo.trim()) {
-                alert("Escolha um destinatário interno ou externo, não os dois.");
+                uiFeedback.notificar("Escolha um destinatário interno ou externo, não os dois.", "error");
                 return;
             }
+
+            const nomeEquipamento = document.querySelector(".transfer-card h1 + p span")?.textContent.trim() || "Equipamento selecionado";
+            const nomeUnidade = document.querySelector("#local_id option:checked")?.textContent.trim();
+            const nomeSetor = document.querySelector("#setor_id option:checked")?.textContent.trim();
+            const nomeResponsavel = responsavel_id
+                ? document.querySelector("#responsavel_id option:checked")?.textContent.trim()
+                : recebedor_externo.trim();
+            const confirmado = await uiFeedback.confirmar({
+                titulo: "Confirmar transferência?",
+                mensagem: responsavel_id
+                    ? "O pedido será enviado ao destinatário. A custódia só muda quando ele aceitar."
+                    : "Esta movimentação será registrada imediatamente para o recebedor externo.",
+                confirmarTexto: responsavel_id ? "Enviar para aceite" : "Confirmar transferência",
+                detalhes: [
+                    ["Equipamento", nomeEquipamento],
+                    ["Destinatário", nomeResponsavel],
+                    ["Unidade de destino", nomeUnidade],
+                    ["Setor", nomeSetor],
+                ],
+            });
+            if (!confirmado) return;
 
             const pacote = {
                 equipamento_id : equipamento_id,
@@ -133,19 +167,20 @@
 
             if (resposta.ok) {
                 const resultado = await resposta.json();
-                alert(resultado.mensagem);
-                window.location.href = "/minha-area";
+                uiFeedback.notificar(resultado.mensagem, "success");
+                window.setTimeout(() => window.location.href = "/minha-area", 750);
             } else {
                 const erro = await resposta.json();
-                alert(erro.detail || "Erro ao salvar! Verifique os dados informados.");
+                uiFeedback.notificar(erro.detail || "Não foi possível salvar. Verifique os dados informados.", "error");
             }
             } catch (erro) {
-                alert("Não foi possível enviar a transferência. Verifique sua conexão e tente novamente.");
+                uiFeedback.notificar("Não foi possível enviar a transferência. Verifique sua conexão e tente novamente.", "error");
             } finally {
                 enviandoMovimentacao = false;
                 botao.disabled = false;
             }
         }
     </script>
+    <script src="/static/feedback-ui.js?v=20261029-4"></script>
 </body>
 </html>

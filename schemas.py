@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 class EquipamentoCriar(BaseModel):
     """Campos aceitos ao cadastrar equipamento; nome e local inicial são obrigatórios."""
@@ -44,10 +44,16 @@ class MovimentacaoCriar(BaseModel):
 
 class EquipamentoEditar(BaseModel):
     """Campos editáveis sem dados de custódia, que mudam apenas por transferência."""
-    nome: str
+    nome: str = Field(min_length=1, max_length=200)
     patrimonio: str | None = None
     numero_serie: str | None = None
     observacao: str | None = None
+
+    @field_validator("nome", mode="before")
+    @classmethod
+    def remover_espacos_do_nome(cls, valor: str) -> str:
+        """Impede salvar nome vazio ou composto somente por espaços."""
+        return valor.strip()
 
 
 class UsuarioAdminEditar(BaseModel):

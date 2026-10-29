@@ -3,22 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel administrativo · Custódia</title>
+    <title>TrackIT · Acesso administrativo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/site-theme.css">
+    <link rel="stylesheet" href="/static/site-theme.css?v=20261029-5">
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
 <body class="auth-page">
     <main class="auth-shell">
-        <a class="auth-brand" href="/login">CUSTÓDIA <span>·</span> ATIVOS</a>
+        <a class="auth-brand" href="/login">TrackIT</a>
         <section class="auth-card" aria-labelledby="titulo-login-admin">
             <p class="eyebrow">Acesso administrativo</p>
             <h1 id="titulo-login-admin">Entrar no painel</h1>
             <p class="auth-intro">Use seu usuário e sua senha administrativa.</p>
+            {% if restaurado %}<p class="mb-4 rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status">Backup restaurado. Entre novamente para continuar.</p>{% endif %}
 
             <form action="/login-ti" method="POST" class="auth-form">
+                {% if proxima %}<input type="hidden" name="proxima" value="{{ proxima }}">{% endif %}
                 <div class="auth-field">
                     <label for="username">Usuário</label>
                     <input id="username" type="text" name="username" required autocomplete="username" placeholder="Seu usuário">

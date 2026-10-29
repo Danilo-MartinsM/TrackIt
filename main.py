@@ -1,18 +1,25 @@
-from fastapi import FastAPI, Depends, HTTPException, Request, Form
+from fastapi import FastAPI, Depends, HTTPException, Request, Form, UploadFile, File
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import or_, inspect, text
 from sqlalchemy.orm import Session
 from datetime import datetime
+import csv
 import hmac
+import io
+import json
 import os
+import sqlite3
+import shutil
+import tempfile
 import secrets
+from contextlib import closing
 import uuid
 import qrcode
 from pathlib import Path
 from sqlalchemy.exc import IntegrityError
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
-from fastapi.responses import RedirectResponse, JSONResponse
+from fastapi.responses import RedirectResponse, JSONResponse, Response, FileResponse
 
 import models
 import schemas
@@ -21,27 +28,48 @@ from database import engine, SessionLocal
 # Execute com `uvicorn main:app --host 0.0.0.0 --port 8000 --reload` durante o desenvolvimento.
 templates = Jinja2Templates(directory="templates")
 
-# Cria tabelas ausentes. create_all não altera tabelas que já existem, então a
-# verificação seguinte adiciona manualmente a coluna nova em bancos antigos.
-models.Base.metadata.create_all(bind=engine)
-if "status_transferencia" not in {coluna["name"] for coluna in inspect(engine).get_columns("equipamentos")}:
+def preparar_banco() -> None:
+    """Cria tabelas e aplica migrações incrementais suportadas pelo app."""
+    models.Base.metadata.create_all(bind=engine)
+    colunas = {
+        tabela: {coluna["name"] for coluna in inspect(engine).get_columns(tabela)}
+        for tabela in ("equipamentos", "usuarios", "locais", "setores", "historico")
+    }
+    migracoes = {
+        "equipamentos": {
+            "status_transferencia": "ALTER TABLE equipamentos ADD COLUMN status_transferencia VARCHAR NOT NULL DEFAULT 'concluida'",
+        },
+        "usuarios": {
+            # PINs legados não são promovidos a senha administrativa.
+            "senha_admin": "ALTER TABLE usuarios ADD COLUMN senha_admin VARCHAR",
+            "pin_fingerprint": "ALTER TABLE usuarios ADD COLUMN pin_fingerprint VARCHAR",
+            "ativo": "ALTER TABLE usuarios ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT 1",
+        },
+        "locais": {"ativo": "ALTER TABLE locais ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT 1"},
+        "setores": {"ativo": "ALTER TABLE setores ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT 1"},
+        "historico": {
+            "responsavel_anterior_id": "ALTER TABLE historico ADD COLUMN responsavel_anterior_id INTEGER",
+            "local_origem_id": "ALTER TABLE historico ADD COLUMN local_origem_id INTEGER",
+            "setor_origem_id": "ALTER TABLE historico ADD COLUMN setor_origem_id INTEGER",
+        },
+    }
     with engine.begin() as conexao:
-        conexao.execute(text("ALTER TABLE equipamentos ADD COLUMN status_transferencia VARCHAR NOT NULL DEFAULT 'concluida'"))
-if "senha_admin" not in {coluna["name"] for coluna in inspect(engine).get_columns("usuarios")}:
-    with engine.begin() as conexao:
-        conexao.execute(text("ALTER TABLE usuarios ADD COLUMN senha_admin VARCHAR"))
-        # Contas admin antigas usavam o PIN também no login administrativo.
-        # Copiar o hash mantém esse acesso enquanto o administrador define uma senha exclusiva.
-        conexao.execute(text("UPDATE usuarios SET senha_admin = pin WHERE admin = 1"))
-for tabela in ("usuarios", "locais", "setores"):
-    if "ativo" not in {coluna["name"] for coluna in inspect(engine).get_columns(tabela)}:
-        with engine.begin() as conexao:
-            conexao.execute(text(f"ALTER TABLE {tabela} ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT 1"))
-if "pin_fingerprint" not in {coluna["name"] for coluna in inspect(engine).get_columns("usuarios")}:
-    with engine.begin() as conexao:
-        conexao.execute(text("ALTER TABLE usuarios ADD COLUMN pin_fingerprint VARCHAR"))
-with engine.begin() as conexao:
-    conexao.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_usuarios_pin_fingerprint ON usuarios (pin_fingerprint)"))
+        for tabela, colunas_novas in migracoes.items():
+            for coluna, sql in colunas_novas.items():
+                if coluna not in colunas[tabela]:
+                    conexao.execute(text(sql))
+        # Corrige instalações que já copiaram o hash do PIN para senha_admin.
+        conexao.execute(text(
+            "UPDATE usuarios SET senha_admin = NULL "
+            "WHERE admin = 1 AND senha_admin = pin"
+        ))
+        conexao.execute(text(
+            "CREATE UNIQUE INDEX IF NOT EXISTS ix_usuarios_pin_fingerprint "
+            "ON usuarios (pin_fingerprint)"
+        ))
+
+
+preparar_banco()
 
 app = FastAPI()
 
@@ -71,7 +99,13 @@ if not PUBLIC_BASE_URL and not AMBIENTE_PRODUCAO:
     PUBLIC_BASE_URL = "http://192.168.100.16:8000"
 if AMBIENTE_PRODUCAO and not PUBLIC_BASE_URL.startswith("https://"):
     raise RuntimeError("Configure CUSTODIA_PUBLIC_BASE_URL com uma URL HTTPS acessível aos celulares em produção.")
-app.add_middleware(SessionMiddleware, secret_key=APP_SECRET_KEY, https_only=AMBIENTE_PRODUCAO)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=APP_SECRET_KEY,
+    max_age=10 * 60 * 60,
+    same_site="lax",
+    https_only=AMBIENTE_PRODUCAO,
+)
 
 def gerar_qrcode_equipamento(equipamento_id: str) -> None:
     """Gera ou atualiza a etiqueta com o endereço acessível na rede configurada."""
@@ -149,14 +183,26 @@ def get_db():
         db.close()
 
 
-def usuario_admin_ativo(request: Request, db: Session) -> bool:
-    """Confirma no banco que a sessão pertence a uma conta admin ativa."""
+def conta_admin_ativa(request: Request, db: Session) -> bool:
+    """Confirma que a conta da sessão tem perfil administrativo ativo no banco."""
     usuario_id = request.session.get("usuario_id")
     return bool(usuario_id and db.query(models.Usuario).filter(
         models.Usuario.id == usuario_id,
         models.Usuario.admin.is_(True),
         models.Usuario.ativo.is_(True),
     ).first())
+
+
+def usuario_admin_ativo(request: Request, db: Session) -> bool:
+    """Exige autenticação administrativa por senha além do perfil admin ativo."""
+    return bool(request.session.get("admin_autenticado") is True and conta_admin_ativa(request, db))
+
+
+def url_login_admin(destino: str) -> str:
+    """Cria URL de login administrativo com destino interno codificado."""
+    from urllib.parse import urlencode
+    caminho_seguro = destino if destino.startswith("/") and not destino.startswith("//") and "\\" not in destino else "/dashboard"
+    return f"/login-ti?{urlencode({'proxima': caminho_seguro})}"
 
 
 def usuario_ativo(request: Request, db: Session) -> bool:
@@ -172,6 +218,72 @@ def exigir_admin(request: Request, db: Session) -> None:
     """Bloqueia operações administrativas sem uma conta admin ativa."""
     if not usuario_admin_ativo(request, db):
         raise HTTPException(status_code=403, detail="Acesso permitido somente para administradores.")
+
+
+def registrar_auditoria(
+    db: Session,
+    request: Request,
+    acao: str,
+    entidade: str,
+    entidade_id: str | int,
+    resumo: str,
+    alteracoes: dict | None = None,
+) -> None:
+    """Anexa evento à transação atual, omitindo PINs, senhas e seus hashes."""
+    dados = {"resumo": resumo}
+    if alteracoes:
+        dados["alteracoes"] = alteracoes
+    db.add(models.RegistroAuditoria(
+        usuario_id=request.session.get("usuario_id"),
+        acao=acao,
+        entidade=entidade,
+        entidade_id=str(entidade_id),
+        detalhes=json.dumps(dados, ensure_ascii=False),
+        data_hora=datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
+    ))
+
+
+def consultar_equipamentos(
+    db: Session,
+    busca: str | None,
+    filtro_local: str | None,
+    filtro_usuario: str | None,
+    filtro_setor: str | None,
+    status_equipamento: str,
+):
+    """Aplica os filtros compartilhados pela dashboard e pela exportação CSV."""
+    if status_equipamento not in {"ativos", "inativos", "todos"}:
+        raise HTTPException(status_code=400, detail="Filtro de status inválido.")
+
+    consulta = db.query(models.Equipamento)
+    if status_equipamento == "ativos":
+        consulta = consulta.filter(models.Equipamento.ativo.is_(True))
+    elif status_equipamento == "inativos":
+        consulta = consulta.filter(models.Equipamento.ativo.is_(False))
+    if busca:
+        consulta = consulta.filter(or_(
+            models.Equipamento.nome.contains(busca),
+            models.Equipamento.patrimonio.contains(busca),
+            models.Equipamento.numero_serie.contains(busca),
+            models.Equipamento.local.has(models.Local.nome.contains(busca)),
+            models.Equipamento.setor.has(models.Setor.nome.contains(busca)),
+            models.Equipamento.responsavel.has(models.Usuario.nome.contains(busca)),
+            models.Equipamento.recebedor_externo.contains(busca),
+            models.Equipamento.transferencia_pendente.has(or_(
+                models.TransferenciaPendente.entregador.has(models.Usuario.nome.contains(busca)),
+                models.TransferenciaPendente.recebedor.has(models.Usuario.nome.contains(busca)),
+            )),
+        ))
+    for valor, campo, mensagem in (
+        (filtro_local, models.Equipamento.local_atual_id, "Filtro de unidade inválido."),
+        (filtro_usuario, models.Equipamento.responsavel_atual_id, "Filtro de usuário inválido."),
+        (filtro_setor, models.Equipamento.setor_atual_id, "Filtro de setor inválido."),
+    ):
+        if valor:
+            if not valor.isdecimal():
+                raise HTTPException(status_code=400, detail=mensagem)
+            consulta = consulta.filter(campo == int(valor))
+    return consulta
 
 # Cadastros de entidades usadas pelas demais rotas.
 @app.post("/usuarios")
@@ -193,9 +305,14 @@ def criar_usuario(pacote: schemas.UsuarioCriar, request: Request, db: Session = 
     dados_usuario["pin_fingerprint"] = gerar_impressao_pin(pacote.pin)
     dados_usuario["senha_admin"] = gerar_hash(pacote.senha_admin) if pacote.senha_admin else None
     novo_usuario = models.Usuario(**dados_usuario)
-    
     db.add(novo_usuario)
     try:
+        db.flush()
+        registrar_auditoria(
+            db, request, "Cadastro", "Usuário", novo_usuario.id,
+            f"Cadastrou {novo_usuario.nome} ({novo_usuario.username}).",
+            {"administrador": novo_usuario.admin, "unidade_id": novo_usuario.local_id, "setor_id": novo_usuario.setor_id},
+        )
         db.commit()
     except IntegrityError as erro:
         db.rollback()
@@ -215,6 +332,8 @@ def criar_local(pacote: schemas.LocalCriar, request: Request, db: Session = Depe
     novo_local = models.Local(**pacote.model_dump())
     db.add(novo_local)
     try:
+        db.flush()
+        registrar_auditoria(db, request, "Cadastro", "Unidade", novo_local.id, f"Cadastrou a unidade {novo_local.nome}.")
         db.commit()
     except IntegrityError as erro:
         db.rollback()
@@ -229,6 +348,8 @@ def criar_setor(pacote: schemas.SetorCriar, request: Request, db: Session = Depe
     novo_setor = models.Setor(**pacote.model_dump())
     db.add(novo_setor)
     try:
+        db.flush()
+        registrar_auditoria(db, request, "Cadastro", "Setor", novo_setor.id, f"Cadastrou o setor {novo_setor.nome}.")
         db.commit()
     except IntegrityError as erro:
         db.rollback()
@@ -262,6 +383,17 @@ def criar_equipamento(pacote: schemas.EquipamentoCriar,
     
     novo_equipamento = models.Equipamento(id=novo_id, **pacote.model_dump())
     db.add(novo_equipamento)
+    registrar_auditoria(
+        db, request, "Cadastro", "Equipamento", novo_id,
+        f"Cadastrou o equipamento {novo_equipamento.nome}.",
+        {
+            "patrimonio": novo_equipamento.patrimonio,
+            "numero_serie": novo_equipamento.numero_serie,
+            "unidade_id": novo_equipamento.local_atual_id,
+            "setor_id": novo_equipamento.setor_atual_id,
+            "responsavel_id": novo_equipamento.responsavel_atual_id,
+        },
+    )
     db.commit()
     db.refresh(novo_equipamento)
 
@@ -272,8 +404,10 @@ def criar_equipamento(pacote: schemas.EquipamentoCriar,
 def tela_cadastros_admin(request: Request, db: Session = Depends(get_db)):
     """Mostra formulários administrativos e dados necessários para seus menus."""
     if not request.session.get("usuario_id"):
-        return RedirectResponse(url="/login-ti", status_code=303)
+        return RedirectResponse(url=url_login_admin(request.url.path), status_code=303)
     if not usuario_admin_ativo(request, db):
+        if conta_admin_ativa(request, db):
+            return RedirectResponse(url=url_login_admin(request.url.path), status_code=303)
         return RedirectResponse(url="/minha-area", status_code=303)
 
     return templates.TemplateResponse(
@@ -292,8 +426,10 @@ def tela_cadastros_admin(request: Request, db: Session = Depends(get_db)):
 def tela_administracao(request: Request, db: Session = Depends(get_db)):
     """Lista usuários, setores e unidades para edição e ativação administrativa."""
     if not request.session.get("usuario_id"):
-        return RedirectResponse(url="/login-ti", status_code=303)
+        return RedirectResponse(url=url_login_admin(request.url.path), status_code=303)
     if not usuario_admin_ativo(request, db):
+        if conta_admin_ativa(request, db):
+            return RedirectResponse(url=url_login_admin(request.url.path), status_code=303)
         return RedirectResponse(url="/minha-area", status_code=303)
 
     return templates.TemplateResponse(
@@ -347,6 +483,23 @@ def atualizar_usuario_admin(
         if usuario.ativo and outros_admins == 0:
             raise HTTPException(status_code=400, detail="Não é possível remover o último administrador ativo.")
 
+    alteracoes = {}
+    for campo, novo_valor in (
+        ("nome", pacote.nome),
+        ("username", pacote.username),
+        ("unidade_id", pacote.local_id),
+        ("setor_id", pacote.setor_id),
+        ("administrador", pacote.admin),
+    ):
+        campo_modelo = "local_id" if campo == "unidade_id" else "setor_id" if campo == "setor_id" else "admin" if campo == "administrador" else campo
+        valor_antigo = getattr(usuario, campo_modelo)
+        if valor_antigo != novo_valor:
+            alteracoes[campo] = {"de": valor_antigo, "para": novo_valor}
+    if pacote.pin:
+        alteracoes["pin"] = "Redefinido"
+    if pacote.senha_admin:
+        alteracoes["senha_administrativa"] = "Redefinida"
+
     usuario.nome = pacote.nome
     usuario.username = pacote.username
     usuario.local_id = pacote.local_id
@@ -365,6 +518,11 @@ def atualizar_usuario_admin(
         usuario.senha_admin = None
 
     try:
+        if alteracoes:
+            registrar_auditoria(
+                db, request, "Edição", "Usuário", usuario.id,
+                f"Atualizou os dados de {usuario.nome}.", alteracoes,
+            )
         db.commit()
     except IntegrityError as erro:
         db.rollback()
@@ -394,14 +552,23 @@ def alterar_status_usuario(
         ).count()
         if outros_admins == 0:
             raise HTTPException(status_code=400, detail="Não é possível desativar o último administrador ativo.")
+    situacao_anterior = usuario.ativo
+    pedidos_cancelados = 0
     if not pacote.ativo:
         pedidos_recebidos = db.query(models.TransferenciaPendente).filter(
             models.TransferenciaPendente.responsavel_id == usuario_id
         ).all()
+        pedidos_cancelados = len(pedidos_recebidos)
         for pedido in pedidos_recebidos:
             pedido.equipamento.status_transferencia = "concluida"
             db.delete(pedido)
     usuario.ativo = pacote.ativo
+    if situacao_anterior != pacote.ativo:
+        registrar_auditoria(
+            db, request, "Ativação" if pacote.ativo else "Inativação", "Usuário", usuario.id,
+            f"{'Reativou' if pacote.ativo else 'Inativou'} o usuário {usuario.nome}.",
+            {"transferencias_pendentes_canceladas": pedidos_cancelados} if pedidos_cancelados else None,
+        )
     db.commit()
     return {"mensagem": "Usuário atualizado."}
 
@@ -412,21 +579,40 @@ def _alterar_status_cadastro(modelo, cadastro_id: int, ativo: bool, request: Req
     cadastro = db.query(modelo).filter(modelo.id == cadastro_id).first()
     if cadastro is None:
         raise HTTPException(status_code=404, detail="Cadastro não encontrado.")
+    situacao_anterior = cadastro.ativo
     cadastro.ativo = ativo
+    if situacao_anterior != ativo:
+        entidade = "Unidade" if modelo is models.Local else "Setor"
+        registrar_auditoria(
+            db, request, "Ativação" if ativo else "Inativação", entidade, cadastro.id,
+            f"{'Reativou' if ativo else 'Inativou'} {entidade.lower()} {cadastro.nome}.",
+        )
     db.commit()
     return {"mensagem": "Cadastro atualizado."}
+
+
+def _atualizar_nome_cadastro(modelo, cadastro_id: int, nome: str, request: Request, db: Session, tipo: str):
+    """Atualiza o nome de uma unidade ou setor após validar acesso admin."""
+    exigir_admin(request, db)
+    cadastro = db.query(modelo).filter(modelo.id == cadastro_id).first()
+    if cadastro is None:
+        raise HTTPException(status_code=404, detail=f"{tipo} não encontrado.")
+    nome_anterior = cadastro.nome
+    cadastro.nome = nome
+    if nome_anterior != nome:
+        entidade = "Unidade" if modelo is models.Local else "Setor"
+        registrar_auditoria(
+            db, request, "Edição", entidade, cadastro.id,
+            f"Alterou o nome de {entidade.lower()}.", {"nome": {"de": nome_anterior, "para": nome}},
+        )
+    db.commit()
+    return {"mensagem": f"{tipo} atualizado."}
 
 
 @app.put("/admin/setores/{setor_id}")
 def atualizar_setor_admin(setor_id: int, pacote: schemas.NomeCadastroEditar, request: Request, db: Session = Depends(get_db)):
     """Altera o nome de um setor existente."""
-    exigir_admin(request, db)
-    setor = db.query(models.Setor).filter(models.Setor.id == setor_id).first()
-    if setor is None:
-        raise HTTPException(status_code=404, detail="Setor não encontrado.")
-    setor.nome = pacote.nome
-    db.commit()
-    return {"mensagem": "Setor atualizado."}
+    return _atualizar_nome_cadastro(models.Setor, setor_id, pacote.nome, request, db, "Setor")
 
 
 @app.patch("/admin/setores/{setor_id}/status")
@@ -438,13 +624,7 @@ def alterar_status_setor(setor_id: int, pacote: schemas.AtivoAtualizar, request:
 @app.put("/admin/unidades/{unidade_id}")
 def atualizar_unidade_admin(unidade_id: int, pacote: schemas.NomeCadastroEditar, request: Request, db: Session = Depends(get_db)):
     """Altera o nome de uma unidade existente."""
-    exigir_admin(request, db)
-    unidade = db.query(models.Local).filter(models.Local.id == unidade_id).first()
-    if unidade is None:
-        raise HTTPException(status_code=404, detail="Unidade não encontrada.")
-    unidade.nome = pacote.nome
-    db.commit()
-    return {"mensagem": "Unidade atualizada."}
+    return _atualizar_nome_cadastro(models.Local, unidade_id, pacote.nome, request, db, "Unidade")
 
 
 @app.patch("/admin/unidades/{unidade_id}/status")
@@ -502,12 +682,42 @@ def registrar_movimentacao(pacote: schemas.MovimentacaoCriar,
         )
         db.add(pedido)
         equipamento_banco.status_transferencia = "pendente"
+        destinatario = db.query(models.Usuario).filter(models.Usuario.id == pacote.responsavel_id).first()
+        registrar_auditoria(
+            db, request, "Transferência solicitada", "Equipamento", equipamento_banco.id,
+            f"Solicitou transferir {equipamento_banco.nome} para {destinatario.nome if destinatario else 'usuário'}; aguarda aceite.",
+            {
+                "unidade_origem_id": equipamento_banco.local_atual_id,
+                "setor_origem_id": equipamento_banco.setor_atual_id,
+                "responsavel_origem_id": equipamento_banco.responsavel_atual_id,
+                "unidade_destino_id": pacote.local_id,
+                "setor_destino_id": pacote.setor_id,
+                "responsavel_destino_id": pacote.responsavel_id,
+            },
+        )
     else:
         # Destinatários externos não têm conta para aceitar dentro do sistema.
         novo_historico = models.HistoricoMovimentacao(
-            **pacote.model_dump(), data_hora=agora, entregador_id=usuario_logado
+            **pacote.model_dump(),
+            data_hora=agora,
+            entregador_id=usuario_logado,
+            responsavel_anterior_id=equipamento_banco.responsavel_atual_id,
+            local_origem_id=equipamento_banco.local_atual_id,
+            setor_origem_id=equipamento_banco.setor_atual_id,
         )
         db.add(novo_historico)
+        registrar_auditoria(
+            db, request, "Transferência concluída", "Equipamento", equipamento_banco.id,
+            f"Registrou a entrega de {equipamento_banco.nome} ao recebedor externo {pacote.recebedor_externo.strip()}.",
+            {
+                "unidade_origem_id": equipamento_banco.local_atual_id,
+                "setor_origem_id": equipamento_banco.setor_atual_id,
+                "responsavel_origem_id": equipamento_banco.responsavel_atual_id,
+                "unidade_destino_id": pacote.local_id,
+                "setor_destino_id": pacote.setor_id,
+                "recebedor_externo": pacote.recebedor_externo.strip(),
+            },
+        )
         equipamento_banco.local_atual_id = pacote.local_id
         equipamento_banco.setor_atual_id = pacote.setor_id
         equipamento_banco.responsavel_atual_id = None
@@ -531,6 +741,11 @@ def aceitar_transferencia(transferencia_id: int, request: Request, db: Session =
         raise HTTPException(status_code=403, detail="Somente o destinatário pode aceitar esta transferência.")
 
     equipamento = pedido.equipamento
+    origem = {
+        "local_origem_id": equipamento.local_atual_id,
+        "setor_origem_id": equipamento.setor_atual_id,
+        "responsavel_anterior_id": equipamento.responsavel_atual_id,
+    }
     equipamento.local_atual_id = pedido.local_id
     equipamento.setor_atual_id = pedido.setor_id
     equipamento.responsavel_atual_id = pedido.responsavel_id
@@ -539,12 +754,25 @@ def aceitar_transferencia(transferencia_id: int, request: Request, db: Session =
     db.add(models.HistoricoMovimentacao(
         equipamento_id=pedido.equipamento_id,
         entregador_id=pedido.entregador_id,
+        **origem,
         responsavel_id=pedido.responsavel_id,
         local_id=pedido.local_id,
         setor_id=pedido.setor_id,
         observacao=pedido.observacao,
         data_hora=datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
     ))
+    registrar_auditoria(
+        db, request, "Transferência aceita", "Equipamento", equipamento.id,
+        f"{equipamento.nome}: transferência aceita por {pedido.recebedor.nome}.",
+        {
+            "unidade_origem_id": origem["local_origem_id"],
+            "setor_origem_id": origem["setor_origem_id"],
+            "responsavel_origem_id": origem["responsavel_anterior_id"],
+            "unidade_destino_id": pedido.local_id,
+            "setor_destino_id": pedido.setor_id,
+            "responsavel_destino_id": pedido.responsavel_id,
+        },
+    )
     db.delete(pedido)
     db.commit()
     return {"mensagem": "Transferência aceita."}
@@ -561,6 +789,11 @@ def recusar_transferencia(transferencia_id: int, request: Request, db: Session =
         raise HTTPException(status_code=404, detail="Transferência não encontrada.")
     if pedido.responsavel_id != usuario_id:
         raise HTTPException(status_code=403, detail="Somente o destinatário pode recusar esta transferência.")
+    registrar_auditoria(
+        db, request, "Transferência recusada", "Equipamento", pedido.equipamento_id,
+        f"{pedido.equipamento.nome}: transferência recusada por {pedido.recebedor.nome}.",
+        {"entregador_id": pedido.entregador_id, "destinatario_id": pedido.responsavel_id},
+    )
     pedido.equipamento.status_transferencia = "concluida"
     db.delete(pedido)
     db.commit()
@@ -595,7 +828,9 @@ def tela_bipar(
                 "equipamento": equipamento_banco,
                 "usuarios": usuarios_banco,
                 "locais": locais_banco,
-                "setores": setores_banco
+                "setores": setores_banco,
+                "is_admin": usuario_admin_ativo(request, db),
+                "conta_admin": conta_admin_ativa(request, db),
             }
         )
 
@@ -606,42 +841,23 @@ def tela_dashboard(
     filtro_local: str | None = None,
     filtro_usuario: str | None = None,
     filtro_setor: str | None = None,
-    ativo: bool | None = None,
+    status_equipamento: str = "ativos",
     db: Session = Depends(get_db)
 ):
-    """Mostra equipamentos ativos, com filtros, apenas para usuários administradores."""
+    """Mostra ativos, inativos ou todos os equipamentos para administradores."""
     usuario_id = request.session.get("usuario_id")
     if not usuario_id or not usuario_ativo(request, db):
         return RedirectResponse(url="/login", status_code=303)
         
     is_admin = usuario_admin_ativo(request, db)
     if not is_admin:
+        if conta_admin_ativa(request, db):
+            return RedirectResponse(url=url_login_admin(request.url.path), status_code=303)
         return RedirectResponse(url="/minha-area", status_code=303)
     
-    query_equipamentos = db.query(models.Equipamento).filter(models.Equipamento.ativo == bool(True))
-
-    if busca:
-        query_equipamentos = query_equipamentos.filter(or_(
-            models.Equipamento.nome.contains(busca),
-            models.Equipamento.patrimonio.contains(busca),
-            models.Equipamento.numero_serie.contains(busca)
-            )
-        )
-
-    if filtro_local:
-        if not filtro_local.isdecimal():
-            raise HTTPException(status_code=400, detail="Filtro de unidade inválido.")
-        query_equipamentos = query_equipamentos.filter(models.Equipamento.local_atual_id == int(filtro_local))
-    if filtro_usuario:
-        if not filtro_usuario.isdecimal():
-            raise HTTPException(status_code=400, detail="Filtro de usuário inválido.")
-        query_equipamentos = query_equipamentos.filter(models.Equipamento.responsavel_atual_id == int(filtro_usuario))
-    if filtro_setor:
-        if not filtro_setor.isdecimal():
-            raise HTTPException(status_code=400, detail="Filtro de setor inválido.")
-        query_equipamentos = query_equipamentos.filter(models.Equipamento.setor_atual_id == int(filtro_setor))
-
-    equipamentos = query_equipamentos.all()
+    equipamentos = consultar_equipamentos(
+        db, busca, filtro_local, filtro_usuario, filtro_setor, status_equipamento
+    ).all()
     locais = db.query(models.Local).all()
     usuarios = db.query(models.Usuario).filter(models.Usuario.ativo.is_(True)).all()
     setores = db.query(models.Setor).all()
@@ -657,8 +873,298 @@ def tela_dashboard(
             "busca": busca,
             "filtro_local": filtro_local,
             "filtro_usuario": filtro_usuario,
-            "filtro_setor": filtro_setor
+            "filtro_setor": filtro_setor,
+            "status_equipamento": status_equipamento,
         }
+    )
+
+
+@app.get("/minha-area/notificacoes")
+def notificacoes_transferencias(request: Request, db: Session = Depends(get_db)):
+    """Fornece somente ao usuário conectado os pedidos de transferência recebidos."""
+    usuario_id = request.session.get("usuario_id")
+    if not usuario_id or not usuario_ativo(request, db):
+        raise HTTPException(status_code=401, detail="Entre novamente para consultar as notificações.")
+    pedidos = db.query(models.TransferenciaPendente).filter(
+        models.TransferenciaPendente.responsavel_id == usuario_id
+    ).order_by(models.TransferenciaPendente.id.desc()).all()
+    return {
+        "total": len(pedidos),
+        "transferencias": [
+            {
+                "id": pedido.id,
+                "equipamento": pedido.equipamento.nome,
+                "entregador": pedido.entregador.nome,
+                "local": pedido.local.nome,
+                "setor": pedido.setor.nome if pedido.setor else None,
+            }
+            for pedido in pedidos
+        ],
+    }
+
+
+@app.get("/admin/relatorios/equipamentos.csv")
+def exportar_relatorio_equipamentos(
+    request: Request,
+    busca: str | None = None,
+    filtro_local: str | None = None,
+    filtro_usuario: str | None = None,
+    filtro_setor: str | None = None,
+    status_equipamento: str = "ativos",
+    busca_lista: str | None = None,
+    db: Session = Depends(get_db),
+):
+    """Baixa como CSV os equipamentos correspondentes aos filtros informados."""
+    exigir_admin(request, db)
+    equipamentos = consultar_equipamentos(
+        db, busca, filtro_local, filtro_usuario, filtro_setor, status_equipamento
+    )
+    if busca_lista and busca_lista.strip():
+        termo_lista = busca_lista.strip()
+        equipamentos = equipamentos.filter(or_(
+            models.Equipamento.nome.contains(termo_lista),
+            models.Equipamento.patrimonio.contains(termo_lista),
+            models.Equipamento.numero_serie.contains(termo_lista),
+            models.Equipamento.local.has(models.Local.nome.contains(termo_lista)),
+            models.Equipamento.responsavel.has(models.Usuario.nome.contains(termo_lista)),
+            models.Equipamento.setor.has(models.Setor.nome.contains(termo_lista)),
+            models.Equipamento.recebedor_externo.contains(termo_lista),
+            models.Equipamento.transferencia_pendente.has(or_(
+                models.TransferenciaPendente.entregador.has(models.Usuario.nome.contains(termo_lista)),
+                models.TransferenciaPendente.recebedor.has(models.Usuario.nome.contains(termo_lista)),
+            )),
+        ))
+    equipamentos = equipamentos.order_by(models.Equipamento.nome).all()
+
+    def proteger_formula_planilha(valor) -> str:
+        texto = "" if valor is None else str(valor)
+        if texto.lstrip().startswith(("=", "+", "-", "@")):
+            return "'" + texto
+        return texto
+
+    arquivo = io.StringIO(newline="")
+    escritor = csv.writer(arquivo)
+    escritor.writerow([
+        "Nome", "Patrimônio", "Número de série", "Situação", "Unidade",
+        "Setor", "Responsável", "Recebedor externo", "Transferência",
+        "Última movimentação", "Observações", "Identificador",
+    ])
+    for equipamento in equipamentos:
+        pedido = equipamento.transferencia_pendente
+        estado_transferencia = (
+            f"Pendente: {pedido.entregador.nome} → {pedido.recebedor.nome}" if pedido else "Sem pendência"
+        )
+        escritor.writerow(proteger_formula_planilha(valor) for valor in (
+            equipamento.nome,
+            equipamento.patrimonio,
+            equipamento.numero_serie,
+            "Ativo" if equipamento.ativo else "Inativo",
+            equipamento.local.nome if equipamento.local else None,
+            equipamento.setor.nome if equipamento.setor else None,
+            equipamento.responsavel.nome if equipamento.responsavel else None,
+            equipamento.recebedor_externo,
+            estado_transferencia,
+            equipamento.data_ultima_movimentacao,
+            equipamento.observacao,
+            equipamento.id,
+        ))
+
+    nome_arquivo = f"trackit_equipamentos_{datetime.now():%Y%m%d}.csv"
+    return Response(
+        content="\ufeff" + arquivo.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{nome_arquivo}"'},
+    )
+
+
+@app.get("/admin/relatorios/equipamentos.xlsx")
+def exportar_excel_equipamentos(
+    request: Request,
+    busca: str | None = None,
+    filtro_local: str | None = None,
+    filtro_usuario: str | None = None,
+    filtro_setor: str | None = None,
+    status_equipamento: str = "ativos",
+    busca_lista: str | None = None,
+    db: Session = Depends(get_db),
+):
+    """Gera uma planilha Excel formatada com os filtros atuais do inventário."""
+    exigir_admin(request, db)
+    consulta = consultar_equipamentos(
+        db, busca, filtro_local, filtro_usuario, filtro_setor, status_equipamento
+    )
+    if busca_lista and busca_lista.strip():
+        termo_lista = busca_lista.strip()
+        consulta = consulta.filter(or_(
+            models.Equipamento.nome.contains(termo_lista),
+            models.Equipamento.patrimonio.contains(termo_lista),
+            models.Equipamento.numero_serie.contains(termo_lista),
+            models.Equipamento.local.has(models.Local.nome.contains(termo_lista)),
+            models.Equipamento.responsavel.has(models.Usuario.nome.contains(termo_lista)),
+            models.Equipamento.setor.has(models.Setor.nome.contains(termo_lista)),
+            models.Equipamento.recebedor_externo.contains(termo_lista),
+            models.Equipamento.transferencia_pendente.has(or_(
+                models.TransferenciaPendente.entregador.has(models.Usuario.nome.contains(termo_lista)),
+                models.TransferenciaPendente.recebedor.has(models.Usuario.nome.contains(termo_lista)),
+            )),
+        ))
+    equipamentos = consulta.order_by(models.Equipamento.nome).all()
+
+    import xlsxwriter
+
+    planilha = io.BytesIO()
+    pasta = xlsxwriter.Workbook(planilha, {"in_memory": True})
+    folha = pasta.add_worksheet("Inventário")
+    folha.set_tab_color("#376DA8")
+    folha.hide_gridlines(2)
+    folha.set_zoom(85)
+    folha.freeze_panes(5, 0)
+
+    azul = "#376DA8"
+    titulo = pasta.add_format({"bold": True, "font_size": 18, "font_color": "#FFFFFF", "bg_color": "#26384A", "valign": "vcenter"})
+    subtitulo = pasta.add_format({"font_size": 10, "font_color": "#596579", "bg_color": "#F5F7FA", "valign": "vcenter"})
+    resumo = pasta.add_format({"bold": True, "font_size": 10, "font_color": "#26384A", "bg_color": "#EAF1F9", "valign": "vcenter"})
+    cabecalho = pasta.add_format({"bold": True, "font_color": "#FFFFFF", "bg_color": azul, "bottom": 1, "bottom_color": "#2D5C91", "valign": "vcenter", "text_wrap": True})
+    celula_par = pasta.add_format({"font_color": "#26384A", "bg_color": "#FFFFFF", "bottom": 1, "bottom_color": "#E1E6ED", "valign": "top"})
+    celula_impar = pasta.add_format({"font_color": "#26384A", "bg_color": "#F5F7FA", "bottom": 1, "bottom_color": "#E1E6ED", "valign": "top"})
+    celula_par_quebra = pasta.add_format({"font_color": "#26384A", "bg_color": "#FFFFFF", "bottom": 1, "bottom_color": "#E1E6ED", "valign": "top", "text_wrap": True})
+    celula_impar_quebra = pasta.add_format({"font_color": "#26384A", "bg_color": "#F5F7FA", "bottom": 1, "bottom_color": "#E1E6ED", "valign": "top", "text_wrap": True})
+    status_ativo = pasta.add_format({"font_color": "#245A79", "bg_color": "#EAF1F9", "bold": True, "valign": "top"})
+    status_inativo = pasta.add_format({"font_color": "#596579", "bg_color": "#EEF1F5", "bold": True, "valign": "top"})
+
+    colunas = [
+        "Equipamento", "Patrimônio", "Número de série", "Situação", "Unidade",
+        "Setor", "Responsável", "Recebedor externo", "Transferência",
+        "Última movimentação", "Observações", "Identificador",
+    ]
+    larguras = [30, 18, 21, 14, 25, 22, 27, 25, 39, 23, 42, 38]
+    folha.merge_range(0, 0, 0, len(colunas) - 1, "TrackIT  |  Inventário de equipamentos", titulo)
+    folha.set_row(0, 36)
+    situacoes = {"ativos": "Ativos", "inativos": "Inativos", "todos": "Todos"}
+    filtros = [f"Situação: {situacoes[status_equipamento]}"]
+    if filtro_local:
+        nome_local = db.query(models.Local.nome).filter(models.Local.id == int(filtro_local)).scalar()
+        filtros.append(f"Unidade: {nome_local or filtro_local}")
+    if filtro_setor:
+        nome_setor = db.query(models.Setor.nome).filter(models.Setor.id == int(filtro_setor)).scalar()
+        filtros.append(f"Setor: {nome_setor or filtro_setor}")
+    if filtro_usuario:
+        nome_usuario = db.query(models.Usuario.nome).filter(models.Usuario.id == int(filtro_usuario)).scalar()
+        filtros.append(f"Responsável: {nome_usuario or filtro_usuario}")
+    filtros.extend(f"Busca: {termo.strip()}" for termo in (busca, busca_lista) if termo and termo.strip())
+    folha.merge_range(1, 0, 1, len(colunas) - 1, f"Gerado em {datetime.now():%d/%m/%Y às %H:%M}  ·  " + "  |  ".join(filtros), subtitulo)
+    ativos = sum(1 for equipamento in equipamentos if equipamento.ativo)
+    inativos = len(equipamentos) - ativos
+    folha.merge_range(2, 0, 2, len(colunas) - 1, f"{len(equipamentos)} equipamento(s)  ·  {ativos} ativo(s)  ·  {inativos} inativo(s)", resumo)
+    folha.set_row(1, 24)
+    folha.set_row(2, 25)
+
+    linha_cabecalho = 4
+    folha.write_row(linha_cabecalho, 0, colunas, cabecalho)
+    folha.set_row(linha_cabecalho, 32)
+    for indice, largura in enumerate(larguras):
+        folha.set_column(indice, indice, largura)
+
+    for deslocamento, equipamento in enumerate(equipamentos, start=1):
+        linha = linha_cabecalho + deslocamento
+        par = deslocamento % 2 == 1
+        padrao = celula_par if par else celula_impar
+        quebra = celula_par_quebra if par else celula_impar_quebra
+        pedido = equipamento.transferencia_pendente
+        valores = (
+            equipamento.nome,
+            equipamento.patrimonio or "",
+            equipamento.numero_serie or "",
+            "Ativo" if equipamento.ativo else "Inativo",
+            equipamento.local.nome if equipamento.local else "",
+            equipamento.setor.nome if equipamento.setor else "",
+            equipamento.responsavel.nome if equipamento.responsavel else "",
+            equipamento.recebedor_externo or "",
+            f"Pendente: {pedido.entregador.nome} → {pedido.recebedor.nome}" if pedido else "Sem pendência",
+            equipamento.data_ultima_movimentacao,
+            equipamento.observacao or "",
+            equipamento.id,
+        )
+        for coluna, valor in enumerate(valores):
+            formato = status_ativo if coluna == 3 and equipamento.ativo else status_inativo if coluna == 3 else quebra if coluna in {8, 10} else padrao
+            folha.write_string(linha, coluna, str(valor), formato)
+        folha.set_row(linha, 32)
+
+    ultima_linha = linha_cabecalho + max(1, len(equipamentos))
+    folha.autofilter(linha_cabecalho, 0, ultima_linha, len(colunas) - 1)
+    folha.set_landscape()
+    folha.fit_to_pages(1, 0)
+    folha.set_margins(0.25, 0.25, 0.5, 0.5)
+    folha.set_header("&LTrackIT&RInventário de equipamentos")
+    folha.set_footer("&LPágina &P de &N&RGerado pelo TrackIT")
+    pasta.close()
+
+    nome_arquivo = f"trackit_inventario_{datetime.now():%Y%m%d}.xlsx"
+    return Response(
+        content=planilha.getvalue(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{nome_arquivo}"'},
+    )
+
+
+@app.get("/admin/auditoria")
+def tela_auditoria_admin(
+    request: Request,
+    busca: str | None = None,
+    pagina: int = 1,
+    db: Session = Depends(get_db),
+):
+    """Mostra eventos administrativos e movimentações recentes com busca e páginas."""
+    if not request.session.get("usuario_id"):
+        return RedirectResponse(url=url_login_admin(request.url.path), status_code=303)
+    if not usuario_admin_ativo(request, db):
+        if conta_admin_ativa(request, db):
+            return RedirectResponse(url=url_login_admin(request.url.path), status_code=303)
+        return RedirectResponse(url="/minha-area", status_code=303)
+    if pagina < 1:
+        pagina = 1
+
+    consulta = db.query(models.RegistroAuditoria)
+    if busca and busca.strip():
+        termo = busca.strip()
+        consulta = consulta.filter(or_(
+            models.RegistroAuditoria.acao.contains(termo),
+            models.RegistroAuditoria.entidade.contains(termo),
+            models.RegistroAuditoria.entidade_id.contains(termo),
+            models.RegistroAuditoria.detalhes.contains(termo),
+            models.RegistroAuditoria.usuario.has(models.Usuario.nome.contains(termo)),
+        ))
+    total = consulta.count()
+    por_pagina = 25
+    total_paginas = max(1, (total + por_pagina - 1) // por_pagina)
+    pagina = min(pagina, total_paginas)
+    registros = consulta.order_by(models.RegistroAuditoria.id.desc()).offset((pagina - 1) * por_pagina).limit(por_pagina).all()
+    eventos = []
+    for registro in registros:
+        try:
+            resumo = json.loads(registro.detalhes).get("resumo", registro.detalhes)
+        except (TypeError, json.JSONDecodeError):
+            resumo = registro.detalhes
+        eventos.append({
+            "data_hora": registro.data_hora,
+            "usuario": registro.usuario.nome if registro.usuario else "Conta indisponível",
+            "acao": registro.acao,
+            "entidade": registro.entidade,
+            "entidade_id": registro.entidade_id,
+            "resumo": resumo,
+        })
+
+    return templates.TemplateResponse(
+        request=request,
+        name="admin_auditoria.html",
+        context={
+            "eventos": eventos,
+            "busca": busca or "",
+            "pagina": pagina,
+            "total_paginas": total_paginas,
+            "total_registros": total,
+            "nome_usuario": request.session.get("usuario_nome"),
+        },
     )
 
 
@@ -671,12 +1177,69 @@ def tela_detalhes(
     """Renderiza os detalhes, o formulário de edição e o histórico do equipamento."""
     exigir_admin(request, db)
     equipamento = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
+    if equipamento is None:
+        raise HTTPException(status_code=404, detail="Equipamento não encontrado.")
+
+    locais_por_id = {local.id: local.nome for local in db.query(models.Local).all()}
+    setores_por_id = {setor.id: setor.nome for setor in db.query(models.Setor).all()}
+    usuarios_por_id = {usuario.id: usuario.nome for usuario in db.query(models.Usuario).all()}
+    origem_inicial = None
+    registro_criacao = db.query(models.RegistroAuditoria).filter(
+        models.RegistroAuditoria.entidade == "Equipamento",
+        models.RegistroAuditoria.entidade_id == equipamento.id,
+        models.RegistroAuditoria.acao == "Cadastro",
+    ).order_by(models.RegistroAuditoria.id.asc()).first()
+    if registro_criacao:
+        try:
+            campos = json.loads(registro_criacao.detalhes).get("alteracoes", {})
+            origem_inicial = (
+                campos.get("unidade_id"), campos.get("setor_id"), campos.get("responsavel_id")
+            )
+        except (TypeError, json.JSONDecodeError):
+            pass
+
+    movimentacoes = db.query(models.HistoricoMovimentacao).filter(
+        models.HistoricoMovimentacao.equipamento_id == equipamento.id
+    ).order_by(models.HistoricoMovimentacao.id.asc()).all()
+    historico_detalhado = []
+    ultima_origem = origem_inicial
+    for movimento in movimentacoes:
+        if movimento.local_origem_id is not None:
+            ids_origem = (movimento.local_origem_id, movimento.setor_origem_id, movimento.responsavel_anterior_id)
+        else:
+            ids_origem = ultima_origem
+        if ids_origem:
+            local_origem, setor_origem, responsavel_origem = ids_origem
+            origem = " · ".join(filter(None, (
+                locais_por_id.get(local_origem, "Unidade anterior"),
+                setores_por_id.get(setor_origem),
+                usuarios_por_id.get(responsavel_origem, "Sem responsável") if responsavel_origem else "Sem responsável",
+            )))
+        else:
+            origem = "Origem não registrada"
+
+        recebedor = movimento.recebedor.nome if movimento.recebedor else movimento.recebedor_externo or "Sem responsável"
+        destino = " · ".join(filter(None, (
+            movimento.local.nome if movimento.local else "Unidade não informada",
+            movimento.setor.nome if movimento.setor else None,
+            recebedor,
+        )))
+        historico_detalhado.append({
+            "data_hora": movimento.data_hora,
+            "origem": origem,
+            "destino": destino,
+            "entregador": movimento.entregador.nome if movimento.entregador else "Conta indisponível",
+            "observacao": movimento.observacao,
+        })
+        ultima_origem = (movimento.local_id, movimento.setor_id, movimento.responsavel_id)
+    historico_detalhado.reverse()
 
     return templates.TemplateResponse(
         request= request,
         name="detalhes.html",
         context={
-            "equipamento": equipamento
+            "equipamento": equipamento,
+            "historico": historico_detalhado,
         }
     )
 
@@ -686,17 +1249,54 @@ def deletar_equipamento(
     equipamento_id: str,
     db: Session = Depends(get_db)
 ):
-    """Desativa logicamente o equipamento, preservando o histórico no banco."""
+    """Inativa o equipamento sem apagar seu cadastro ou histórico."""
     exigir_admin(request, db)
     equipamento_banco = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
         
     if equipamento_banco is None:
         raise HTTPException(status_code=404, detail="Equipamento não encontrado!")
-    
-    equipamento_banco.ativo = False
+
+    if db.query(models.TransferenciaPendente).filter(
+        models.TransferenciaPendente.equipamento_id == equipamento_id
+    ).first():
+        raise HTTPException(status_code=409, detail="Resolva a transferência pendente antes de inativar este equipamento.")
+
+    if equipamento_banco.ativo:
+        equipamento_banco.ativo = False
+        registrar_auditoria(
+            db, request, "Inativação", "Equipamento", equipamento_banco.id,
+            f"Inativou o equipamento {equipamento_banco.nome}.",
+        )
     db.commit()
 
-    return {"mensagem": "Equipamento excluído"}
+    return {"mensagem": "Equipamento inativado."}
+
+@app.patch("/equipamento/{equipamento_id}/status")
+def alterar_status_equipamento(
+    request: Request,
+    equipamento_id: str,
+    pacote: schemas.AtivoAtualizar,
+    db: Session = Depends(get_db)
+):
+    """Ativa ou inativa um equipamento preservando todos os registros."""
+    exigir_admin(request, db)
+    equipamento = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
+    if equipamento is None:
+        raise HTTPException(status_code=404, detail="Equipamento não encontrado.")
+    if not pacote.ativo and db.query(models.TransferenciaPendente).filter(
+        models.TransferenciaPendente.equipamento_id == equipamento_id
+    ).first():
+        raise HTTPException(status_code=409, detail="Resolva a transferência pendente antes de inativar este equipamento.")
+
+    situacao_anterior = equipamento.ativo
+    equipamento.ativo = pacote.ativo
+    if situacao_anterior != pacote.ativo:
+        registrar_auditoria(
+            db, request, "Ativação" if pacote.ativo else "Inativação", "Equipamento", equipamento.id,
+            f"{'Reativou' if pacote.ativo else 'Inativou'} o equipamento {equipamento.nome}.",
+        )
+    db.commit()
+    return {"mensagem": "Equipamento reativado." if pacote.ativo else "Equipamento inativado."}
 
 @app.put("/equipamento/{equipamento_id}")
 def atualizar_equipamento(
@@ -712,11 +1312,27 @@ def atualizar_equipamento(
     if equipamento_banco is None:
         raise HTTPException(status_code=404, detail="Equipamento não encontrado!")
 
+    alteracoes = {}
+    for campo, novo_valor in (
+        ("nome", pacote.nome),
+        ("patrimonio", pacote.patrimonio),
+        ("numero_serie", pacote.numero_serie),
+        ("observacao", pacote.observacao),
+    ):
+        valor_antigo = getattr(equipamento_banco, campo)
+        if valor_antigo != novo_valor:
+            alteracoes[campo] = {"de": valor_antigo, "para": novo_valor}
+
     equipamento_banco.nome = pacote.nome
     equipamento_banco.patrimonio = pacote.patrimonio
     equipamento_banco.numero_serie = pacote.numero_serie
     equipamento_banco.observacao = pacote.observacao
 
+    if alteracoes:
+        registrar_auditoria(
+            db, request, "Edição", "Equipamento", equipamento_banco.id,
+            f"Atualizou os dados de {equipamento_banco.nome}.", alteracoes,
+        )
     db.commit()
 
     return {"mensagem": "Equipamento atualizado"}
@@ -763,9 +1379,11 @@ def validar_login(
         "proxima": proxima
     }
     )
+    request.session.clear()
     request.session["usuario_id"] = usuario_autenticado.id
     request.session["usuario_nome"] = usuario_autenticado.nome
     request.session["admin"] = usuario_autenticado.admin
+    request.session["admin_autenticado"] = False
     if proxima and proxima.startswith("/") and not proxima.startswith("//") and "\\" not in proxima:
         return RedirectResponse(url=proxima, status_code=303)
     return RedirectResponse(url="/minha-area", status_code=303)
@@ -774,13 +1392,160 @@ def validar_login(
 @app.get("/login-ti")
 def tela_login_ti(request: Request):
     """Exibe o formulário de login administrativo por usuário e senha."""
-    return templates.TemplateResponse(request=request, name="login_ti.html")
+    proxima = request.query_params.get("proxima")
+    # O redirecionamento rápido só acontece para quem já autenticou com a senha admin.
+    if request.session.get("usuario_id") and request.session.get("admin_autenticado") is True:
+        return RedirectResponse(url="/dashboard", status_code=303)
+    return templates.TemplateResponse(request=request, name="login_ti.html", context={
+        "proxima": proxima,
+        "restaurado": request.query_params.get("restaurado") == "1",
+    })
+
+
+def caminho_banco_dados() -> Path:
+    """Resolve o arquivo SQLite efetivamente usado pelo engine atual."""
+    banco = engine.url.database
+    if not banco or banco == ":memory:":
+        raise HTTPException(status_code=500, detail="Backup disponível apenas para banco SQLite em arquivo.")
+    return Path(banco).resolve()
+
+
+def criar_backup_sqlite(destino: Path) -> None:
+    """Gera uma cópia consistente do banco, incluindo transações confirmadas."""
+    origem = caminho_banco_dados()
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(origem)) as conexao_origem, closing(sqlite3.connect(destino)) as conexao_destino:
+        conexao_origem.backup(conexao_destino)
+
+
+@app.get("/admin/backup")
+def tela_backup(request: Request, db: Session = Depends(get_db)):
+    """Mostra as ações de backup e restauração somente para admins autenticados."""
+    exigir_admin(request, db)
+    pasta = caminho_banco_dados().parent / ".trackit_backups"
+    arquivos = sorted(pasta.glob("trackit_*.db"), key=lambda item: item.stat().st_mtime, reverse=True) if pasta.exists() else []
+    return templates.TemplateResponse(
+        request=request,
+        name="admin_backup.html",
+        context={"backups": arquivos, "mensagem": request.query_params.get("mensagem")},
+    )
+
+
+@app.post("/admin/backup/criar")
+def baixar_backup(request: Request, db: Session = Depends(get_db)):
+    """Cria e envia um snapshot baixável do banco para o administrador."""
+    exigir_admin(request, db)
+    nome = f"trackit_backup_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.db"
+    destino = caminho_banco_dados().parent / ".trackit_backups" / nome
+    criar_backup_sqlite(destino)
+    registrar_auditoria(db, request, "Backup", "Banco de dados", nome, "Backup do banco baixado.")
+    db.commit()
+    return FileResponse(destino, media_type="application/vnd.sqlite3", filename=nome)
+
+
+@app.get("/admin/backup/baixar/{nome}")
+def baixar_backup_salvo(nome: str, request: Request, db: Session = Depends(get_db)):
+    """Entrega apenas backups salvos na pasta privada do TrackIT."""
+    exigir_admin(request, db)
+    if Path(nome).name != nome or not nome.startswith("trackit_") or not nome.endswith(".db"):
+        raise HTTPException(status_code=404, detail="Backup não encontrado.")
+    arquivo = caminho_banco_dados().parent / ".trackit_backups" / nome
+    if not arquivo.is_file():
+        raise HTTPException(status_code=404, detail="Backup não encontrado.")
+    return FileResponse(arquivo, media_type="application/vnd.sqlite3", filename=nome)
+
+
+@app.post("/admin/backup/restaurar")
+def restaurar_backup(
+    request: Request,
+    arquivo: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    """Valida um banco enviado e o restaura com snapshot prévio e retorno em caso de falha."""
+    exigir_admin(request, db)
+    nome_original = Path(arquivo.filename or "").name
+    if Path(nome_original).suffix.lower() not in {".db", ".sqlite", ".sqlite3"}:
+        raise HTTPException(status_code=400, detail="Selecione um arquivo .db, .sqlite ou .sqlite3.")
+
+    banco = caminho_banco_dados()
+    pasta_backups = banco.parent / ".trackit_backups"
+    pasta_backups.mkdir(parents=True, exist_ok=True)
+    temporario = None
+    try:
+        with tempfile.NamedTemporaryFile(prefix="trackit_upload_", suffix=".db", dir=banco.parent, delete=False) as saida:
+            temporario = Path(saida.name)
+            total = 0
+            while trecho := arquivo.file.read(1024 * 1024):
+                total += len(trecho)
+                if total > 100 * 1024 * 1024:
+                    raise HTTPException(status_code=413, detail="O arquivo de backup excede o limite de 100 MB.")
+                saida.write(trecho)
+
+        with temporario.open("rb") as entrada:
+            if entrada.read(16) != b"SQLite format 3\x00":
+                raise HTTPException(status_code=400, detail="O arquivo enviado não é um banco SQLite válido.")
+        try:
+            with closing(sqlite3.connect(f"file:{temporario.as_posix()}?mode=ro", uri=True)) as validacao:
+                if validacao.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                    raise HTTPException(status_code=400, detail="O banco enviado está corrompido.")
+                tabelas = {linha[0] for linha in validacao.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                if not {"usuarios", "equipamentos", "locais", "setores"}.issubset(tabelas):
+                    raise HTTPException(status_code=400, detail="O arquivo não contém as tabelas necessárias do TrackIT.")
+                colunas_necessarias = {
+                    "usuarios": {"id", "nome", "username", "pin", "local_id", "admin"},
+                    "equipamentos": {"id", "nome", "local_atual_id", "responsavel_atual_id", "setor_atual_id", "ativo"},
+                    "locais": {"id", "nome"},
+                    "setores": {"id", "nome"},
+                }
+                for tabela, necessarias in colunas_necessarias.items():
+                    presentes = {coluna[1] for coluna in validacao.execute(f"PRAGMA table_info({tabela})")}
+                    if not necessarias.issubset(presentes):
+                        raise HTTPException(status_code=400, detail="O banco enviado não tem uma estrutura compatível com o TrackIT.")
+        except sqlite3.DatabaseError as erro:
+            raise HTTPException(status_code=400, detail="Não foi possível ler o banco enviado.") from erro
+
+        nome_previo = f"trackit_pre-restauracao_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.db"
+        backup_previo = pasta_backups / nome_previo
+        db.flush()
+        criar_backup_sqlite(backup_previo)
+        db.close()
+        engine.dispose()
+        for sufixo in ("-wal", "-shm"):
+            Path(f"{banco}{sufixo}").unlink(missing_ok=True)
+        os.replace(temporario, banco)
+        temporario = None
+        try:
+            preparar_banco()
+        except Exception as erro:
+            engine.dispose()
+            restauracao_segura = banco.with_name(f"{banco.name}.rollback")
+            shutil.copy2(backup_previo, restauracao_segura)
+            os.replace(restauracao_segura, banco)
+            preparar_banco()
+            raise HTTPException(status_code=400, detail="A restauração falhou; os dados anteriores foram recuperados.") from erro
+
+        auditoria = SessionLocal()
+        try:
+            usuario_id = request.session.get("usuario_id")
+            if usuario_id and auditoria.query(models.Usuario.id).filter(models.Usuario.id == usuario_id).first():
+                registrar_auditoria(auditoria, request, "Restauração", "Banco de dados", nome_previo,
+                                    "Restauração concluída; cópia anterior salva automaticamente.")
+                auditoria.commit()
+        finally:
+            auditoria.close()
+        request.session.clear()
+        return RedirectResponse(url="/login-ti?restaurado=1", status_code=303)
+    finally:
+        if temporario:
+            temporario.unlink(missing_ok=True)
+        arquivo.file.close()
 
 @app.post("/login-ti")
 def validar_login_ti(
     request: Request,
     username: str = Form(...),
     senha: str = Form(...),
+    proxima: str | None = Form(None),
     db: Session = Depends(get_db)
 ):
     """Autentica conta administrativa e envia usuários comuns à rota correta."""
@@ -797,14 +1562,17 @@ def validar_login_ti(
         return templates.TemplateResponse(
             request=request,
             name="login_ti.html",
-            context={"erro": "Credenciais inválidas ou acesso negado!"}
+            context={"erro": "Credenciais inválidas ou acesso negado!", "proxima": proxima}
         )
 
+    request.session.clear()
     request.session["usuario_id"] = usuario_banco.id
     request.session["usuario_nome"] = usuario_banco.nome
     request.session["admin"] = usuario_banco.admin
+    request.session["admin_autenticado"] = True
 
-    return RedirectResponse(url="/dashboard", status_code=303)
+    destino = proxima if proxima and proxima.startswith("/") and not proxima.startswith("//") and "\\" not in proxima else "/dashboard"
+    return RedirectResponse(url=destino, status_code=303)
 
 
 @app.get("/minha-area")
@@ -831,10 +1599,11 @@ def tela_minha_area(request: Request, db: Session = Depends(get_db)):
             "transferencias_pendentes": transferencias_pendentes,
             "nome_usuario": request.session.get("usuario_nome"),
             "is_admin": usuario_admin_ativo(request, db),
+            "conta_admin": conta_admin_ativa(request, db),
         }
     )
 
-@app.get("/logout")
+@app.post("/logout")
 def sair(request: Request):
     """Encerra a sessão atual e redireciona para o login."""
     request.session.clear()

@@ -1,4 +1,4 @@
-# custodia_de_equipamentos
+# TrackIT
 
 ## Configuração para execução
 
@@ -16,7 +16,46 @@ menos 32 caracteres aleatórios e `CUSTODIA_PUBLIC_BASE_URL` com a URL HTTPS
 pública acessível pelos celulares (sem barra final). Não reutilize a chave de
 desenvolvimento nem a inclua no repositório.
 
+## Rastreabilidade e relatórios
+
+O painel administrativo permite baixar os equipamentos em CSV; a exportação
+respeita os filtros de situação, unidade, setor, responsável e busca. A página
+`/admin/auditoria` registra cadastros, edições, ativações, inativações e decisões
+de transferência, sempre sem armazenar PINs ou senhas nos eventos. O detalhe de
+cada equipamento mostra origem e destino das movimentações concluídas. Para
+movimentações antigas, a origem inicial pode aparecer como não registrada se
+ela não puder ser inferida dos registros disponíveis.
+
+Na página `/admin/backup`, um administrador pode baixar uma cópia SQLite ou
+restaurar um arquivo `.db`, `.sqlite` ou `.sqlite3` de até 100 MB. A restauração
+valida a integridade do arquivo, salva automaticamente os dados atuais em
+`.trackit_backups` e encerra a sessão para exigir novo login. Proteja essa pasta
+com os mesmos cuidados do banco principal; ela contém dados e credenciais
+protegidos por hash.
+
+Na área pessoal, transferências recebidas são atualizadas automaticamente a
+cada 45 segundos enquanto a página está visível.
+
 Alterações feitas por navegador precisam enviar `Origin` ou `Referer` da mesma
 origem, para a proteção contra requisições forjadas. Clientes de API também
 devem enviar um desses cabeçalhos com a origem da aplicação.
+
+Após atualizar uma instalação antiga, os administradores precisam definir uma
+senha administrativa exclusiva na tela de administração antes de entrar no
+painel. Para contas antigas sem senha administrativa, configure a primeira
+senha localmente com `python configurar_senha_admin.py`; o comando aceita
+somente administradores ativos que ainda não tenham senha definida. O PIN
+continua funcionando somente para o acesso pessoal.
+
+## Testes
+
+Instale também as dependências de teste e rode a suíte com:
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m unittest discover -s tests -v
+```
+
+Os testes da aplicação usam um banco e cópias dos arquivos estáticos em uma
+pasta temporária; não alteram `custodia.db`.
 

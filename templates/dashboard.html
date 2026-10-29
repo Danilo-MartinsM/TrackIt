@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard de Equipamentos</title>
+    <title>TrackIT · Dashboard de equipamentos</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/site-theme.css">
+    <link rel="stylesheet" href="/static/site-theme.css?v=20261029-5">
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
 <body class="bg-gray-50 font-sans antialiased text-gray-900">
@@ -21,7 +21,7 @@
             <button type="button" onclick="abrirMenu()" aria-label="Abrir menu" class="p-2 rounded-lg text-gray-600 hover:bg-gray-100 hover:text-blue-700 transition">
                 <i class="fa-solid fa-bars text-xl"></i>
             </button>
-            <h1 class="text-xl font-bold text-gray-800"><i class="fa-solid fa-chart-line text-blue-600 mr-2"></i> Painel de Ativos</h1>
+            <h1 class="text-xl font-bold text-gray-800"><i class="fa-solid fa-chart-line text-blue-600 mr-2"></i> TrackIT <span class="font-medium text-gray-500">· Painel de ativos</span></h1>
             <a href="/minha-area" class="ml-auto rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"><i class="fa-regular fa-user mr-2"></i><span class="hidden sm:inline">Minha área</span><span class="sm:hidden">Área</span></a>
         </div>
     </header>
@@ -30,7 +30,7 @@
     <aside id="menuAdmin" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-white shadow-2xl -translate-x-full transition-transform duration-300" aria-label="Menu administrativo">
         <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100">
             <div>
-                <p class="text-xs uppercase tracking-wider font-bold text-blue-600">Custódia</p>
+                <p class="text-xs uppercase tracking-wider font-bold text-blue-600">TrackIT</p>
                 <h2 class="font-bold text-gray-900">Menu administrativo</h2>
             </div>
             <button type="button" onclick="fecharMenu()" aria-label="Fechar menu" class="p-2 rounded-lg text-gray-500 hover:bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
@@ -40,16 +40,19 @@
             <a href="/minha-area" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-regular fa-user w-5"></i>Minha área</a>
             <a href="/admin/cadastros" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-square-plus w-5"></i>Cadastros</a>
             <a href="/admin/administracao?aba=usuarios" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-sliders w-5"></i>Administrar registros</a>
+            <a href="/admin/auditoria" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-clipboard-list w-5"></i>Auditoria</a>
+            <a href="/admin/backup" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-database w-5"></i>Backup e restauração</a>
         </nav>
         <div class="absolute bottom-0 left-0 right-0 border-t border-gray-100 p-4">
             <p class="text-sm text-gray-500 px-2 mb-3">{{ request.session.get('usuario_nome', 'Administrador') }}</p>
-            <a href="/logout" class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50"><i class="fa-solid fa-arrow-right-from-bracket w-5"></i>Sair</a>
+            <form action="/logout" method="post"><button type="submit" class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50"><i class="fa-solid fa-arrow-right-from-bracket w-5"></i>Sair</button></form>
         </div>
     </aside>
 
     <main class="w-full px-2 pb-12 sm:px-4">
         
         <form class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6 flex flex-wrap gap-4 items-center" action="/dashboard" method="GET">
+            <input type="hidden" name="busca_lista" id="buscaListaExportacao" value="">
             
             <div class="relative flex-1 min-w-[250px]">
                 <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
@@ -79,8 +82,17 @@
                 {% endfor %}
             </select>
 
+            <select class="bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm transition" name="status_equipamento" aria-label="Filtrar por situação do equipamento">
+                <option value="ativos" {{ 'selected' if status_equipamento == 'ativos' else '' }}>Equipamentos ativos</option>
+                <option value="inativos" {{ 'selected' if status_equipamento == 'inativos' else '' }}>Equipamentos inativos</option>
+                <option value="todos" {{ 'selected' if status_equipamento == 'todos' else '' }}>Todos os equipamentos</option>
+            </select>
+
             <button class="bg-blue-600 text-white font-medium py-2.5 px-6 rounded-lg hover:bg-blue-700 shadow-sm transition flex items-center gap-2">
                 Filtrar
+            </button>
+            <button type="submit" formaction="/admin/relatorios/equipamentos.xlsx" formmethod="get" class="rounded-lg bg-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-200">
+                <i class="fa-solid fa-file-excel mr-2" aria-hidden="true"></i>Exportar Excel
             </button>
         </form>
 
@@ -109,8 +121,11 @@
                     </thead>
                     <tbody id="linhasEquipamentos" class="divide-y divide-gray-100">
                         {% for equipamento in equipamentos %}
-                        <tr data-search="{{ equipamento.nome }} {{ equipamento.patrimonio or '' }} {{ equipamento.numero_serie or '' }} {{ equipamento.local.nome }} {{ equipamento.responsavel.nome if equipamento.responsavel else '' }} {{ equipamento.setor.nome if equipamento.setor else '' }}" class="hover:bg-gray-50 transition-colors">
-                            <td class="px-3 py-4 text-sm font-medium text-gray-900 break-words">{{ equipamento.nome|truncate(24 , True, "...") }}</td>
+                        <tr data-search="{{ equipamento.nome }} {{ equipamento.patrimonio or '' }} {{ equipamento.numero_serie or '' }} {{ equipamento.local.nome }} {{ equipamento.responsavel.nome if equipamento.responsavel else '' }} {{ equipamento.recebedor_externo or '' }} {{ equipamento.setor.nome if equipamento.setor else '' }} {{ equipamento.transferencia_pendente.entregador.nome if equipamento.transferencia_pendente else '' }} {{ equipamento.transferencia_pendente.recebedor.nome if equipamento.transferencia_pendente else '' }} {{ 'ativo' if equipamento.ativo else 'inativo' }}" class="hover:bg-gray-50 transition-colors">
+                            <td class="px-3 py-4 text-sm font-medium text-gray-900 break-words">
+                                {{ equipamento.nome|truncate(24 , True, "...") }}
+                                {% if not equipamento.ativo %}<span class="ml-1 text-xs font-medium text-gray-500">· Inativo</span>{% endif %}
+                            </td>
                             <td class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.patrimonio|truncate(16, True, "...") if equipamento.patrimonio else 'Não definido'}}</td>
                             <td class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.numero_serie|truncate(16, True, "...") if equipamento.numero_serie else 'Não definido'}}</td>
                             <td class="px-3 py-4 text-sm text-gray-700 break-words">{{ equipamento.local.nome|truncate(16, True, "...") }}</td>
@@ -124,15 +139,20 @@
                             </td>
                             <td class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.setor.nome|truncate(16, True, "...") if equipamento.setor else 'Não definido'}}</td>
                             <td class="px-3 py-4 text-sm text-gray-500 break-words"><i class="fa-regular fa-calendar mr-1"></i>{{ equipamento.data_ultima_movimentacao }}</td>
-                            
                             <td class="px-2 py-4 text-sm font-medium">
                                 <div class="flex gap-1 justify-center">
                                     <a href="/equipamento/{{ equipamento.id }}" aria-label="Editar equipamento" class="text-gray-600 hover:text-blue-700 bg-gray-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-md transition border border-transparent hover:border-blue-100">
                                         <i class="fa-solid fa-pen"></i>
                                     </a>
+                                    {% if equipamento.ativo %}
                                     <a href="/bipar/{{ equipamento.id }}" aria-label="Transferir equipamento" class="text-gray-600 hover:text-green-700 bg-gray-100 hover:bg-green-50 px-2.5 py-1.5 rounded-md transition border border-transparent hover:border-green-100" title="Transferir">
                                         <i class="fa-solid fa-exchange-alt"></i>
                                     </a>
+                                    {% else %}
+                                    <button type="button" onclick="reativarEquipamento('{{ equipamento.id }}', this)" aria-label="Reativar equipamento" class="text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-md transition" title="Reativar">
+                                        <i class="fa-solid fa-rotate-left"></i>
+                                    </button>
+                                    {% endif %}
                                 </div>
                             </td>
                         </tr>
@@ -140,7 +160,13 @@
                     </tbody>
                 </table>
         </div>
-        <div class="flex items-center justify-end gap-3 border-x border-b border-gray-100 bg-white px-4 py-3">
+        <div class="flex flex-wrap items-center justify-end gap-3 border-x border-b border-gray-100 bg-white px-4 py-3">
+            <label for="tamanhoPagina" class="mr-auto text-sm text-gray-500">Exibir</label>
+            <select id="tamanhoPagina" class="rounded-lg border border-gray-300 bg-white px-2 py-2 text-sm text-gray-700" aria-label="Quantidade de equipamentos por página">
+                <option value="15">15 por página</option>
+                <option value="30">30 por página</option>
+                <option value="60">60 por página</option>
+            </select>
             <button id="paginaAnterior" type="button" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">Anterior</button>
             <span id="paginaAtual" class="min-w-16 text-center text-sm font-semibold text-gray-600"></span>
             <button id="proximaPagina" type="button" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">Próxima</button>
@@ -160,8 +186,54 @@
 
         const linhasEquipamentos = [...document.querySelectorAll("#linhasEquipamentos tr")];
         const buscaNaTabela = document.getElementById("buscaNaTabela");
-        const tamanhoPagina = 15;
+        const seletorTamanhoPagina = document.getElementById("tamanhoPagina");
+        const chaveBuscaSalva = "trackit.dashboard.buscaEquipamentos";
+        let tamanhoPagina = Number(seletorTamanhoPagina.value);
         let pagina = 1;
+        let colunaOrdenada = -1;
+        let direcaoOrdenacao = 1;
+
+        try {
+            buscaNaTabela.value = sessionStorage.getItem(chaveBuscaSalva) || "";
+        } catch (erro) {
+            // A busca continua disponível mesmo quando o navegador bloqueia o armazenamento local.
+        }
+
+        const cabecalhosOrdenaveis = [...document.querySelectorAll("#linhasEquipamentos")][0]
+            ?.closest("table")?.querySelectorAll("thead th") || [];
+        [...cabecalhosOrdenaveis].slice(0, -1).forEach((cabecalho, indice) => {
+            cabecalho.tabIndex = 0;
+            cabecalho.setAttribute("role", "button");
+            cabecalho.setAttribute("aria-label", `Ordenar por ${cabecalho.textContent.trim()}`);
+            cabecalho.classList.add("cursor-pointer", "select-none");
+            cabecalho.addEventListener("click", () => ordenarTabela(indice, cabecalho));
+            cabecalho.addEventListener("keydown", evento => {
+                if (evento.key === "Enter" || evento.key === " ") {
+                    evento.preventDefault();
+                    ordenarTabela(indice, cabecalho);
+                }
+            });
+        });
+
+        function ordenarTabela(indice, cabecalho) {
+            direcaoOrdenacao = colunaOrdenada === indice ? direcaoOrdenacao * -1 : 1;
+            colunaOrdenada = indice;
+            [...cabecalhosOrdenaveis].forEach(item => item.removeAttribute("aria-sort"));
+            cabecalho.setAttribute("aria-sort", direcaoOrdenacao === 1 ? "ascending" : "descending");
+            linhasEquipamentos.sort((linhaA, linhaB) => {
+                const valorA = linhaA.children[indice].innerText.trim();
+                const valorB = linhaB.children[indice].innerText.trim();
+                return valorA.localeCompare(valorB, "pt-BR", { numeric: true, sensitivity: "base" }) * direcaoOrdenacao;
+            });
+            const corpo = document.getElementById("linhasEquipamentos");
+            linhasEquipamentos.forEach(linha => corpo.append(linha));
+            pagina = 1;
+            atualizarTabela();
+        }
+
+        document.querySelector('[formaction="/admin/relatorios/equipamentos.xlsx"]').addEventListener("click", () => {
+            document.getElementById("buscaListaExportacao").value = buscaNaTabela.value.trim();
+        });
 
         function atualizarTabela() {
             const termo = buscaNaTabela.value.trim().toLocaleLowerCase("pt-BR");
@@ -177,11 +249,39 @@
             document.getElementById("proximaPagina").disabled = pagina >= paginas;
         }
 
-        buscaNaTabela.addEventListener("input", () => { pagina = 1; atualizarTabela(); });
+        async function reativarEquipamento(id, botao) {
+            botao.disabled = true;
+            try {
+                const resposta = await fetch(`/equipamento/${id}/status`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ ativo: true }),
+                });
+                const resultado = await resposta.json();
+                if (!resposta.ok) throw new Error(resultado.detail || "Não foi possível reativar o equipamento.");
+                uiFeedback.notificar(resultado.mensagem, "success");
+                window.setTimeout(() => window.location.reload(), 700);
+            } catch (erro) {
+                uiFeedback.notificar(erro.message, "error");
+                botao.disabled = false;
+            }
+        }
+
+        buscaNaTabela.addEventListener("input", () => {
+            pagina = 1;
+            try { sessionStorage.setItem(chaveBuscaSalva, buscaNaTabela.value); } catch (erro) { /* Busca segue em memória nesta tela. */ }
+            atualizarTabela();
+        });
+        seletorTamanhoPagina.addEventListener("change", () => {
+            tamanhoPagina = Number(seletorTamanhoPagina.value);
+            pagina = 1;
+            atualizarTabela();
+        });
         document.getElementById("paginaAnterior").addEventListener("click", () => { pagina--; atualizarTabela(); });
         document.getElementById("proximaPagina").addEventListener("click", () => { pagina++; atualizarTabela(); });
         atualizarTabela();
     </script>
     <script src="/static/select-busca.js"></script>
+    <script src="/static/feedback-ui.js?v=20261029-4"></script>
 </body>
 </html>

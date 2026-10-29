@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cadastros administrativos</title>
+    <title>TrackIT · Cadastros</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/static/select-busca.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/site-theme.css">
+    <link rel="stylesheet" href="/static/site-theme.css?v=20261029-5">
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
 <body class="min-h-screen bg-gray-50 font-sans text-gray-900">
@@ -33,7 +33,7 @@
     <aside id="menuAdmin" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] -translate-x-full bg-white shadow-2xl transition-transform duration-300" aria-label="Menu administrativo">
         <div class="flex items-center justify-between border-b border-gray-100 px-6 py-5">
             <div>
-                <p class="text-xs font-bold uppercase tracking-wider text-blue-600">Custódia</p>
+                <p class="text-xs font-bold uppercase tracking-wider text-blue-600">TrackIT</p>
                 <h2 class="font-bold text-gray-900">Menu administrativo</h2>
             </div>
             <button type="button" onclick="fecharMenu()" aria-label="Fechar menu" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
@@ -42,10 +42,12 @@
             <a href="/dashboard" class="flex items-center gap-3 rounded-xl px-4 py-3 font-medium text-gray-700 hover:bg-gray-50"><i class="fa-solid fa-chart-line w-5"></i>Painel de ativos</a>
             <a href="/admin/cadastros" class="flex items-center gap-3 rounded-xl bg-blue-50 px-4 py-3 font-semibold text-blue-700"><i class="fa-solid fa-square-plus w-5"></i>Cadastros</a>
             <a href="/admin/administracao?aba=usuarios" class="flex items-center gap-3 rounded-xl px-4 py-3 font-medium text-gray-700 hover:bg-gray-50"><i class="fa-solid fa-sliders w-5"></i>Administrar registros</a>
+            <a href="/admin/auditoria" class="flex items-center gap-3 rounded-xl px-4 py-3 font-medium text-gray-700 hover:bg-gray-50"><i class="fa-solid fa-clipboard-list w-5"></i>Auditoria</a>
+            <a href="/admin/backup" class="flex items-center gap-3 rounded-xl px-4 py-3 font-medium text-gray-700 hover:bg-gray-50"><i class="fa-solid fa-database w-5"></i>Backup e restauração</a>
         </nav>
         <div class="absolute bottom-0 left-0 right-0 border-t border-gray-100 p-4">
             <p class="mb-3 px-2 text-sm text-gray-500">{{ nome_usuario }}</p>
-            <a href="/logout" class="flex items-center gap-3 rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-50"><i class="fa-solid fa-arrow-right-from-bracket w-5"></i>Sair</a>
+            <form action="/logout" method="post"><button type="submit" class="flex items-center gap-3 rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-50"><i class="fa-solid fa-arrow-right-from-bracket w-5"></i>Sair</button></form>
         </div>
     </aside>
 
@@ -195,13 +197,11 @@
                     const resultado = await resposta.json();
                     if (!resposta.ok) throw new Error(resultado.detail || "Não foi possível salvar o cadastro.");
 
-                    aviso.textContent = `${formulario.dataset.label} cadastrado com sucesso.`;
-                    aviso.className = "rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-700";
+                    uiFeedback.notificar(`${formulario.dataset.label} cadastrado com sucesso.`, "success");
                     const abaAtual = formulario.closest("[data-panel]").dataset.panel;
-                    setTimeout(() => window.location.href = `/admin/cadastros?aba=${abaAtual}`, 700);
+                    setTimeout(() => window.location.href = `/admin/cadastros?aba=${abaAtual}`, 850);
                 } catch (erro) {
-                    aviso.textContent = erro.message;
-                    aviso.className = "rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700";
+                    uiFeedback.notificar(erro.message, "error");
                 } finally {
                     botao.disabled = false;
                     botao.classList.remove("opacity-60", "cursor-wait");
@@ -213,5 +213,6 @@
         const abasDisponiveis = ["usuarios", "equipamentos", "setores", "unidades"];
         selecionarAba(abasDisponiveis.includes(abaSolicitada) ? abaSolicitada : "usuarios");
     </script>
+    <script src="/static/feedback-ui.js?v=20261029-4"></script>
 </body>
 </html>

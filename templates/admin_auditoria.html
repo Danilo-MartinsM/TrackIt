@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrackIT · Auditoria</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/site-theme.css?v=20261029-5">
+    <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
+</head>
+<body class="min-h-screen bg-gray-50 font-sans text-gray-900">
+    <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/95 px-4 py-4 shadow-sm backdrop-blur sm:px-8">
+        <div class="mx-auto flex max-w-7xl items-center gap-4">
+            <a href="/dashboard" aria-label="Voltar ao painel" class="rounded-lg p-2 text-gray-600 transition hover:bg-gray-100"><i class="fa-solid fa-arrow-left"></i></a>
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-blue-600">TrackIT</p>
+                <h1 class="text-lg font-bold text-gray-900">Auditoria</h1>
+            </div>
+            <nav class="ml-auto flex items-center gap-2">
+                <a href="/admin/cadastros" class="rounded-lg px-3 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-100">Cadastros</a>
+                <a href="/admin/backup" class="rounded-lg px-3 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-100">Backup</a>
+                <form action="/logout" method="post"><button type="submit" class="rounded-lg px-3 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-100"><i class="fa-solid fa-arrow-right-from-bracket mr-2"></i>Sair</button></form>
+            </nav>
+        </div>
+    </header>
+
+    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-8">
+        <section class="page-intro mb-6">
+            <p class="eyebrow">Rastreabilidade</p>
+            <h2 class="mt-2 text-2xl font-bold">Atividades do sistema</h2>
+            <p class="mt-2 text-sm text-gray-600">Cadastros, alterações, ativações e transferências registradas pelo TrackIT.</p>
+        </section>
+
+        <form action="/admin/auditoria" method="get" class="mb-4 flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+            <label for="buscaAuditoria" class="sr-only">Buscar na auditoria</label>
+            <input id="buscaAuditoria" type="search" name="busca" value="{{ busca }}" placeholder="Buscar por pessoa, ação ou equipamento..." class="campo-pesquisa w-full sm:max-w-lg">
+            <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">Buscar</button>
+            <p class="text-sm text-gray-500 sm:ml-auto">{{ total_registros }} registro(s)</p>
+        </form>
+
+        <div class="overflow-x-auto rounded-xl bg-white shadow-sm">
+            <table class="w-full min-w-[760px] text-left text-sm">
+                <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">Data e hora</th>
+                        <th scope="col" class="px-4 py-3">Responsável</th>
+                        <th scope="col" class="px-4 py-3">Ação</th>
+                        <th scope="col" class="px-4 py-3">Registro</th>
+                        <th scope="col" class="px-4 py-3">Detalhes</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    {% for evento in eventos %}
+                    <tr class="align-top hover:bg-gray-50">
+                        <td class="whitespace-nowrap px-4 py-3 text-gray-600">{{ evento.data_hora }}</td>
+                        <td class="px-4 py-3 font-medium text-gray-800">{{ evento.usuario }}</td>
+                        <td class="px-4 py-3 text-gray-700">{{ evento.acao }}</td>
+                        <td class="px-4 py-3 text-gray-700">{{ evento.entidade }}<span class="ml-1 text-xs text-gray-400">{{ evento.entidade_id|truncate(12, True, '…') }}</span></td>
+                        <td class="max-w-lg px-4 py-3 text-gray-600">{{ evento.resumo }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="px-4 py-12 text-center text-gray-500">Nenhum evento encontrado.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <nav class="mt-4 flex items-center justify-end gap-3" aria-label="Paginação da auditoria">
+            {% if pagina > 1 %}<a href="?busca={{ busca|urlencode }}&pagina={{ pagina - 1 }}" class="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-100">Anterior</a>{% else %}<span class="rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-400">Anterior</span>{% endif %}
+            <span class="text-sm text-gray-600">Página {{ pagina }} de {{ total_paginas }}</span>
+            {% if pagina < total_paginas %}<a href="?busca={{ busca|urlencode }}&pagina={{ pagina + 1 }}" class="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-100">Próxima</a>{% else %}<span class="rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-400">Próxima</span>{% endif %}
+        </nav>
+    </main>
+    <script src="/static/feedback-ui.js?v=20261029-4"></script>
+</body>
+</html>

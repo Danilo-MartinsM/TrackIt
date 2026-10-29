@@ -31,8 +31,8 @@ class Usuario(Base):
     admin = Column(Boolean, default=False)
 
     # Relacionamentos permitem acessar local e setor sem escrever consultas manuais.
-    local = relationship("Local")
-    setor = relationship("Setor")
+    local = relationship("Local", foreign_keys=[local_id])
+    setor = relationship("Setor", foreign_keys=[setor_id])
 
 class Equipamento(Base):
     """Cadastro e estado atual de custódia de um equipamento."""
@@ -78,6 +78,9 @@ class HistoricoMovimentacao(Base):
 
     # IDs de origem/destino e descrição preservam quem entregou e quem recebeu.
     entregador_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    responsavel_anterior_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
+    local_origem_id = Column(Integer, ForeignKey("locais.id"), nullable=True)
+    setor_origem_id = Column(Integer, ForeignKey("setores.id"), nullable=True)
     responsavel_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
     local_id = Column(Integer, ForeignKey("locais.id"), nullable=False)
     setor_id = Column(Integer, ForeignKey("setores.id"), nullable=True)
@@ -86,10 +89,13 @@ class HistoricoMovimentacao(Base):
     data_hora = Column(String, nullable=False)
 
     # Relacionamentos disponibilizam nomes e descrições para a tela de histórico.
-    local = relationship("Local")
+    local = relationship("Local", foreign_keys=[local_id])
+    local_origem = relationship("Local", foreign_keys=[local_origem_id])
+    setor_origem = relationship("Setor", foreign_keys=[setor_origem_id])
     entregador = relationship("Usuario", foreign_keys=[entregador_id])
+    responsavel_anterior = relationship("Usuario", foreign_keys=[responsavel_anterior_id])
     recebedor = relationship("Usuario", foreign_keys=[responsavel_id])
-    setor = relationship("Setor")
+    setor = relationship("Setor", foreign_keys=[setor_id])
 
 
 class TransferenciaPendente(Base):
@@ -111,3 +117,18 @@ class TransferenciaPendente(Base):
     recebedor = relationship("Usuario", foreign_keys=[responsavel_id])
     local = relationship("Local")
     setor = relationship("Setor")
+
+
+class RegistroAuditoria(Base):
+    """Ação de gestão ou movimentação registrada sem armazenar credenciais."""
+    __tablename__ = "auditoria"
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
+    acao = Column(String, nullable=False)
+    entidade = Column(String, nullable=False)
+    entidade_id = Column(String, nullable=False)
+    detalhes = Column(String, nullable=False)
+    data_hora = Column(String, nullable=False)
+
+    usuario = relationship("Usuario")

@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Minha Área - Equipamentos</title>
+    <title>TrackIT · Minha área</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/site-theme.css">
+    <link rel="stylesheet" href="/static/site-theme.css?v=20261029-5">
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
 <body class="bg-gray-50 min-h-screen pb-10">
@@ -17,23 +17,25 @@
     <header class="area-header mb-6">
         <div class="mx-auto flex max-w-6xl items-center justify-between gap-3">
             <div>
+                <p class="text-xs font-semibold text-blue-700">TrackIT</p>
                 <p class="text-blue-200 text-sm">Olá,</p>
                 <h1 class="text-2xl font-bold">{{ nome_usuario }}</h1>
             </div>
             <div class="area-actions flex items-center gap-3">
                 {% if is_admin %}
                 <a href="/dashboard" class="rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold transition hover:bg-white/25"><i class="fa-solid fa-chart-line mr-2"></i><span class="hidden sm:inline">Dashboard admin</span><span class="sm:hidden">Admin</span></a>
+                {% elif conta_admin %}
+                <a href="/login-ti?proxima=/dashboard" class="rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold transition hover:bg-white/25"><i class="fa-solid fa-lock mr-2"></i><span class="hidden sm:inline">Entrar no painel admin</span><span class="sm:hidden">Admin</span></a>
                 {% endif %}
-                <a href="/logout" aria-label="Sair" title="Sair" class="rounded-lg bg-white/20 px-3 py-2 transition hover:bg-white/30"><i class="fa-solid fa-arrow-right-from-bracket"></i></a>
+                <form action="/logout" method="post"><button type="submit" aria-label="Sair" title="Sair" class="rounded-lg bg-white/20 px-3 py-2 transition hover:bg-white/30"><i class="fa-solid fa-arrow-right-from-bracket"></i></button></form>
             </div>
         </div>
     </header>
 
     <main class="area-content px-4 max-w-md mx-auto">
-        {% if transferencias_pendentes %}
-        <section class="mb-6">
-            <h2 class="text-gray-800 font-bold text-lg mb-3">Transferências para aceitar</h2>
-            <div class="space-y-3">
+        <section id="secaoTransferencias" class="mb-6 {% if not transferencias_pendentes %}hidden{% endif %}" aria-live="polite">
+            <h2 class="mb-3 flex items-center gap-2 text-lg font-bold text-gray-800">Transferências para aceitar <span id="totalTransferencias" class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">{{ transferencias_pendentes|length }}</span></h2>
+            <div id="listaTransferencias" class="space-y-3">
                 {% for transferencia in transferencias_pendentes %}
                 <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
                     <p class="font-bold text-gray-900">{{ transferencia.equipamento.nome }}</p>
@@ -47,7 +49,6 @@
                 {% endfor %}
             </div>
         </section>
-        {% endif %}
         <div class="flex justify-between items-end mb-4">
             <h2 class="text-gray-800 font-bold text-lg">Sob minha guarda</h2>
             <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-1 rounded-full">{{ equipamentos|length }} itens</span>
@@ -79,17 +80,91 @@
         </div>
     </main>
 
-</body>
+    <script src="/static/feedback-ui.js?v=20261029-4"></script>
 <script>
+let quantidadeTransferencias = {{ transferencias_pendentes|length }};
+
+function adicionarTexto(elemento, tag, texto, classes) {
+    const filho = document.createElement(tag);
+    filho.className = classes;
+    filho.textContent = texto;
+    elemento.append(filho);
+    return filho;
+}
+
+function desenharTransferencias(transferencias) {
+    const lista = document.getElementById("listaTransferencias");
+    const secao = document.getElementById("secaoTransferencias");
+    lista.replaceChildren();
+    secao.classList.toggle("hidden", transferencias.length === 0);
+    document.getElementById("totalTransferencias").textContent = transferencias.length;
+    for (const transferencia of transferencias) {
+        const cartao = document.createElement("article");
+        cartao.className = "rounded-2xl border border-amber-200 bg-amber-50 p-4";
+        adicionarTexto(cartao, "p", transferencia.equipamento, "font-bold text-gray-900");
+        adicionarTexto(cartao, "p", `${transferencia.entregador} está transferindo este equipamento para você.`, "mt-1 text-sm text-gray-700");
+        adicionarTexto(cartao, "p", `Destino: ${transferencia.local}${transferencia.setor ? ` · ${transferencia.setor}` : ""}`, "mt-1 text-xs text-gray-600");
+        const botoes = document.createElement("div");
+        botoes.className = "mt-3 flex gap-2";
+        for (const [decisao, rotulo, classes] of [
+            ["aceitar", "Aceitar", "flex-1 rounded-lg bg-green-600 py-2 font-semibold text-white hover:bg-green-700"],
+            ["recusar", "Recusar", "flex-1 rounded-lg border bg-white py-2 text-gray-700 hover:bg-gray-100"],
+        ]) {
+            const botao = document.createElement("button");
+            botao.type = "button";
+            botao.className = classes;
+            botao.textContent = rotulo;
+            botao.addEventListener("click", () => responderTransferencia(transferencia.id, decisao));
+            botoes.append(botao);
+        }
+        cartao.append(botoes);
+        lista.append(cartao);
+    }
+}
+
+async function atualizarNotificacoes() {
+    try {
+        const resposta = await fetch("/minha-area/notificacoes", { headers: { "Accept": "application/json" } });
+        if (!resposta.ok) return;
+        const dados = await resposta.json();
+        if (dados.total > quantidadeTransferencias) {
+            const novas = dados.total - quantidadeTransferencias;
+            uiFeedback.notificar(novas === 1 ? "Você recebeu uma nova transferência." : `Você recebeu ${novas} novas transferências.`, "info");
+        }
+        quantidadeTransferencias = dados.total;
+        desenharTransferencias(dados.transferencias);
+    } catch (erro) {
+        // A área continua disponível quando a conexão cai temporariamente.
+    }
+}
+
+window.setInterval(() => {
+    if (document.visibilityState === "visible") atualizarNotificacoes();
+}, 45000);
+
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") atualizarNotificacoes();
+});
+
 async function responderTransferencia(id, decisao) {
     // A rota valida o destinatário pela sessão e só então atualiza ou cancela o pedido.
-    const resposta = await fetch(`/transferencias/${id}/${decisao}`, { method: 'POST' });
-    const dados = await resposta.json();
-    if (!resposta.ok) {
-        alert(dados.detail || 'Não foi possível responder à transferência.');
-        return;
+    const aceitar = decisao === "aceitar";
+    const confirmado = await uiFeedback.confirmar({
+        titulo: aceitar ? "Aceitar transferência?" : "Recusar transferência?",
+        mensagem: aceitar ? "O equipamento passará para sua custódia após a confirmação." : "A transferência será cancelada e o equipamento continuará com o responsável atual.",
+        confirmarTexto: aceitar ? "Aceitar" : "Recusar",
+        destrutiva: !aceitar,
+    });
+    if (!confirmado) return;
+    try {
+        const resposta = await fetch(`/transferencias/${id}/${decisao}`, { method: 'POST' });
+        const dados = await resposta.json();
+        if (!resposta.ok) throw new Error(dados.detail || 'Não foi possível responder à transferência.');
+        uiFeedback.notificar(aceitar ? "Transferência aceita." : "Transferência recusada.", "success");
+        window.setTimeout(() => window.location.reload(), 650);
+    } catch (erro) {
+        uiFeedback.notificar(erro.message || 'Não foi possível responder à transferência.', "error");
     }
-    window.location.reload();
 }
 </script>
 </html>
