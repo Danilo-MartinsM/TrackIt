@@ -92,6 +92,10 @@ app = FastAPI()
 # Os templates usam estes caminhos públicos para folhas de estilo, scripts e QR.
 app.mount("/qrcodes", StaticFiles(directory="qrcodes"), name="qrcodes")
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
+@app.get("/")
+def raiz():
+    return RedirectResponse(url="/login", status_code=303)
 # Em produção a chave vem do ambiente; no desenvolvimento, um arquivo local
 # ignorado pelo Git mantém as sessões válidas entre reinicializações.
 APP_SECRET_KEY = os.environ.get("CUSTODIA_SECRET_KEY")
