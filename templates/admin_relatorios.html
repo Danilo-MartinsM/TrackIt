@@ -8,6 +8,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/static/select-busca.css?v=20261030-2">
     <link rel="stylesheet" href="/static/site-theme.css?v=20261030-3">
+    <link rel="icon" href="/favicon_io/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon_io/favicon-16x16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon_io/favicon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon_io/apple-touch-icon.png">
+    <link rel="manifest" href="/favicon_io/site.webmanifest">
+    <meta name="theme-color" content="#f5f7fa">
 </head>
 <body class="min-h-screen bg-gray-50 text-gray-900">
     <header class="border-b border-gray-200 bg-white px-4 py-4 sm:px-8">
@@ -18,7 +24,7 @@
         </div>
     </header>
     <main class="mx-auto max-w-7xl px-4 py-7 sm:px-8">
-        <section class="page-intro mb-6"><p class="eyebrow">Inventário e exportação</p><h2 class="mt-2 text-2xl font-bold">Relatório de equipamentos</h2><p class="mt-2 text-sm text-gray-600">Filtre os registros e baixe uma planilha formatada ou um arquivo CSV. A tabela mostra tudo por padrão; você pode limitar a quantidade exibida.</p></section>
+        <section class="page-intro mb-6"><p class="eyebrow flex items-center gap-2"><img class="brand-mark" src="/favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">Inventário e exportação</p><h2 class="mt-2 text-2xl font-bold">Relatório de equipamentos</h2><p class="mt-2 text-sm text-gray-600">Filtre os registros e baixe uma planilha formatada ou um arquivo CSV. A tabela mostra tudo por padrão; você pode limitar a quantidade exibida.</p></section>
 
         <form id="filtrosRelatorio" action="/admin/relatorios" method="get" class="mb-5 grid gap-4 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3 sm:p-6">
             <label class="text-sm font-semibold text-gray-700">Buscar equipamento<input name="busca" value="{{ busca }}" placeholder="Nome, patrimônio ou série" class="campo-pesquisa mt-1 w-full"></label>

@@ -42,6 +42,7 @@ def criar_aplicacao() -> FastAPI:
     aplicacao = FastAPI()
     aplicacao.mount("/qrcodes", StaticFiles(directory="qrcodes"), name="qrcodes")
     aplicacao.mount("/static", StaticFiles(directory="static"), name="static")
+    aplicacao.mount("/favicon_io", StaticFiles(directory="favicon_io"), name="favicon")
     aplicacao.add_middleware(
         SessionMiddleware,
         secret_key=APP_SECRET_KEY,

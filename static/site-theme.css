@@ -219,7 +219,9 @@ table td { line-height: 1.45; }
     background: var(--canvas) !important;
 }
 .auth-shell { width: 100%; max-width: 420px; min-width: 0; margin-inline: auto; }
-.auth-brand { display: inline-block; margin: 0 0 1.25rem .15rem; color: var(--ink); font-size: .95rem; font-weight: 700; letter-spacing: .01em; text-transform: none; }
+.auth-brand { display: inline-flex; align-items: center; gap: .55rem; margin: 0 0 1.25rem .15rem; color: var(--ink); font-size: .95rem; font-weight: 700; letter-spacing: .01em; text-transform: none; }
+.brand-mark { display: inline-block; width: 1.6rem; height: 1.6rem; flex: 0 0 auto; object-fit: contain; vertical-align: middle; }
+.brand-mark--large { width: 1.9rem; height: 1.9rem; }
 .auth-brand span { color: var(--accent); }
 .auth-form-side { display: block; width: 100%; }
 .auth-card {
