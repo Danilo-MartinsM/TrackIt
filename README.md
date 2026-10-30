@@ -15,6 +15,28 @@ mais de uma rota devem ficar em `security.py` ou `services.py`.
 
 ## Configuração para execução
 
+Para publicar a aplicação em uma VM Oracle com Docker, siga o roteiro em
+[DEPLOY_ORACLE.md](DEPLOY_ORACLE.md). Ele configura HTTPS, SQLite persistente,
+importação inicial do banco e cópias de segurança.
+
+### Estilos com Tailwind CSS
+
+O Tailwind é instalado localmente como dependência de desenvolvimento e gera
+`static/tailwind.css`, já minificado e servido pelo próprio TrackIT. Os
+templates não carregam o CDN nem precisam de JavaScript do Tailwind no navegador.
+O arquivo compilado inclui as classes usadas pelos templates e a camada visual
+do sistema (`site-theme.css`).
+
+Após alterar classes HTML ou estilos, gere novamente o arquivo compilado:
+
+```powershell
+npm ci
+npm run build:css
+```
+
+Mantenha `static/tailwind.css` no Git junto com as alterações para que o Render
+possa servi-lo sem precisar instalar Node durante a publicação Python.
+
 ### SQLite em produção
 
 O TrackIT usa SQLite. O arquivo `custodia.db` fica ignorado pelo Git para que

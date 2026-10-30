@@ -5,3 +5,10 @@
 custodia.db
 custodia.db-wal
 custodia.db-shm
+node_modules/
+__pycache__/
+*.py[cod]
+.env
+trackit-data/
+trackit_oracle.db
+caddy-local-root.crt

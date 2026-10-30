@@ -1,0 +1,54 @@
+services:
+  trackit:
+    build: .
+    restart: unless-stopped
+    environment:
+      CUSTODIA_ENV: production
+      CUSTODIA_SECRET_KEY: ${CUSTODIA_SECRET_KEY:?Defina CUSTODIA_SECRET_KEY no arquivo .env}
+      CUSTODIA_PUBLIC_BASE_URL: https://${DOMAIN:?Defina DOMAIN no arquivo .env}
+      CUSTODIA_DB_PATH: /data/custodia.db
+    volumes:
+      - ./trackit-data:/data
+      - trackit_qrcodes:/app/qrcodes
+    expose:
+      - "8000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/login', timeout=5)"
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 90s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Defina DOMAIN no arquivo .env}
+      ACME_EMAIL: ${ACME_EMAIL:?Defina ACME_EMAIL no arquivo .env}
+    depends_on:
+      trackit:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  trackit_qrcodes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,6 @@
+@import "tailwindcss" source(none);
+@import "./site-theme.css";
+
+/* A compilação precisa ler os utilitários dos templates e scripts do sistema. */
+@source "../templates";
+@source ".";
