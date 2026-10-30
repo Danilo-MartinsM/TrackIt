@@ -500,3 +500,37 @@ dialog.confirm-dialog .confirm-dialog__button--danger:hover { background: #8f3d3
 /* Entrada curta; a preferência de movimento reduzido abaixo remove a animação. */
 @keyframes toast-entrar { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+
+/* Folha de etiquetas: a grade distribui os QR codes em uma página A4 e o
+   mecanismo de impressão continua automaticamente nas páginas seguintes. */
+#folhaImpressao { display: none; }
+.etiqueta-qr-impressao {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2mm;
+    overflow: hidden;
+    padding: 3mm;
+    border: 1px dashed #aeb9c7;
+    text-align: center;
+}
+.etiqueta-qr-impressao img { display: block; width: 34mm; height: 34mm; object-fit: contain; image-rendering: pixelated; }
+.etiqueta-qr-impressao h2 { max-width: 100%; margin: 0; font-size: 10pt; line-height: 1.2; overflow-wrap: anywhere; }
+.etiqueta-qr-impressao p { max-width: 100%; margin: 0; font-size: 8pt; line-height: 1.2; overflow-wrap: anywhere; }
+@page { size: A4 portrait; margin: 8mm; }
+@media print {
+    html, body { width: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; }
+    body > *:not(#folhaImpressao) { display: none !important; }
+    #folhaImpressao {
+        display: grid !important;
+        width: 100%;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-rows: 64mm;
+        gap: 3mm;
+        color: #111;
+        background: #fff;
+    }
+    .etiqueta-qr-impressao { break-inside: avoid; page-break-inside: avoid; }
+}

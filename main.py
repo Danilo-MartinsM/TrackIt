@@ -954,6 +954,79 @@ def notificacoes_transferencias(request: Request, db: Session = Depends(get_db))
     }
 
 
+@app.get("/admin/relatorios")
+def tela_relatorios_admin(
+    request: Request,
+    busca: str | None = None,
+    filtro_local: str | None = None,
+    filtro_usuario: str | None = None,
+    filtro_setor: str | None = None,
+    status_equipamento: str = "ativos",
+    tamanho_pagina: int = 0,
+    pagina: int = 1,
+    db: Session = Depends(get_db),
+):
+    """Exibe o inventário filtrável e oferece paginação opcional para leitura."""
+    exigir_admin(request, db)
+    consulta = consultar_equipamentos(
+        db, busca, filtro_local, filtro_usuario, filtro_setor, status_equipamento
+    ).order_by(models.Equipamento.nome)
+    total = consulta.count()
+    tamanho_pagina = tamanho_pagina if tamanho_pagina in {0, 25, 50, 100} else 0
+    total_paginas = max(1, (total + tamanho_pagina - 1) // tamanho_pagina) if tamanho_pagina else 1
+    pagina = max(1, min(pagina, total_paginas))
+    linhas = consulta.offset((pagina - 1) * tamanho_pagina).limit(tamanho_pagina).all() if tamanho_pagina else consulta.all()
+    return templates.TemplateResponse(
+        request=request,
+        name="admin_relatorios.html",
+        context={
+            "equipamentos": linhas,
+            "total": total,
+            "locais": db.query(models.Local).order_by(models.Local.nome).all(),
+            "usuarios": db.query(models.Usuario).filter(models.Usuario.ativo.is_(True)).order_by(models.Usuario.nome).all(),
+            "setores": db.query(models.Setor).order_by(models.Setor.nome).all(),
+            "busca": busca or "",
+            "filtro_local": filtro_local or "",
+            "filtro_usuario": filtro_usuario or "",
+            "filtro_setor": filtro_setor or "",
+            "status_equipamento": status_equipamento,
+            "tamanho_pagina": tamanho_pagina,
+            "pagina": pagina,
+            "total_paginas": total_paginas,
+            "inicio": (pagina - 1) * tamanho_pagina + 1 if total else 0,
+            "fim": min(pagina * tamanho_pagina, total) if tamanho_pagina else total,
+        },
+    )
+
+
+@app.get("/admin/qrcodes")
+def tela_qrcodes_admin(request: Request, busca: str | None = None, status_equipamento: str = "ativos", db: Session = Depends(get_db)):
+    """Lista etiquetas disponíveis para montar uma seleção de impressão persistente."""
+    exigir_admin(request, db)
+    consulta = db.query(models.Equipamento)
+    if status_equipamento == "ativos":
+        consulta = consulta.filter(models.Equipamento.ativo.is_(True))
+    elif status_equipamento == "inativos":
+        consulta = consulta.filter(models.Equipamento.ativo.is_(False))
+    if busca and busca.strip():
+        termo = busca.strip()
+        consulta = consulta.filter(or_(
+            models.Equipamento.nome.contains(termo),
+            models.Equipamento.patrimonio.contains(termo),
+            models.Equipamento.numero_serie.contains(termo),
+            models.Equipamento.id.contains(termo),
+        ))
+    return templates.TemplateResponse(
+        request=request,
+        name="admin_qrcodes.html",
+        context={
+            "equipamentos": consulta.order_by(models.Equipamento.nome).all(),
+            "busca": busca or "",
+            "status_equipamento": status_equipamento,
+        },
+    )
+
+
 @app.get("/admin/relatorios/equipamentos.csv")
 def exportar_relatorio_equipamentos(
     request: Request,

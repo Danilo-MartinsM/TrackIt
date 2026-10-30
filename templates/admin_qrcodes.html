@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrackIT · Impressão de QR codes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/site-theme.css?v=20261030-3">
+</head>
+<body class="min-h-screen bg-gray-50 text-gray-900">
+    <header class="border-b border-gray-200 bg-white px-4 py-4 sm:px-8">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-3">
+            <a href="/dashboard" aria-label="Voltar ao painel" class="rounded-lg p-2 text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-arrow-left"></i></a>
+            <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-blue-600">TrackIT</p><h1 class="text-lg font-bold">Imprimir QR codes</h1></div>
+            <nav class="ml-auto flex flex-wrap items-center gap-1 text-sm font-semibold"><a href="/admin/relatorios" class="rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Relatórios</a><a href="/admin/cadastros" class="rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Cadastros</a></nav>
+        </div>
+    </header>
+    <main class="mx-auto max-w-7xl px-4 py-7 sm:px-8">
+        <section class="page-intro mb-6"><p class="eyebrow">Etiquetas dos equipamentos</p><h2 class="mt-2 text-2xl font-bold">Monte sua seleção</h2><p class="mt-2 text-sm text-gray-600">Pesquise os equipamentos e adicione ao carrinho. A seleção fica salva neste navegador enquanto você navega e pode ser impressa toda de uma vez.</p></section>
+        <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,.7fr)]">
+            <section class="overflow-hidden rounded-2xl bg-white shadow-sm">
+                <form action="/admin/qrcodes" method="get" class="grid gap-3 border-b border-gray-100 p-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end">
+                    <label class="text-sm font-semibold text-gray-700">Pesquisar<input name="busca" value="{{ busca }}" placeholder="Nome, patrimônio ou série" class="campo-pesquisa mt-1 w-full"></label>
+                    <label class="text-sm font-semibold text-gray-700">Situação<select name="status_equipamento" class="campo-pesquisa mt-1 w-full"><option value="ativos" {% if status_equipamento == 'ativos' %}selected{% endif %}>Ativos</option><option value="inativos" {% if status_equipamento == 'inativos' %}selected{% endif %}>Inativos</option><option value="todos" {% if status_equipamento == 'todos' %}selected{% endif %}>Todos</option></select></label>
+                    <button class="min-h-11 rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700"><i class="fa-solid fa-magnifying-glass mr-2"></i>Buscar</button>
+                </form>
+                <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3"><p class="text-sm text-gray-500">{{ equipamentos|length }} resultado(s)</p><button id="selecionarVisiveis" type="button" class="text-sm font-semibold text-blue-700 hover:text-blue-800">Adicionar resultados</button></div>
+                <ul class="divide-y divide-gray-100 px-4" id="listaEquipamentos">
+                    {% for equipamento in equipamentos %}
+                    <li class="flex min-w-0 items-center gap-3 py-3" data-id="{{ equipamento.id }}" data-nome="{{ equipamento.nome }}" data-patrimonio="{{ equipamento.patrimonio or '' }}" data-qr="/qrcodes/{{ equipamento.id }}.png">
+                        <div class="min-w-0 flex-1"><p class="break-words font-semibold text-gray-800">{{ equipamento.nome }}</p><p class="mt-1 break-all text-xs text-gray-500">{{ equipamento.patrimonio or 'Sem patrimônio' }}{% if not equipamento.ativo %} · Inativo{% endif %}</p></div>
+                        <button type="button" class="adicionar-qr min-h-11 shrink-0 rounded-lg bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100"><i class="fa-solid fa-plus mr-1"></i>Adicionar</button>
+                    </li>
+                    {% else %}<li class="py-10 text-center text-sm text-gray-500">Nenhum equipamento encontrado.</li>{% endfor %}
+                </ul>
+            </section>
+
+            <aside class="rounded-2xl bg-white p-4 shadow-sm sm:p-5" aria-labelledby="tituloCarrinho">
+                <div class="flex items-start justify-between gap-3"><div><p class="eyebrow">Seleção salva</p><h3 id="tituloCarrinho" class="mt-1 text-lg font-bold">Carrinho de impressão</h3></div><span id="contadorCarrinho" class="rounded-full bg-blue-50 px-3 py-1 text-sm font-bold text-blue-700">0</span></div>
+                <p id="carrinhoVazio" class="mt-4 rounded-xl bg-gray-50 p-4 text-sm text-gray-500">Adicione equipamentos para preparar as etiquetas.</p>
+                <ul id="itensCarrinho" class="mt-3 divide-y divide-gray-100"></ul>
+                <div class="mt-4 grid gap-2"><button id="imprimirSelecionados" type="button" class="min-h-11 rounded-lg bg-blue-600 px-4 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"><i class="fa-solid fa-print mr-2"></i>Imprimir selecionados</button><button id="limparCarrinho" type="button" class="min-h-10 rounded-lg px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100">Limpar seleção</button></div>
+            </aside>
+        </div>
+    </main>
+
+    <section id="folhaImpressao" aria-label="Etiquetas para impressão"></section>
+    <script>
+        // A cesta usa somente dados de identificação dos equipamentos e fica local neste navegador.
+        const chaveCarrinhoQr = "trackit.qrcodes.selecionados";
+        const listaEquipamentosQr = document.getElementById("listaEquipamentos");
+        const itensCarrinhoQr = document.getElementById("itensCarrinho");
+        const botaoImprimirQr = document.getElementById("imprimirSelecionados");
+        let carrinhoQr = {};
+        try { carrinhoQr = JSON.parse(localStorage.getItem(chaveCarrinhoQr) || "{}"); } catch (erro) { carrinhoQr = {}; }
+        if (!carrinhoQr || typeof carrinhoQr !== "object" || Array.isArray(carrinhoQr)) carrinhoQr = {};
+
+        function guardarCarrinhoQr() {
+            try { localStorage.setItem(chaveCarrinhoQr, JSON.stringify(carrinhoQr)); } catch (erro) { /* A seleção continua disponível até sair desta tela. */ }
+        }
+        function desenharCarrinhoQr() {
+            itensCarrinhoQr.replaceChildren();
+            const selecionados = Object.values(carrinhoQr);
+            document.getElementById("contadorCarrinho").textContent = selecionados.length;
+            document.getElementById("carrinhoVazio").classList.toggle("hidden", selecionados.length > 0);
+            botaoImprimirQr.disabled = selecionados.length === 0;
+            for (const item of selecionados) {
+                const linha = document.createElement("li");
+                linha.className = "flex items-center gap-2 py-3";
+                const texto = document.createElement("span");
+                texto.className = "min-w-0 flex-1 break-words text-sm font-medium text-gray-700";
+                texto.textContent = item.nome + (item.patrimonio ? ` · ${item.patrimonio}` : "");
+                const remover = document.createElement("button");
+                remover.type = "button";
+                remover.className = "min-h-10 min-w-10 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-red-700";
+                remover.setAttribute("aria-label", `Remover ${item.nome}`);
+                remover.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+                remover.addEventListener("click", () => { delete carrinhoQr[item.id]; guardarCarrinhoQr(); desenharCarrinhoQr(); atualizarBotoesQr(); });
+                linha.append(texto, remover);
+                itensCarrinhoQr.append(linha);
+            }
+            atualizarBotoesQr();
+        }
+        function atualizarBotoesQr() {
+            listaEquipamentosQr.querySelectorAll("li[data-id]").forEach(linha => {
+                const selecionado = Boolean(carrinhoQr[linha.dataset.id]);
+                const botao = linha.querySelector(".adicionar-qr");
+                botao.disabled = selecionado;
+                botao.innerHTML = selecionado ? '<i class="fa-solid fa-check mr-1"></i>Adicionado' : '<i class="fa-solid fa-plus mr-1"></i>Adicionar';
+                botao.classList.toggle("opacity-50", selecionado);
+            });
+        }
+        function adicionarLinhaQr(linha) {
+            const id = linha.dataset.id;
+            carrinhoQr[id] = { id, nome: linha.dataset.nome, patrimonio: linha.dataset.patrimonio, qr: linha.dataset.qr };
+        }
+        listaEquipamentosQr.querySelectorAll(".adicionar-qr").forEach(botao => botao.addEventListener("click", () => {
+            adicionarLinhaQr(botao.closest("li[data-id]")); guardarCarrinhoQr(); desenharCarrinhoQr();
+        }));
+        document.getElementById("selecionarVisiveis").addEventListener("click", () => {
+            listaEquipamentosQr.querySelectorAll("li[data-id]").forEach(adicionarLinhaQr); guardarCarrinhoQr(); desenharCarrinhoQr();
+        });
+        document.getElementById("limparCarrinho").addEventListener("click", () => { carrinhoQr = {}; guardarCarrinhoQr(); desenharCarrinhoQr(); });
+        botaoImprimirQr.addEventListener("click", async () => {
+            const folha = document.getElementById("folhaImpressao");
+            folha.replaceChildren();
+            for (const item of Object.values(carrinhoQr)) {
+                const etiqueta = document.createElement("article");
+                etiqueta.className = "etiqueta-qr-impressao";
+                const imagem = document.createElement("img");
+                imagem.src = item.qr;
+                imagem.alt = `QR code de ${item.nome}`;
+                const nome = document.createElement("h2");
+                nome.textContent = item.nome;
+                etiqueta.append(imagem, nome);
+                if (item.patrimonio) { const patrimonio = document.createElement("p"); patrimonio.textContent = `Patrimônio: ${item.patrimonio}`; etiqueta.append(patrimonio); }
+                folha.append(etiqueta);
+            }
+            await Promise.all([...folha.querySelectorAll("img")].map(imagem => imagem.decode().catch(() => undefined)));
+            window.print();
+        });
+        desenharCarrinhoQr();
+    </script>
+</body>
+</html>

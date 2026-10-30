@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrackIT · Relatórios</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/site-theme.css?v=20261030-3">
+</head>
+<body class="min-h-screen bg-gray-50 text-gray-900">
+    <header class="border-b border-gray-200 bg-white px-4 py-4 sm:px-8">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-3">
+            <a href="/dashboard" aria-label="Voltar ao painel" class="rounded-lg p-2 text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-arrow-left"></i></a>
+            <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-blue-600">TrackIT</p><h1 class="text-lg font-bold">Relatórios</h1></div>
+            <nav class="ml-auto flex flex-wrap items-center gap-1 text-sm font-semibold"><a href="/admin/qrcodes" class="rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Imprimir QR codes</a><a href="/admin/cadastros" class="rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Cadastros</a></nav>
+        </div>
+    </header>
+    <main class="mx-auto max-w-7xl px-4 py-7 sm:px-8">
+        <section class="page-intro mb-6"><p class="eyebrow">Inventário e exportação</p><h2 class="mt-2 text-2xl font-bold">Relatório de equipamentos</h2><p class="mt-2 text-sm text-gray-600">Filtre os registros e baixe uma planilha formatada ou um arquivo CSV. A tabela mostra tudo por padrão; você pode limitar a quantidade exibida.</p></section>
+
+        <form id="filtrosRelatorio" action="/admin/relatorios" method="get" class="mb-5 grid gap-4 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3 sm:p-6">
+            <label class="text-sm font-semibold text-gray-700">Buscar equipamento<input name="busca" value="{{ busca }}" placeholder="Nome, patrimônio ou série" class="campo-pesquisa mt-1 w-full"></label>
+            <label class="text-sm font-semibold text-gray-700">Unidade<select data-busca name="filtro_local" class="w-full" ><option value="">Todas as unidades</option>{% for local in locais %}<option value="{{ local.id }}" {% if filtro_local == local.id|string %}selected{% endif %}>{{ local.nome }}{% if not local.ativo %} (inativa){% endif %}</option>{% endfor %}</select></label>
+            <label class="text-sm font-semibold text-gray-700">Responsável<select data-busca name="filtro_usuario" class="w-full"><option value="">Todos os responsáveis</option>{% for usuario in usuarios %}<option value="{{ usuario.id }}" {% if filtro_usuario == usuario.id|string %}selected{% endif %}>{{ usuario.nome }}</option>{% endfor %}</select></label>
+            <label class="text-sm font-semibold text-gray-700">Setor<select data-busca name="filtro_setor" class="w-full"><option value="">Todos os setores</option>{% for setor in setores %}<option value="{{ setor.id }}" {% if filtro_setor == setor.id|string %}selected{% endif %}>{{ setor.nome }}{% if not setor.ativo %} (inativo){% endif %}</option>{% endfor %}</select></label>
+            <label class="text-sm font-semibold text-gray-700">Situação<select name="status_equipamento" class="campo-pesquisa mt-1 w-full"><option value="ativos" {% if status_equipamento == 'ativos' %}selected{% endif %}>Ativos</option><option value="inativos" {% if status_equipamento == 'inativos' %}selected{% endif %}>Inativos</option><option value="todos" {% if status_equipamento == 'todos' %}selected{% endif %}>Todos</option></select></label>
+            <label class="text-sm font-semibold text-gray-700">Exibir na página<select name="tamanho_pagina" class="campo-pesquisa mt-1 w-full"><option value="0" {% if tamanho_pagina == 0 %}selected{% endif %}>Todos (padrão)</option><option value="25" {% if tamanho_pagina == 25 %}selected{% endif %}>25 por página</option><option value="50" {% if tamanho_pagina == 50 %}selected{% endif %}>50 por página</option><option value="100" {% if tamanho_pagina == 100 %}selected{% endif %}>100 por página</option></select></label>
+            <input type="hidden" name="pagina" value="1">
+            <div class="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-3">
+                <button type="submit" class="min-h-11 rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700"><i class="fa-solid fa-filter mr-2"></i>Aplicar filtros</button>
+                <button type="submit" formaction="/admin/relatorios/equipamentos.xlsx" formmethod="get" class="min-h-11 rounded-lg bg-gray-100 px-4 py-2.5 font-semibold text-gray-700 hover:bg-gray-200"><i class="fa-solid fa-file-excel mr-2"></i>Baixar Excel</button>
+                <button type="submit" formaction="/admin/relatorios/equipamentos.csv" formmethod="get" class="min-h-11 rounded-lg bg-gray-100 px-4 py-2.5 font-semibold text-gray-700 hover:bg-gray-200"><i class="fa-solid fa-file-csv mr-2"></i>Baixar CSV</button>
+                <span class="ml-auto text-sm text-gray-500">{{ total }} equipamento(s) encontrado(s)</span>
+            </div>
+        </form>
+
+        <div class="overflow-hidden rounded-2xl bg-white shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-3"><h3 class="font-semibold">Prévia do inventário</h3><span class="text-sm text-gray-500">{{ inicio }}–{{ fim }} de {{ total }}</span></div>
+            <div class="overflow-x-auto"><table class="tabela-mobile-cards w-full text-left text-sm"><thead><tr><th class="px-4 py-3">Equipamento</th><th class="px-4 py-3">Patrimônio</th><th class="px-4 py-3">Unidade</th><th class="px-4 py-3">Setor</th><th class="px-4 py-3">Responsável</th><th class="px-4 py-3">Situação</th><th class="px-4 py-3">Transferência</th></tr></thead><tbody>
+                {% for equipamento in equipamentos %}<tr class="border-t border-gray-100"><td data-label="Equipamento" class="px-4 py-3 font-semibold">{{ equipamento.nome }}</td><td data-label="Patrimônio" class="px-4 py-3">{{ equipamento.patrimonio or '—' }}</td><td data-label="Unidade" class="px-4 py-3">{{ equipamento.local.nome if equipamento.local else '—' }}</td><td data-label="Setor" class="px-4 py-3">{{ equipamento.setor.nome if equipamento.setor else '—' }}</td><td data-label="Responsável" class="px-4 py-3">{{ equipamento.responsavel.nome if equipamento.responsavel else '—' }}</td><td data-label="Situação" class="px-4 py-3">{{ 'Ativo' if equipamento.ativo else 'Inativo' }}</td><td data-label="Transferência" class="px-4 py-3">{% if equipamento.transferencia_pendente %}Pendente: {{ equipamento.transferencia_pendente.entregador.nome }} para {{ equipamento.transferencia_pendente.recebedor.nome }}{% else %}Sem pendência{% endif %}</td></tr>
+                {% else %}<tr><td colspan="7" class="px-4 py-12 text-center text-gray-500">Nenhum equipamento encontrado com esses filtros.</td></tr>{% endfor %}
+            </tbody></table></div>
+        </div>
+        {% if tamanho_pagina and total_paginas > 1 %}<nav class="mt-4 flex flex-wrap items-center justify-end gap-3" aria-label="Paginação do relatório">{% if pagina > 1 %}<a class="rounded-lg bg-white px-4 py-2 font-semibold shadow-sm" href="?busca={{ busca|urlencode }}&filtro_local={{ filtro_local }}&filtro_usuario={{ filtro_usuario }}&filtro_setor={{ filtro_setor }}&status_equipamento={{ status_equipamento }}&tamanho_pagina={{ tamanho_pagina }}&pagina={{ pagina - 1 }}">Anterior</a>{% endif %}<span class="text-sm text-gray-600">Página {{ pagina }} de {{ total_paginas }}</span>{% if pagina < total_paginas %}<a class="rounded-lg bg-white px-4 py-2 font-semibold shadow-sm" href="?busca={{ busca|urlencode }}&filtro_local={{ filtro_local }}&filtro_usuario={{ filtro_usuario }}&filtro_setor={{ filtro_setor }}&status_equipamento={{ status_equipamento }}&tamanho_pagina={{ tamanho_pagina }}&pagina={{ pagina + 1 }}">Próxima</a>{% endif %}</nav>{% endif %}
+    </main>
+    <script src="/static/select-busca.js"></script>
+</body>
+</html>

@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/site-theme.css?v=20261030-1">
+    <link rel="stylesheet" href="/static/site-theme.css?v=20261030-3">
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
 <body class="bg-gray-50 font-sans antialiased text-gray-900">
@@ -40,6 +40,8 @@
             <a href="/minha-area" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-regular fa-user w-5"></i>Minha área</a>
             <a href="/admin/cadastros" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-square-plus w-5"></i>Cadastros</a>
             <a href="/admin/administracao?aba=usuarios" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-sliders w-5"></i>Administrar registros</a>
+            <a href="/admin/relatorios" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-file-excel w-5"></i>Relatórios</a>
+            <a href="/admin/qrcodes" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-qrcode w-5"></i>Imprimir QR codes</a>
             <a href="/admin/auditoria" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-clipboard-list w-5"></i>Auditoria</a>
             <a href="/admin/backup" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-database w-5"></i>Backup e restauração</a>
         </nav>
@@ -53,7 +55,6 @@
         
         {# Filtros GET representam o conjunto usado também para exportar CSV/Excel; busca_lista fica no navegador. #}
         <form class="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:gap-4 sm:p-6" action="/dashboard" method="GET">
-            <input type="hidden" name="busca_lista" id="buscaListaExportacao" value="">
             
             <div class="relative w-full min-w-0 flex-1 sm:min-w-[250px]">
                 <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
@@ -91,9 +92,6 @@
 
             <button class="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-2.5 font-medium text-white shadow-sm transition hover:bg-blue-700 sm:w-auto">
                 Filtrar
-            </button>
-            <button type="submit" formaction="/admin/relatorios/equipamentos.xlsx" formmethod="get" class="w-full rounded-lg bg-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-200 sm:w-auto">
-                <i class="fa-solid fa-file-excel mr-2" aria-hidden="true"></i>Exportar Excel
             </button>
         </form>
 
@@ -234,10 +232,6 @@
             pagina = 1;
             atualizarTabela();
         }
-
-        document.querySelector('[formaction="/admin/relatorios/equipamentos.xlsx"]').addEventListener("click", () => {
-            document.getElementById("buscaListaExportacao").value = buscaNaTabela.value.trim();
-        });
 
         function atualizarTabela() {
             const termo = buscaNaTabela.value.trim().toLocaleLowerCase("pt-BR");
