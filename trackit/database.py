@@ -32,10 +32,10 @@ def preparar_banco() -> None:
             # obriga a configurar uma senha administrativa realmente exclusiva.
             "senha_admin": "ALTER TABLE usuarios ADD COLUMN senha_admin VARCHAR",
             "pin_fingerprint": "ALTER TABLE usuarios ADD COLUMN pin_fingerprint VARCHAR",
-            "ativo": "ALTER TABLE usuarios ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT 1",
+            "ativo": "ALTER TABLE usuarios ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT TRUE",
         },
-        "locais": {"ativo": "ALTER TABLE locais ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT 1"},
-        "setores": {"ativo": "ALTER TABLE setores ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT 1"},
+        "locais": {"ativo": "ALTER TABLE locais ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT TRUE"},
+        "setores": {"ativo": "ALTER TABLE setores ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT TRUE"},
         "historico": {
             "responsavel_anterior_id": "ALTER TABLE historico ADD COLUMN responsavel_anterior_id INTEGER",
             "local_origem_id": "ALTER TABLE historico ADD COLUMN local_origem_id INTEGER",
@@ -54,10 +54,14 @@ def preparar_banco() -> None:
             "UPDATE usuarios SET senha_admin = NULL "
             "WHERE admin = 1 AND senha_admin = pin"
         ))
-        conexao.execute(text(
-            "CREATE UNIQUE INDEX IF NOT EXISTS ix_usuarios_pin_fingerprint "
-            "ON usuarios (pin_fingerprint)"
-        ))
+        # Consultar os índices antes permite usar o mesmo passo em SQLite,
+        # PostgreSQL e MySQL, cujas sintaxes de IF NOT EXISTS diferem.
+        nomes_indices = {indice["name"] for indice in inspect(engine).get_indexes("usuarios")}
+        if "ix_usuarios_pin_fingerprint" not in nomes_indices:
+            conexao.execute(text(
+                "CREATE UNIQUE INDEX ix_usuarios_pin_fingerprint "
+                "ON usuarios (pin_fingerprint)"
+            ))
 
 def get_db():
     """Entrega uma sessão por requisição e garante seu fechamento no final."""

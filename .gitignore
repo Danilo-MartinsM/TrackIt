@@ -2,3 +2,6 @@
 .custodia_dev_secret
 # Backups contêm o banco e dados pessoais; mantenha-os fora do histórico Git.
 .trackit_backups/
+custodia.db
+custodia.db-wal
+custodia.db-shm

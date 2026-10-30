@@ -45,12 +45,13 @@ def criar_backup_sqlite(destino: Path) -> None:
 def tela_backup(request: Request, db: Session = Depends(get_db)):
     """Mostra as ações de backup e restauração somente para admins autenticados."""
     exigir_admin(request, db)
-    pasta = caminho_banco_dados().parent / ".trackit_backups"
-    arquivos = sorted(pasta.glob("trackit_*.db"), key=lambda item: item.stat().st_mtime, reverse=True) if pasta.exists() else []
+    sqlite_ativo = engine.dialect.name == "sqlite"
+    pasta = caminho_banco_dados().parent / ".trackit_backups" if sqlite_ativo else None
+    arquivos = sorted(pasta.glob("trackit_*.db"), key=lambda item: item.stat().st_mtime, reverse=True) if pasta and pasta.exists() else []
     return templates.TemplateResponse(
         request=request,
         name="admin_backup.html",
-        context={"backups": arquivos, "mensagem": request.query_params.get("mensagem")},
+        context={"backups": arquivos, "mensagem": request.query_params.get("mensagem"), "sqlite_ativo": sqlite_ativo, "dialeto_banco": engine.dialect.name},
     )
 
 
@@ -58,6 +59,8 @@ def tela_backup(request: Request, db: Session = Depends(get_db)):
 def baixar_backup(request: Request, db: Session = Depends(get_db)):
     """Cria e envia um snapshot baixável do banco para o administrador."""
     exigir_admin(request, db)
+    if engine.dialect.name != "sqlite":
+        raise HTTPException(status_code=501, detail="O backup desta tela é exclusivo do SQLite. Use a ferramenta de backup do provedor do banco conectado.")
     nome = f"trackit_backup_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.db"
     destino = caminho_banco_dados().parent / ".trackit_backups" / nome
     criar_backup_sqlite(destino)
@@ -70,6 +73,8 @@ def baixar_backup(request: Request, db: Session = Depends(get_db)):
 def baixar_backup_salvo(nome: str, request: Request, db: Session = Depends(get_db)):
     """Entrega apenas backups salvos na pasta privada do TrackIT."""
     exigir_admin(request, db)
+    if engine.dialect.name != "sqlite":
+        raise HTTPException(status_code=501, detail="Os arquivos desta tela são backups SQLite locais.")
     if Path(nome).name != nome or not nome.startswith("trackit_") or not nome.endswith(".db"):
         raise HTTPException(status_code=404, detail="Backup não encontrado.")
     arquivo = caminho_banco_dados().parent / ".trackit_backups" / nome
@@ -90,6 +95,8 @@ def restaurar_backup(
     quanto às tabelas e colunas necessárias antes de substituir qualquer dado.
     """
     exigir_admin(request, db)
+    if engine.dialect.name != "sqlite":
+        raise HTTPException(status_code=501, detail="A restauração desta tela aceita apenas SQLite. Use a ferramenta de migração documentada para o banco conectado.")
     nome_original = Path(arquivo.filename or "").name
     if Path(nome_original).suffix.lower() not in {".db", ".sqlite", ".sqlite3"}:
         raise HTTPException(status_code=400, detail="Selecione um arquivo .db, .sqlite ou .sqlite3.")
