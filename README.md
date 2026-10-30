@@ -1,5 +1,18 @@
 # TrackIT
 
+## Organização do código
+
+`main.py` monta a aplicação e conecta seus módulos. As rotas ficam em
+`trackit/routers/`, separadas por assunto: cadastros, transferências, páginas,
+relatórios, equipamentos, autenticação, sessões e backups. Regras reutilizadas
+ficam em `trackit/security.py` e `trackit/services.py`; configurações, templates
+e migrações do esquema têm módulos próprios em `trackit/`. Os modelos, schemas
+e a configuração SQLAlchemy continuam nos arquivos de mesmo nome na raiz.
+
+Ao adicionar uma rota, coloque-a no roteador do assunto correspondente e
+registre esse roteador em `criar_aplicacao()` no `main.py`. Regras usadas por
+mais de uma rota devem ficar em `security.py` ou `services.py`.
+
 ## Configuração para execução
 
 No desenvolvimento, o aplicativo gera e reutiliza uma chave local em
@@ -18,8 +31,9 @@ desenvolvimento nem a inclua no repositório.
 
 ## Rastreabilidade e relatórios
 
-O painel administrativo permite baixar os equipamentos em CSV; a exportação
-respeita os filtros de situação, unidade, setor, responsável e busca. A página
+Na página administrativa de relatórios, é possível baixar os equipamentos em
+CSV ou Excel; a exportação respeita os filtros de situação, unidades, setores,
+responsáveis e busca. A página
 `/admin/auditoria` registra cadastros, edições, ativações, inativações e decisões
 de transferência, sempre sem armazenar PINs ou senhas nos eventos. O detalhe de
 cada equipamento mostra origem e destino das movimentações concluídas. Para
