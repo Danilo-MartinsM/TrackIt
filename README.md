@@ -15,41 +15,19 @@ mais de uma rota devem ficar em `security.py` ou `services.py`.
 
 ## Configuração para execução
 
-### Banco persistente em hospedagem
+### SQLite em produção
 
-O SQLite `custodia.db` é o padrão apenas para desenvolvimento local. Não
-versione esse arquivo: ambientes como Render descartam arquivos locais ao
-reiniciar, suspender ou publicar uma versão. O projeto ignora o arquivo no Git
-e, com `CUSTODIA_ENV=production`, impede iniciar usando SQLite implícito quando
-`DATABASE_URL` não estiver configurada. Isso evita que uma publicação pareça
-funcionar enquanto grava em um banco temporário vazio.
+O TrackIT usa SQLite. O arquivo `custodia.db` fica ignorado pelo Git para que
+uma cópia antiga não seja publicada junto com o código. Em hospedagens cujo
+disco local é temporário, configure um disco persistente e defina
+`CUSTODIA_DB_PATH` como o caminho do arquivo dentro do ponto de montagem. No
+Render, por exemplo, use `/var/data/custodia.db` e monte o disco em `/var/data`.
+Sem disco persistente, o serviço ainda inicia com SQLite, mas os dados locais
+podem ser perdidos ao reiniciar, suspender ou publicar uma versão.
 
-O TrackIT aceita `DATABASE_URL` de PostgreSQL ou MySQL. Configure no serviço da
-hospedagem a URL privada/interna do banco sempre que disponível. PostgreSQL é a
-opção gerenciada oferecida pelo Render; bancos gratuitos têm prazo e limites,
-portanto não servem como armazenamento permanente sem conferir as regras atuais
-do plano. MySQL exige um provedor compatível e uma URL no formato
-`mysql://usuario:senha@host:3306/banco`.
-
-Para mover os cadastros existentes com segurança:
-
-1. Antes de publicar qualquer versão que deixe de usar o SQLite, entre na
-   instalação que contém os dados atuais e baixe um backup em **Administração →
-   Backup e restauração**. Guarde o arquivo fora do serviço de hospedagem.
-2. Crie uma base PostgreSQL ou MySQL vazia e instale as dependências do projeto.
-3. Defina `DATABASE_URL` no terminal local apontando para essa base vazia e rode
-   `python migrar_sqlite_para_banco.py caminho\para\backup.db`. O comando mostra
-   quantos registros copiou por tabela e recusa bases de destino que já tenham
-   dados.
-4. Compare os totais e faça um teste local com a mesma `DATABASE_URL`. Só então
-   configure a URL no serviço web e publique a versão.
-5. Baixe outro backup após a mudança e mantenha uma cópia independente da
-   hospedagem.
-
-Não configure a hospedagem para o banco novo antes de copiar os dados: um banco
-vazio faria o TrackIT iniciar sem os cadastros anteriores. A tela de backup
-integrada continua funcionando para SQLite; para PostgreSQL/MySQL, use os
-backups do provedor.
+Antes de publicar a remoção do arquivo SQLite do Git, baixe o backup da
+instalação ativa em **Administração → Backup e restauração** e guarde-o fora da
+hospedagem. Depois de configurar o disco, restaure esse arquivo pela mesma tela.
 
 No desenvolvimento, o aplicativo gera e reutiliza uma chave local em
 `.custodia_dev_secret` e usa `http://192.168.100.16:8000` para os QR codes por
