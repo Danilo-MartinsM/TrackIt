@@ -9,21 +9,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/site-theme.css?v=20261029-5">
+    <link rel="stylesheet" href="/static/site-theme.css?v=20261030-1">
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
 <body class="min-h-screen bg-gray-50 font-sans text-gray-900">
     <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/95 px-4 py-4 shadow-sm backdrop-blur sm:px-8">
-        <div class="mx-auto flex max-w-7xl items-center gap-4">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-4">
             <a href="/dashboard" aria-label="Voltar ao painel" class="rounded-lg p-2 text-gray-600 transition hover:bg-gray-100"><i class="fa-solid fa-arrow-left"></i></a>
-            <div>
+            <div class="min-w-0">
                 <p class="text-xs font-bold uppercase tracking-wider text-blue-600">TrackIT</p>
                 <h1 class="text-lg font-bold text-gray-900">Auditoria</h1>
             </div>
-            <nav class="ml-auto flex items-center gap-2">
-                <a href="/admin/cadastros" class="rounded-lg px-3 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-100">Cadastros</a>
-                <a href="/admin/backup" class="rounded-lg px-3 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-100">Backup</a>
-                <form action="/logout" method="post"><button type="submit" class="rounded-lg px-3 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-100"><i class="fa-solid fa-arrow-right-from-bracket mr-2"></i>Sair</button></form>
+            <nav class="ml-auto flex w-full flex-wrap items-center justify-end gap-1 sm:w-auto sm:gap-2">
+                <a href="/admin/cadastros" class="rounded-lg px-2 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-100 sm:px-3 sm:text-sm">Cadastros</a>
+                <a href="/admin/backup" class="rounded-lg px-2 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-100 sm:px-3 sm:text-sm">Backup</a>
+                <form action="/logout" method="post"><button type="submit" class="rounded-lg px-2 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-100 sm:px-3 sm:text-sm"><i class="fa-solid fa-arrow-right-from-bracket mr-1 sm:mr-2"></i>Sair</button></form>
             </nav>
         </div>
     </header>
@@ -45,7 +45,7 @@
 
         {# A tabela mostra apenas o resumo de auditoria; credenciais não fazem parte do modelo de eventos. #}
         <div class="overflow-x-auto rounded-xl bg-white shadow-sm">
-            <table class="w-full min-w-[760px] text-left text-sm">
+            <table class="tabela-mobile-cards w-full text-left text-sm">
                 <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
                     <tr>
                         <th scope="col" class="px-4 py-3">Data e hora</th>
@@ -58,11 +58,11 @@
                 <tbody class="divide-y divide-gray-100">
                     {% for evento in eventos %}
                     <tr class="align-top hover:bg-gray-50">
-                        <td class="whitespace-nowrap px-4 py-3 text-gray-600">{{ evento.data_hora }}</td>
-                        <td class="px-4 py-3 font-medium text-gray-800">{{ evento.usuario }}</td>
-                        <td class="px-4 py-3 text-gray-700">{{ evento.acao }}</td>
-                        <td class="px-4 py-3 text-gray-700">{{ evento.entidade }}<span class="ml-1 text-xs text-gray-400">{{ evento.entidade_id|truncate(12, True, '…') }}</span></td>
-                        <td class="max-w-lg px-4 py-3 text-gray-600">{{ evento.resumo }}</td>
+                        <td data-label="Data e hora" class="whitespace-nowrap px-4 py-3 text-gray-600">{{ evento.data_hora }}</td>
+                        <td data-label="Responsável" class="px-4 py-3 font-medium text-gray-800">{{ evento.usuario }}</td>
+                        <td data-label="Ação" class="px-4 py-3 text-gray-700">{{ evento.acao }}</td>
+                        <td data-label="Registro" class="px-4 py-3 text-gray-700">{{ evento.entidade }}<span class="ml-1 text-xs text-gray-400">{{ evento.entidade_id|truncate(12, True, '…') }}</span></td>
+                        <td data-label="Detalhes" class="max-w-lg px-4 py-3 text-gray-600">{{ evento.resumo }}</td>
                     </tr>
                     {% else %}
                     <tr><td colspan="5" class="px-4 py-12 text-center text-gray-500">Nenhum evento encontrado.</td></tr>
@@ -71,7 +71,7 @@
             </table>
         </div>
 
-        <nav class="mt-4 flex items-center justify-end gap-3" aria-label="Paginação da auditoria">
+        <nav class="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-end sm:gap-3" aria-label="Paginação da auditoria">
             {% if pagina > 1 %}<a href="?busca={{ busca|urlencode }}&pagina={{ pagina - 1 }}" class="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-100">Anterior</a>{% else %}<span class="rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-400">Anterior</span>{% endif %}
             <span class="text-sm text-gray-600">Página {{ pagina }} de {{ total_paginas }}</span>
             {% if pagina < total_paginas %}<a href="?busca={{ busca|urlencode }}&pagina={{ pagina + 1 }}" class="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-100">Próxima</a>{% else %}<span class="rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-400">Próxima</span>{% endif %}

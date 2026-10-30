@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/site-theme.css?v=20261029-5">
+    <link rel="stylesheet" href="/static/site-theme.css?v=20261030-1">
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
 <body class="bg-gray-50 font-sans antialiased text-gray-900">
@@ -21,7 +21,7 @@
             <button type="button" onclick="abrirMenu()" aria-label="Abrir menu" class="p-2 rounded-lg text-gray-600 hover:bg-gray-100 hover:text-blue-700 transition">
                 <i class="fa-solid fa-bars text-xl"></i>
             </button>
-            <h1 class="text-xl font-bold text-gray-800"><i class="fa-solid fa-chart-line text-blue-600 mr-2"></i> TrackIT <span class="font-medium text-gray-500">· Painel de ativos</span></h1>
+            <h1 class="min-w-0 flex-1 text-base font-bold leading-tight text-gray-800 sm:text-xl"><i class="fa-solid fa-chart-line mr-1 text-blue-600 sm:mr-2"></i>TrackIT <span class="font-medium text-gray-500">· Painel de ativos</span></h1>
             <a href="/minha-area" class="ml-auto rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"><i class="fa-regular fa-user mr-2"></i><span class="hidden sm:inline">Minha área</span><span class="sm:hidden">Área</span></a>
         </div>
     </header>
@@ -49,50 +49,50 @@
         </div>
     </aside>
 
-    <main class="w-full px-2 pb-12 sm:px-4">
+    <main class="w-full min-w-0 px-3 pb-12 sm:px-4">
         
         {# Filtros GET representam o conjunto usado também para exportar CSV/Excel; busca_lista fica no navegador. #}
-        <form class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6 flex flex-wrap gap-4 items-center" action="/dashboard" method="GET">
+        <form class="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:gap-4 sm:p-6" action="/dashboard" method="GET">
             <input type="hidden" name="busca_lista" id="buscaListaExportacao" value="">
             
-            <div class="relative flex-1 min-w-[250px]">
+            <div class="relative w-full min-w-0 flex-1 sm:min-w-[250px]">
                 <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                     <i class="fa-solid fa-magnifying-glass text-gray-400"></i>
                 </div>
-                <input class="block w-full bg-gray-50 rounded-lg border-0 py-2.5 pl-10 pr-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm transition" type="text" name="busca" value="{{ busca if busca else '' }}" placeholder="Buscar equipamento...">
+                <input class="block w-full min-w-0 rounded-lg border-0 bg-gray-50 py-2.5 pl-10 pr-3 text-gray-900 ring-1 ring-inset ring-gray-300 transition focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm" type="text" name="busca" value="{{ busca if busca else '' }}" placeholder="Buscar equipamento...">
             </div>
 
-            <select data-busca class="bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm transition" name="filtro_local" id="local_id">
+            <select data-busca class="w-full max-w-full rounded-lg border-0 bg-gray-50 px-3 py-2.5 text-gray-900 ring-1 ring-inset ring-gray-300 transition focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:w-auto sm:text-sm" name="filtro_local" id="local_id">
                 <option value="">Todos os locais...</option>
                 {% for local in locais %}
                     <option value="{{ local.id }}" {{ 'selected' if local.id|string == filtro_local else '' }}>{{ local.nome }}</option>
                 {% endfor %}
             </select>
 
-            <select data-busca class="bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm transition" name="filtro_usuario" id="usuario_id">
+            <select data-busca class="w-full max-w-full rounded-lg border-0 bg-gray-50 px-3 py-2.5 text-gray-900 ring-1 ring-inset ring-gray-300 transition focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:w-auto sm:text-sm" name="filtro_usuario" id="usuario_id">
                 <option value="">Todos os responsáveis...</option>
                 {% for usuario in usuarios %}
                     <option value="{{ usuario.id }}" {{ 'selected' if usuario.id|string == filtro_usuario else '' }}>{{ usuario.nome }}</option>
                 {% endfor %}
             </select>
 
-            <select data-busca class="bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm transition" name="filtro_setor" id="setor_id">
+            <select data-busca class="w-full max-w-full rounded-lg border-0 bg-gray-50 px-3 py-2.5 text-gray-900 ring-1 ring-inset ring-gray-300 transition focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:w-auto sm:text-sm" name="filtro_setor" id="setor_id">
                 <option value="">Todos os setores...</option>
                 {% for setor in setores %}
                     <option value="{{ setor.id }}" {{ 'selected' if setor.id|string == filtro_setor else '' }}>{{ setor.nome }}</option>
                 {% endfor %}
             </select>
 
-            <select class="bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm transition" name="status_equipamento" aria-label="Filtrar por situação do equipamento">
+            <select class="w-full max-w-full rounded-lg border-0 bg-gray-50 px-3 py-2.5 text-gray-900 ring-1 ring-inset ring-gray-300 transition focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:w-auto sm:text-sm" name="status_equipamento" aria-label="Filtrar por situação do equipamento">
                 <option value="ativos" {{ 'selected' if status_equipamento == 'ativos' else '' }}>Equipamentos ativos</option>
                 <option value="inativos" {{ 'selected' if status_equipamento == 'inativos' else '' }}>Equipamentos inativos</option>
                 <option value="todos" {{ 'selected' if status_equipamento == 'todos' else '' }}>Todos os equipamentos</option>
             </select>
 
-            <button class="bg-blue-600 text-white font-medium py-2.5 px-6 rounded-lg hover:bg-blue-700 shadow-sm transition flex items-center gap-2">
+            <button class="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-2.5 font-medium text-white shadow-sm transition hover:bg-blue-700 sm:w-auto">
                 Filtrar
             </button>
-            <button type="submit" formaction="/admin/relatorios/equipamentos.xlsx" formmethod="get" class="rounded-lg bg-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-200">
+            <button type="submit" formaction="/admin/relatorios/equipamentos.xlsx" formmethod="get" class="w-full rounded-lg bg-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-200 sm:w-auto">
                 <i class="fa-solid fa-file-excel mr-2" aria-hidden="true"></i>Exportar Excel
             </button>
         </form>
@@ -106,7 +106,7 @@
             <p id="resumoPaginacao" class="text-sm text-gray-500" aria-live="polite"></p>
         </div>
         <div class="overflow-x-auto rounded-b-2xl border-x border-b border-gray-100 bg-white shadow-sm">
-                <table class="w-full table-fixed text-left border-collapse">
+                <table class="tabela-mobile-cards w-full table-fixed border-collapse text-left">
                     <thead class="bg-gray-50 border-b border-gray-200">
                         <tr>
                             <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Nome</th>
@@ -123,24 +123,24 @@
                     <tbody id="linhasEquipamentos" class="divide-y divide-gray-100">
                         {% for equipamento in equipamentos %}
                         <tr data-search="{{ equipamento.nome }} {{ equipamento.patrimonio or '' }} {{ equipamento.numero_serie or '' }} {{ equipamento.local.nome }} {{ equipamento.responsavel.nome if equipamento.responsavel else '' }} {{ equipamento.recebedor_externo or '' }} {{ equipamento.setor.nome if equipamento.setor else '' }} {{ equipamento.transferencia_pendente.entregador.nome if equipamento.transferencia_pendente else '' }} {{ equipamento.transferencia_pendente.recebedor.nome if equipamento.transferencia_pendente else '' }} {{ 'ativo' if equipamento.ativo else 'inativo' }}" class="hover:bg-gray-50 transition-colors">
-                            <td class="px-3 py-4 text-sm font-medium text-gray-900 break-words">
+                            <td data-label="Nome" class="px-3 py-4 text-sm font-medium text-gray-900 break-words">
                                 {{ equipamento.nome|truncate(24 , True, "...") }}
                                 {% if not equipamento.ativo %}<span class="ml-1 text-xs font-medium text-gray-500">· Inativo</span>{% endif %}
                             </td>
-                            <td class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.patrimonio|truncate(16, True, "...") if equipamento.patrimonio else 'Não definido'}}</td>
-                            <td class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.numero_serie|truncate(16, True, "...") if equipamento.numero_serie else 'Não definido'}}</td>
-                            <td class="px-3 py-4 text-sm text-gray-700 break-words">{{ equipamento.local.nome|truncate(16, True, "...") }}</td>
-                            <td class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.responsavel.nome|truncate(16, True, "...") if equipamento.responsavel else 'Não definido'}}</td>
-                            <td class="px-3 py-4 text-sm break-words">
+                            <td data-label="Patrimônio" class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.patrimonio|truncate(16, True, "...") if equipamento.patrimonio else 'Não definido'}}</td>
+                            <td data-label="Nº de série" class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.numero_serie|truncate(16, True, "...") if equipamento.numero_serie else 'Não definido'}}</td>
+                            <td data-label="Unidade" class="px-3 py-4 text-sm text-gray-700 break-words">{{ equipamento.local.nome|truncate(16, True, "...") }}</td>
+                            <td data-label="Responsável" class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.responsavel.nome|truncate(16, True, "...") if equipamento.responsavel else 'Não definido'}}</td>
+                            <td data-label="Transferência" class="px-3 py-4 text-sm break-words">
                                 {% if equipamento.transferencia_pendente %}
                                     <span class="text-amber-700 font-medium">Pendente de {{ equipamento.transferencia_pendente.entregador.nome }} para {{ equipamento.transferencia_pendente.recebedor.nome }}</span>
                                 {% else %}
                                     <span class="text-green-700">Sem pendência</span>
                                 {% endif %}
                             </td>
-                            <td class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.setor.nome|truncate(16, True, "...") if equipamento.setor else 'Não definido'}}</td>
-                            <td class="px-3 py-4 text-sm text-gray-500 break-words"><i class="fa-regular fa-calendar mr-1"></i>{{ equipamento.data_ultima_movimentacao }}</td>
-                            <td class="px-2 py-4 text-sm font-medium">
+                            <td data-label="Setor" class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.setor.nome|truncate(16, True, "...") if equipamento.setor else 'Não definido'}}</td>
+                            <td data-label="Última movimentação" class="px-3 py-4 text-sm text-gray-500 break-words"><i class="fa-regular fa-calendar mr-1"></i>{{ equipamento.data_ultima_movimentacao }}</td>
+                            <td data-label="Ações" class="px-2 py-4 text-sm font-medium">
                                 <div class="flex gap-1 justify-center">
                                     <a href="/equipamento/{{ equipamento.id }}" aria-label="Editar equipamento" class="text-gray-600 hover:text-blue-700 bg-gray-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-md transition border border-transparent hover:border-blue-100">
                                         <i class="fa-solid fa-pen"></i>
@@ -204,6 +204,8 @@
         const cabecalhosOrdenaveis = [...document.querySelectorAll("#linhasEquipamentos")][0]
             ?.closest("table")?.querySelectorAll("thead th") || [];
         [...cabecalhosOrdenaveis].slice(0, -1).forEach((cabecalho, indice) => {
+            // No celular, os cabeçalhos ficam visualmente ocultos e cada registro mostra seus próprios rótulos.
+            if (window.matchMedia("(max-width: 640px)").matches) return;
             cabecalho.tabIndex = 0;
             cabecalho.setAttribute("role", "button");
             cabecalho.setAttribute("aria-label", `Ordenar por ${cabecalho.textContent.trim()}`);

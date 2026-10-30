@@ -10,14 +10,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/site-theme.css?v=20261029-5">
+    <link rel="stylesheet" href="/static/site-theme.css?v=20261030-1">
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
 <body class="min-h-screen bg-gray-50 font-sans text-gray-900">
     <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/95 px-4 py-4 shadow-sm backdrop-blur sm:px-8">
-        <div class="mx-auto flex max-w-7xl items-center gap-4">
+        <div class="mx-auto flex max-w-7xl items-center gap-3 sm:gap-4">
             <button type="button" onclick="abrirMenu()" aria-label="Abrir menu" class="rounded-lg p-2 text-gray-600 transition hover:bg-gray-100 hover:text-blue-700"><i class="fa-solid fa-bars text-xl"></i></button>
-            <div><p class="text-xs font-bold uppercase tracking-widest text-blue-600">Administração</p><h1 class="text-lg font-bold text-gray-900">Gerenciar cadastros</h1></div>
+            <div class="min-w-0 flex-1"><p class="text-xs font-bold uppercase tracking-widest text-blue-600">Administração</p><h1 class="text-base font-bold text-gray-900 sm:text-lg">Gerenciar cadastros</h1></div>
             <a href="/dashboard" class="ml-auto rounded-lg px-3 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-100"><i class="fa-solid fa-arrow-left mr-2"></i><span class="hidden sm:inline">Voltar ao painel</span><span class="sm:hidden">Painel</span></a>
         </div>
     </header>
@@ -125,7 +125,7 @@
             barra.className = "mb-4 flex flex-col gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between";
             barra.innerHTML = '<div class="relative w-full sm:max-w-sm"><i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i><input type="search" class="campo-pesquisa w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" placeholder="Buscar registro..." aria-label="Buscar registro"></div><p class="resumo-registros text-sm text-gray-500" aria-live="polite"></p>';
             const controles = document.createElement("div");
-            controles.className = "flex items-center justify-end gap-3 rounded-b-2xl border-x border-b border-gray-100 bg-white px-4 py-3";
+            controles.className = "flex flex-wrap items-center justify-center gap-2 rounded-b-2xl border-x border-b border-gray-100 bg-white px-3 py-3 sm:justify-end sm:gap-3 sm:px-4";
             controles.innerHTML = '<button type="button" class="anterior rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">Anterior</button><span class="pagina-atual min-w-16 text-center text-sm font-semibold text-gray-600"></span><button type="button" class="proxima rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">Próxima</button>';
             painel.prepend(barra);
             painel.append(controles);

@@ -9,20 +9,20 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/site-theme.css?v=20261029-5">
+    <link rel="stylesheet" href="/static/site-theme.css?v=20261030-1">
     <link rel="shortcut icon" href="../favicon_io/favicon.ico" type="image/x-icon">
 </head>
 <body class="bg-gray-50 font-sans antialiased text-gray-900">
     
-    <header class="bg-white shadow-sm border-b border-gray-200 px-8 py-4 mb-8">
+    <header class="mb-6 border-b border-gray-200 bg-white px-4 py-4 shadow-sm sm:mb-8 sm:px-8">
         <div class="flex items-center gap-4">
             <a href="/dashboard" class="text-gray-400 hover:text-blue-600 transition"><i class="fa-solid fa-arrow-left text-xl"></i></a>
-            <h1 class="text-xl font-bold text-gray-800">TrackIT <span class="font-medium text-gray-500">· Detalhes do ativo</span></h1>
+            <h1 class="min-w-0 text-base font-bold leading-tight text-gray-800 sm:text-xl">TrackIT <span class="font-medium text-gray-500">· Detalhes do ativo</span></h1>
         </div>
     </header>
 
     <main class="max-w-6xl mx-auto px-4 pb-12">
-        <div class="asset-overview bg-white rounded-2xl shadow-sm border border-gray-100 p-8 mb-8 flex justify-between items-start gap-8">
+        <div class="asset-overview mb-6 flex items-start justify-between gap-5 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:mb-8 sm:gap-8 sm:p-8">
             
             <div class="asset-main flex-1">
                 <h2 class="text-lg font-semibold text-gray-700 mb-6 uppercase tracking-wider border-b pb-2">Informações Base</h2>
@@ -31,8 +31,8 @@
                 <form class="space-y-5" id="formEditar">
                     <input type="hidden" id="equipamento_id" value="{{ equipamento.id }}">
                     
-                    <div class="grid grid-cols-2 gap-6">
-                        <div class="col-span-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
+                        <div class="sm:col-span-2">
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Nome do Equipamento</label>
                             <input type="text" name="nome" value="{{ equipamento.nome }}" required minlength="1" maxlength="200" class="mt-1 block w-full bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 transition">
                         </div>
@@ -52,20 +52,20 @@
                         <textarea name="observacao" rows="2" class="mt-1 block w-full bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 transition">{{ equipamento.observacao if equipamento.observacao else '' }}</textarea>
                     </div>
 
-                    <div class="flex items-center gap-3 pt-6 border-t border-gray-100 mt-6">
-                        <button type="submit" class="bg-blue-600 text-white font-medium py-2 px-6 rounded-lg hover:bg-blue-700 shadow-sm transition flex items-center gap-2">
+                    <div class="mt-6 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-5 sm:gap-3 sm:pt-6">
+                        <button type="submit" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 font-medium text-white shadow-sm transition hover:bg-blue-700 sm:px-6">
                             <i class="fa-solid fa-check"></i> Salvar
                         </button>
                         
                         {% if equipamento.ativo %}
-                        <a href="/bipar/{{ equipamento.id }}" class="bg-white text-gray-700 font-medium py-2 px-6 rounded-lg border border-gray-300 hover:bg-gray-50 shadow-sm transition flex items-center gap-2">
+                        <a href="/bipar/{{ equipamento.id }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 sm:px-6">
                             <i class="fa-solid fa-exchange-alt text-gray-400"></i> Transferir
                         </a>
                         {% else %}
                         <span class="px-2 py-1 rounded-md bg-gray-100 text-gray-600 text-sm">Equipamento inativo</span>
                         {% endif %}
 
-                        <button type="button" onclick="alterarStatusEquipamento()" class="ml-auto {{ 'text-red-600 hover:text-red-700 hover:bg-red-50' if equipamento.ativo else 'text-blue-700 hover:text-blue-800 hover:bg-blue-50' }} font-medium py-2 px-4 rounded-lg transition flex items-center gap-2">
+                        <button type="button" onclick="alterarStatusEquipamento()" class="ml-auto inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 font-medium transition {{ 'text-red-600 hover:text-red-700 hover:bg-red-50' if equipamento.ativo else 'text-blue-700 hover:text-blue-800 hover:bg-blue-50' }}">
                             <i class="fa-solid {{ 'fa-box-archive' if equipamento.ativo else 'fa-rotate-left' }}"></i> {{ 'Inativar' if equipamento.ativo else 'Reativar' }}
                         </button>
                     </div>
@@ -97,7 +97,7 @@
             </div>
             
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm whitespace-nowrap">
+                <table class="tabela-mobile-cards w-full text-left text-sm">
                     <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200">
                         <tr>
                             <th scope="col" class="px-6 py-4 font-medium">Data/Hora</th>
@@ -110,11 +110,11 @@
                     <tbody class="divide-y divide-gray-100 bg-white">
                         {% for movimentacao in historico %}
                         <tr class="hover:bg-gray-50 transition-colors">
-                            <td class="px-6 py-4 text-gray-500">{{ movimentacao.data_hora }}</td>
-                            <td class="px-6 py-4 text-gray-600">{{ movimentacao.origem }}</td>
-                            <td class="px-6 py-4 font-medium text-gray-900">{{ movimentacao.destino }}</td>
-                            <td class="px-6 py-4 text-gray-600">{{ movimentacao.entregador }}</td>
-                            <td class="px-6 py-4 text-gray-500 max-w-xs truncate" title="{{ movimentacao.observacao }}">{{ movimentacao.observacao if movimentacao.observacao else '-' }}</td>
+                            <td data-label="Data e hora" class="px-6 py-4 text-gray-500">{{ movimentacao.data_hora }}</td>
+                            <td data-label="Origem" class="px-6 py-4 text-gray-600">{{ movimentacao.origem }}</td>
+                            <td data-label="Destino" class="px-6 py-4 font-medium text-gray-900">{{ movimentacao.destino }}</td>
+                            <td data-label="Entregador" class="px-6 py-4 text-gray-600">{{ movimentacao.entregador }}</td>
+                            <td data-label="Observação" class="max-w-xs px-6 py-4 text-gray-500" title="{{ movimentacao.observacao }}">{{ movimentacao.observacao if movimentacao.observacao else '-' }}</td>
                         </tr>
                         {% else %}
                         <tr><td colspan="5" class="px-6 py-10 text-center text-gray-500">Ainda não há movimentações concluídas para este equipamento.</td></tr>
