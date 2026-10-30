@@ -1,6 +1,6 @@
 """Rotas, autenticação e serviços HTTP do TrackIT."""
 
-from fastapi import FastAPI, Depends, HTTPException, Request, Form, UploadFile, File
+from fastapi import FastAPI, Depends, HTTPException, Request, Form, UploadFile, File, Query
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import or_, inspect, text
 from sqlalchemy.orm import Session
@@ -18,6 +18,7 @@ from contextlib import closing
 import uuid
 import qrcode
 from pathlib import Path
+from urllib.parse import urlencode
 from sqlalchemy.exc import IntegrityError
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
@@ -286,9 +287,9 @@ def registrar_auditoria(
 def consultar_equipamentos(
     db: Session,
     busca: str | None,
-    filtro_local: str | None,
-    filtro_usuario: str | None,
-    filtro_setor: str | None,
+    filtro_local: str | list[str] | None,
+    filtro_usuario: str | list[str] | None,
+    filtro_setor: str | list[str] | None,
     status_equipamento: str,
 ):
     """Monta consulta comum ao painel e aos relatórios CSV/Excel.
@@ -323,11 +324,20 @@ def consultar_equipamentos(
         (filtro_usuario, models.Equipamento.responsavel_atual_id, "Filtro de usuário inválido."),
         (filtro_setor, models.Equipamento.setor_atual_id, "Filtro de setor inválido."),
     ):
-        if valor:
-            if not valor.isdecimal():
+        valores = normalizar_ids_filtro(valor)
+        if valores:
+            if any(not item.isdecimal() for item in valores):
                 raise HTTPException(status_code=400, detail=mensagem)
-            consulta = consulta.filter(campo == int(valor))
+            consulta = consulta.filter(campo.in_([int(item) for item in valores]))
     return consulta
+
+
+def normalizar_ids_filtro(valor: str | list[str] | None) -> list[str]:
+    """Aceita filtros únicos antigos e seleções múltiplas vindas do formulário."""
+    if valor is None:
+        return []
+    valores = [valor] if isinstance(valor, str) else valor
+    return list(dict.fromkeys(item.strip() for item in valores if item and item.strip()))
 
 # Cadastros-base: cada rota valida referências ativas antes de persistir IDs que
 # serão usados depois por equipamentos, pessoas e movimentações.
@@ -958,9 +968,9 @@ def notificacoes_transferencias(request: Request, db: Session = Depends(get_db))
 def tela_relatorios_admin(
     request: Request,
     busca: str | None = None,
-    filtro_local: str | None = None,
-    filtro_usuario: str | None = None,
-    filtro_setor: str | None = None,
+    filtro_local: list[str] | None = Query(default=None),
+    filtro_usuario: list[str] | None = Query(default=None),
+    filtro_setor: list[str] | None = Query(default=None),
     status_equipamento: str = "ativos",
     tamanho_pagina: int = 0,
     pagina: int = 1,
@@ -968,8 +978,11 @@ def tela_relatorios_admin(
 ):
     """Exibe o inventário filtrável e oferece paginação opcional para leitura."""
     exigir_admin(request, db)
+    locais_selecionados = normalizar_ids_filtro(filtro_local)
+    usuarios_selecionados = normalizar_ids_filtro(filtro_usuario)
+    setores_selecionados = normalizar_ids_filtro(filtro_setor)
     consulta = consultar_equipamentos(
-        db, busca, filtro_local, filtro_usuario, filtro_setor, status_equipamento
+        db, busca, locais_selecionados, usuarios_selecionados, setores_selecionados, status_equipamento
     ).order_by(models.Equipamento.nome)
     total = consulta.count()
     tamanho_pagina = tamanho_pagina if tamanho_pagina in {0, 25, 50, 100} else 0
@@ -986,15 +999,22 @@ def tela_relatorios_admin(
             "usuarios": db.query(models.Usuario).filter(models.Usuario.ativo.is_(True)).order_by(models.Usuario.nome).all(),
             "setores": db.query(models.Setor).order_by(models.Setor.nome).all(),
             "busca": busca or "",
-            "filtro_local": filtro_local or "",
-            "filtro_usuario": filtro_usuario or "",
-            "filtro_setor": filtro_setor or "",
+            "filtro_local": locais_selecionados,
+            "filtro_usuario": usuarios_selecionados,
+            "filtro_setor": setores_selecionados,
             "status_equipamento": status_equipamento,
             "tamanho_pagina": tamanho_pagina,
             "pagina": pagina,
             "total_paginas": total_paginas,
             "inicio": (pagina - 1) * tamanho_pagina + 1 if total else 0,
             "fim": min(pagina * tamanho_pagina, total) if tamanho_pagina else total,
+            "filtros_query": urlencode(
+                [("busca", busca or ""), ("status_equipamento", status_equipamento),
+                 ("tamanho_pagina", tamanho_pagina),
+                 *[("filtro_local", item) for item in locais_selecionados],
+                 *[("filtro_usuario", item) for item in usuarios_selecionados],
+                 *[("filtro_setor", item) for item in setores_selecionados]]
+            ),
         },
     )
 
@@ -1031,9 +1051,9 @@ def tela_qrcodes_admin(request: Request, busca: str | None = None, status_equipa
 def exportar_relatorio_equipamentos(
     request: Request,
     busca: str | None = None,
-    filtro_local: str | None = None,
-    filtro_usuario: str | None = None,
-    filtro_setor: str | None = None,
+    filtro_local: list[str] | None = Query(default=None),
+    filtro_usuario: list[str] | None = Query(default=None),
+    filtro_setor: list[str] | None = Query(default=None),
     status_equipamento: str = "ativos",
     busca_lista: str | None = None,
     db: Session = Depends(get_db),
@@ -1112,9 +1132,9 @@ def exportar_relatorio_equipamentos(
 def exportar_excel_equipamentos(
     request: Request,
     busca: str | None = None,
-    filtro_local: str | None = None,
-    filtro_usuario: str | None = None,
-    filtro_setor: str | None = None,
+    filtro_local: list[str] | None = Query(default=None),
+    filtro_usuario: list[str] | None = Query(default=None),
+    filtro_setor: list[str] | None = Query(default=None),
     status_equipamento: str = "ativos",
     busca_lista: str | None = None,
     db: Session = Depends(get_db),
@@ -1180,15 +1200,18 @@ def exportar_excel_equipamentos(
     folha.set_row(0, 36)
     situacoes = {"ativos": "Ativos", "inativos": "Inativos", "todos": "Todos"}
     filtros = [f"Situação: {situacoes[status_equipamento]}"]
-    if filtro_local:
-        nome_local = db.query(models.Local.nome).filter(models.Local.id == int(filtro_local)).scalar()
-        filtros.append(f"Unidade: {nome_local or filtro_local}")
-    if filtro_setor:
-        nome_setor = db.query(models.Setor.nome).filter(models.Setor.id == int(filtro_setor)).scalar()
-        filtros.append(f"Setor: {nome_setor or filtro_setor}")
-    if filtro_usuario:
-        nome_usuario = db.query(models.Usuario.nome).filter(models.Usuario.id == int(filtro_usuario)).scalar()
-        filtros.append(f"Responsável: {nome_usuario or filtro_usuario}")
+    ids_locais = normalizar_ids_filtro(filtro_local)
+    ids_setores = normalizar_ids_filtro(filtro_setor)
+    ids_usuarios = normalizar_ids_filtro(filtro_usuario)
+    if ids_locais:
+        nomes = db.query(models.Local.nome).filter(models.Local.id.in_([int(item) for item in ids_locais])).order_by(models.Local.nome).all()
+        filtros.append("Unidades: " + ", ".join(nome for (nome,) in nomes))
+    if ids_setores:
+        nomes = db.query(models.Setor.nome).filter(models.Setor.id.in_([int(item) for item in ids_setores])).order_by(models.Setor.nome).all()
+        filtros.append("Setores: " + ", ".join(nome for (nome,) in nomes))
+    if ids_usuarios:
+        nomes = db.query(models.Usuario.nome).filter(models.Usuario.id.in_([int(item) for item in ids_usuarios])).order_by(models.Usuario.nome).all()
+        filtros.append("Responsáveis: " + ", ".join(nome for (nome,) in nomes))
     filtros.extend(f"Busca: {termo.strip()}" for termo in (busca, busca_lista) if termo and termo.strip())
     folha.merge_range(1, 0, 1, len(colunas) - 1, f"Gerado em {datetime.now():%d/%m/%Y às %H:%M}  ·  " + "  |  ".join(filtros), subtitulo)
     ativos = sum(1 for equipamento in equipamentos if equipamento.ativo)

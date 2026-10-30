@@ -324,6 +324,45 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertIn("Admin", auditoria.text)
         self.assertIn("Notebook atualizado", auditoria.text)
 
+    def test_relatorio_aceita_multiplas_unidades_usuarios_e_setores(self):
+        """Filtros múltiplos são aplicados na prévia e preservados na exportação."""
+        with main.SessionLocal() as db:
+            outra_local = models.Local(nome="Unidade alternativa", ativo=True)
+            setor_a = models.Setor(nome="Setor A", ativo=True)
+            setor_b = models.Setor(nome="Setor B", ativo=True)
+            db.add_all([outra_local, setor_a, setor_b])
+            db.flush()
+            primeiro = db.query(models.Equipamento).filter_by(id=self.equipamento_id).one()
+            primeiro.setor_atual_id = setor_a.id
+            segundo = models.Equipamento(
+                id="22345678-1234-1234-1234-123456789abc", nome="Notebook alternativo",
+                local_atual_id=outra_local.id, responsavel_atual_id=self.destino_id,
+                setor_atual_id=setor_b.id, ativo=True, status_transferencia="concluida",
+            )
+            db.add(segundo)
+            db.commit()
+            outro_local_id = outra_local.id
+            setor_a_id, setor_b_id = setor_a.id, setor_b.id
+
+        admin = TestClient(main.app, follow_redirects=False)
+        admin.post("/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS)
+        params = [
+            ("filtro_local", str(self.local_id)), ("filtro_local", str(outro_local_id)),
+            ("filtro_usuario", str(self.origem_id)), ("filtro_usuario", str(self.destino_id)),
+            ("filtro_setor", str(setor_a_id)), ("filtro_setor", str(setor_b_id)),
+        ]
+
+        relatorio = admin.get("/admin/relatorios", params=params)
+        self.assertEqual(relatorio.status_code, 200, relatorio.text)
+        self.assertIn("Notebook alternativo", relatorio.text)
+        self.assertIn('data-busca-multipla', relatorio.text)
+        self.assertGreaterEqual(relatorio.text.count(" selected"), 6)
+
+        csv = admin.get("/admin/relatorios/equipamentos.csv", params=params)
+        self.assertEqual(csv.status_code, 200, csv.text)
+        self.assertIn("Notebook alternativo", csv.text)
+        self.assertIn("Notebook,", csv.text)
+
     def test_transferencia_interna_aguarda_destinatario_e_registra_historico(self):
         """A custódia muda somente após aceite e só o destinatário pode aceitá-la."""
         remetente = self.cliente_com_pin("2345")

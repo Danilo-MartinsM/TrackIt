@@ -6,6 +6,7 @@
     <title>TrackIT · Relatórios</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/select-busca.css?v=20261030-2">
     <link rel="stylesheet" href="/static/site-theme.css?v=20261030-3">
 </head>
 <body class="min-h-screen bg-gray-50 text-gray-900">
@@ -21,9 +22,9 @@
 
         <form id="filtrosRelatorio" action="/admin/relatorios" method="get" class="mb-5 grid gap-4 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3 sm:p-6">
             <label class="text-sm font-semibold text-gray-700">Buscar equipamento<input name="busca" value="{{ busca }}" placeholder="Nome, patrimônio ou série" class="campo-pesquisa mt-1 w-full"></label>
-            <label class="text-sm font-semibold text-gray-700">Unidade<select data-busca name="filtro_local" class="w-full" ><option value="">Todas as unidades</option>{% for local in locais %}<option value="{{ local.id }}" {% if filtro_local == local.id|string %}selected{% endif %}>{{ local.nome }}{% if not local.ativo %} (inativa){% endif %}</option>{% endfor %}</select></label>
-            <label class="text-sm font-semibold text-gray-700">Responsável<select data-busca name="filtro_usuario" class="w-full"><option value="">Todos os responsáveis</option>{% for usuario in usuarios %}<option value="{{ usuario.id }}" {% if filtro_usuario == usuario.id|string %}selected{% endif %}>{{ usuario.nome }}</option>{% endfor %}</select></label>
-            <label class="text-sm font-semibold text-gray-700">Setor<select data-busca name="filtro_setor" class="w-full"><option value="">Todos os setores</option>{% for setor in setores %}<option value="{{ setor.id }}" {% if filtro_setor == setor.id|string %}selected{% endif %}>{{ setor.nome }}{% if not setor.ativo %} (inativo){% endif %}</option>{% endfor %}</select></label>
+            <label class="text-sm font-semibold text-gray-700">Unidade<select data-busca-multipla data-placeholder="Pesquise unidades..." multiple name="filtro_local" class="w-full">{% for local in locais %}<option value="{{ local.id }}" {% if local.id|string in filtro_local %}selected{% endif %}>{{ local.nome }}{% if not local.ativo %} (inativa){% endif %}</option>{% endfor %}</select></label>
+            <label class="text-sm font-semibold text-gray-700">Responsável<select data-busca-multipla data-placeholder="Pesquise responsáveis..." multiple name="filtro_usuario" class="w-full">{% for usuario in usuarios %}<option value="{{ usuario.id }}" {% if usuario.id|string in filtro_usuario %}selected{% endif %}>{{ usuario.nome }}</option>{% endfor %}</select></label>
+            <label class="text-sm font-semibold text-gray-700">Setor<select data-busca-multipla data-placeholder="Pesquise setores..." multiple name="filtro_setor" class="w-full">{% for setor in setores %}<option value="{{ setor.id }}" {% if setor.id|string in filtro_setor %}selected{% endif %}>{{ setor.nome }}{% if not setor.ativo %} (inativo){% endif %}</option>{% endfor %}</select></label>
             <label class="text-sm font-semibold text-gray-700">Situação<select name="status_equipamento" class="campo-pesquisa mt-1 w-full"><option value="ativos" {% if status_equipamento == 'ativos' %}selected{% endif %}>Ativos</option><option value="inativos" {% if status_equipamento == 'inativos' %}selected{% endif %}>Inativos</option><option value="todos" {% if status_equipamento == 'todos' %}selected{% endif %}>Todos</option></select></label>
             <label class="text-sm font-semibold text-gray-700">Exibir na página<select name="tamanho_pagina" class="campo-pesquisa mt-1 w-full"><option value="0" {% if tamanho_pagina == 0 %}selected{% endif %}>Todos (padrão)</option><option value="25" {% if tamanho_pagina == 25 %}selected{% endif %}>25 por página</option><option value="50" {% if tamanho_pagina == 50 %}selected{% endif %}>50 por página</option><option value="100" {% if tamanho_pagina == 100 %}selected{% endif %}>100 por página</option></select></label>
             <input type="hidden" name="pagina" value="1">
@@ -42,8 +43,8 @@
                 {% else %}<tr><td colspan="7" class="px-4 py-12 text-center text-gray-500">Nenhum equipamento encontrado com esses filtros.</td></tr>{% endfor %}
             </tbody></table></div>
         </div>
-        {% if tamanho_pagina and total_paginas > 1 %}<nav class="mt-4 flex flex-wrap items-center justify-end gap-3" aria-label="Paginação do relatório">{% if pagina > 1 %}<a class="rounded-lg bg-white px-4 py-2 font-semibold shadow-sm" href="?busca={{ busca|urlencode }}&filtro_local={{ filtro_local }}&filtro_usuario={{ filtro_usuario }}&filtro_setor={{ filtro_setor }}&status_equipamento={{ status_equipamento }}&tamanho_pagina={{ tamanho_pagina }}&pagina={{ pagina - 1 }}">Anterior</a>{% endif %}<span class="text-sm text-gray-600">Página {{ pagina }} de {{ total_paginas }}</span>{% if pagina < total_paginas %}<a class="rounded-lg bg-white px-4 py-2 font-semibold shadow-sm" href="?busca={{ busca|urlencode }}&filtro_local={{ filtro_local }}&filtro_usuario={{ filtro_usuario }}&filtro_setor={{ filtro_setor }}&status_equipamento={{ status_equipamento }}&tamanho_pagina={{ tamanho_pagina }}&pagina={{ pagina + 1 }}">Próxima</a>{% endif %}</nav>{% endif %}
+        {% if tamanho_pagina and total_paginas > 1 %}<nav class="mt-4 flex flex-wrap items-center justify-end gap-3" aria-label="Paginação do relatório">{% if pagina > 1 %}<a class="rounded-lg bg-white px-4 py-2 font-semibold shadow-sm" href="?{{ filtros_query }}&amp;pagina={{ pagina - 1 }}">Anterior</a>{% endif %}<span class="text-sm text-gray-600">Página {{ pagina }} de {{ total_paginas }}</span>{% if pagina < total_paginas %}<a class="rounded-lg bg-white px-4 py-2 font-semibold shadow-sm" href="?{{ filtros_query }}&amp;pagina={{ pagina + 1 }}">Próxima</a>{% endif %}</nav>{% endif %}
     </main>
-    <script src="/static/select-busca.js"></script>
+    <script src="/static/select-busca.js?v=20261030-3"></script>
 </body>
 </html>

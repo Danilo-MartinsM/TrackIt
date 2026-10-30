@@ -65,6 +65,33 @@
 
 .select-busca-lista.hidden { display: none; }
 
+.select-busca-selecionados {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    padding-top: .5rem;
+}
+
+.select-busca-selecionados:empty { display: none; }
+
+.select-busca-etiqueta {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: .35rem;
+    border: 1px solid #d8e1eb;
+    border-radius: 999px;
+    background: #edf3f9;
+    padding: .25rem .35rem .25rem .65rem;
+    color: #34465a;
+    font-size: .78rem;
+    line-height: 1.3;
+}
+
+.select-busca-etiqueta > span { overflow-wrap: anywhere; }
+.select-busca-remover { flex: 0 0 auto; border: 0; border-radius: 50%; background: transparent; color: #596579; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.select-busca-remover:hover { background: #dce6f0; color: #202938; }
+
 /* Cada opção é um botão para suportar clique e seleção por Enter no script. */
 .select-busca-opcao {
     display: block;

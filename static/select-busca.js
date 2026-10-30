@@ -6,8 +6,9 @@
         select.dataset.aprimorado = "true";
 
         const opcoes = [...select.options].filter(opcao => opcao.value !== "");
-        const placeholder = select.options[0]?.textContent || "Selecione uma opção";
-        const valorInicial = select.value ? (select.selectedOptions[0]?.textContent || "") : "";
+        const placeholder = select.dataset.placeholder || select.options[0]?.textContent || "Selecione uma opção";
+        const multipla = select.hasAttribute("data-busca-multipla");
+        const valorInicial = !multipla && select.value ? (select.selectedOptions[0]?.textContent || "") : "";
         const eraObrigatorio = select.required;
         select.required = false;
         select.classList.add("select-original-escondido");
@@ -30,6 +31,34 @@
         const lista = document.createElement("div");
         lista.className = "select-busca-lista hidden";
         lista.setAttribute("role", "listbox");
+        if (multipla) lista.setAttribute("aria-multiselectable", "true");
+
+        const etiquetas = document.createElement("div");
+        etiquetas.className = "select-busca-selecionados";
+
+        function desenharEtiquetas() {
+            if (!multipla) return;
+            etiquetas.replaceChildren();
+            [...select.selectedOptions].forEach(opcao => {
+                const etiqueta = document.createElement("span");
+                etiqueta.className = "select-busca-etiqueta";
+                const nome = document.createElement("span");
+                nome.textContent = opcao.textContent;
+                const remover = document.createElement("button");
+                remover.type = "button";
+                remover.className = "select-busca-remover";
+                remover.setAttribute("aria-label", `Remover ${opcao.textContent}`);
+                remover.textContent = "×";
+                remover.addEventListener("click", () => {
+                    opcao.selected = false;
+                    select.dispatchEvent(new Event("change", { bubbles: true }));
+                    renderizar(entrada.value);
+                    entrada.focus();
+                });
+                etiqueta.append(nome, remover);
+                etiquetas.append(etiqueta);
+            });
+        }
 
         // Atualize primeiro o select original; ele continua sendo a referência para validação e submit.
         function selecionar(opcao) {
@@ -54,10 +83,17 @@
                     const item = document.createElement("button");
                     item.type = "button";
                     item.className = "select-busca-opcao";
-                    item.textContent = opcao.textContent;
+                    item.textContent = multipla && opcao.selected ? `✓ ${opcao.textContent}` : opcao.textContent;
                     item.setAttribute("role", "option");
-                    item.setAttribute("aria-selected", String(opcao.value === select.value));
-                    item.addEventListener("click", () => selecionar(opcao));
+                    item.setAttribute("aria-selected", String(multipla ? opcao.selected : opcao.value === select.value));
+                    item.addEventListener("click", () => {
+                        if (!multipla) return selecionar(opcao);
+                        opcao.selected = !opcao.selected;
+                        entrada.value = "";
+                        select.dispatchEvent(new Event("change", { bubbles: true }));
+                        renderizar();
+                        entrada.focus();
+                    });
                     lista.append(item);
                 });
             }
@@ -78,7 +114,7 @@
         entrada.addEventListener("focus", abrir);
         entrada.addEventListener("click", abrir);
         entrada.addEventListener("input", () => {
-            select.value = "";
+            if (!multipla) select.value = "";
             entrada.setCustomValidity("");
             renderizar(entrada.value);
             lista.classList.remove("hidden");
@@ -93,8 +129,12 @@
             }
         });
         select.addEventListener("change", () => {
-            const selecionada = select.selectedOptions[0];
-            entrada.value = selecionada?.value ? selecionada.textContent : "";
+            if (multipla) {
+                desenharEtiquetas();
+            } else {
+                const selecionada = select.selectedOptions[0];
+                entrada.value = selecionada?.value ? selecionada.textContent : "";
+            }
         });
         const formulario = select.closest("form");
         // Como o select original fica oculto, mover a mensagem nativa para a entrada visível.
@@ -110,7 +150,10 @@
         });
 
         select.parentNode.insertBefore(recipiente, select);
-        recipiente.append(entrada, seta, lista, select);
+        recipiente.append(entrada, seta);
+        if (multipla) recipiente.append(etiquetas);
+        recipiente.append(lista, select);
+        if (multipla) desenharEtiquetas();
     }
 
     document.addEventListener("DOMContentLoaded", () => {
