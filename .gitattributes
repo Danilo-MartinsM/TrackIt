@@ -1,2 +1,3 @@
-# Auto detect text files and perform LF normalization
+# Detecta arquivos textuais e normaliza finais de linha durante operações Git;
+# recursos binários permanecem byte a byte sem conversão de formato.
 * text=auto

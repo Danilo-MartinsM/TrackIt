@@ -19,6 +19,7 @@
             <p class="auth-intro">Use seu usuário e sua senha administrativa.</p>
             {% if restaurado %}<p class="mb-4 rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status">Backup restaurado. Entre novamente para continuar.</p>{% endif %}
 
+            {# O painel exige usuário e senha exclusiva; o PIN pessoal não autentica a sessão administrativa. #}
             <form action="/login-ti" method="POST" class="auth-form">
                 {% if proxima %}<input type="hidden" name="proxima" value="{{ proxima }}">{% endif %}
                 <div class="auth-field">

@@ -1,2 +1,4 @@
+# Chave de sessão gerada para desenvolvimento; nunca versionar este segredo.
 .custodia_dev_secret
+# Backups contêm o banco e dados pessoais; mantenha-os fora do histórico Git.
 .trackit_backups/

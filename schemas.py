@@ -1,7 +1,9 @@
+"""Contratos e validações dos corpos recebidos pelas rotas da API."""
+
 from pydantic import BaseModel, Field, field_validator
 
 class EquipamentoCriar(BaseModel):
-    """Campos aceitos ao cadastrar equipamento; nome e local inicial são obrigatórios."""
+    """Contrato de criação: exige nome, localização e responsável iniciais válidos."""
     nome : str = Field(min_length=1, max_length=200)
     patrimonio : str | None = None
     numero_serie : str | None = None
@@ -11,7 +13,7 @@ class EquipamentoCriar(BaseModel):
     setor_atual_id : int | None = None
 
 class UsuarioCriar(BaseModel):
-    """Dados de conta: PIN para uso pessoal e senha_admin exclusiva para contas admin."""
+    """Contrato da conta: PIN pessoal e senha administrativa separada se admin."""
     nome : str = Field(min_length=1, max_length=200)
     username : str
     pin : str = Field(pattern=r"^[0-9]{4,6}$")
@@ -21,18 +23,18 @@ class UsuarioCriar(BaseModel):
     admin : bool = False
 
 class LocalCriar(BaseModel):
-    """Dados necessários para cadastrar uma unidade/local."""
+    """Contrato mínimo para incluir unidade que poderá receber equipamentos."""
     nome : str = Field(min_length=1, max_length=200)
 
 class SetorCriar(BaseModel):
-    """Dados necessários para cadastrar um setor."""
+    """Contrato mínimo para incluir setor organizacional opcional."""
     nome : str = Field(min_length=1, max_length=200)
 
 class MovimentacaoCriar(BaseModel):
-    """Dados enviados para solicitar transferência interna ou registrar saída externa.
+    """Contrato comum às transferências internas e às entregas externas.
 
-    A API exige um equipamento e um local de destino. A regra de que deve existir
-    um recebedor interno ou externo é validada pela rota de movimentações.
+    IDs e tamanhos limitam a entrada antes das consultas ao banco. A rota ainda
+    valida que o destino existe e que foi informado exatamente um recebedor.
     """
     equipamento_id : str = Field(min_length=36, max_length=36)
     local_id : int = Field(gt=0)
@@ -43,7 +45,7 @@ class MovimentacaoCriar(BaseModel):
 
 
 class EquipamentoEditar(BaseModel):
-    """Campos editáveis sem dados de custódia, que mudam apenas por transferência."""
+    """Campos cadastrais; localização e responsável mudam apenas via transferência."""
     nome: str = Field(min_length=1, max_length=200)
     patrimonio: str | None = None
     numero_serie: str | None = None
@@ -57,7 +59,7 @@ class EquipamentoEditar(BaseModel):
 
 
 class UsuarioAdminEditar(BaseModel):
-    """Campos que um administrador pode editar sem receber hashes salvos."""
+    """Campos editáveis; o corpo nunca aceita PIN ou hashes de credenciais salvos."""
     nome: str
     username: str
     local_id: int
@@ -68,10 +70,10 @@ class UsuarioAdminEditar(BaseModel):
 
 
 class NomeCadastroEditar(BaseModel):
-    """Nome atualizado de uma unidade ou setor."""
+    """Corpo comum às rotas administrativas de renomear unidade e setor."""
     nome: str
 
 
 class AtivoAtualizar(BaseModel):
-    """Novo estado de ativação usado para desativar ou reativar um cadastro."""
+    """Estado explícito que ativa ou inativa um registro sem apagar seu histórico."""
     ativo: bool

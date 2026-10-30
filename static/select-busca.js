@@ -1,4 +1,6 @@
 (() => {
+    // Transforma selects marcados com data-busca em combobox pesquisável, mantendo
+    // o select original como fonte do valor que os formulários e scripts submetem.
     function aprimorarSelect(select) {
         if (select.dataset.aprimorado === "true") return;
         select.dataset.aprimorado = "true";
@@ -29,6 +31,7 @@
         lista.className = "select-busca-lista hidden";
         lista.setAttribute("role", "listbox");
 
+        // Atualize primeiro o select original; ele continua sendo a referência para validação e submit.
         function selecionar(opcao) {
             select.value = opcao.value;
             entrada.value = opcao.textContent;
@@ -37,6 +40,7 @@
             fechar();
         }
 
+        // Reconstrua a lista com textContent para não interpretar nomes cadastrados como HTML.
         function renderizar(filtro = "") {
             lista.replaceChildren();
             const correspondentes = opcoes.filter(opcao => opcao.textContent.toLowerCase().includes(filtro.trim().toLowerCase()));
@@ -60,7 +64,7 @@
         }
 
         function abrir() {
-            // Reabrir mostra a lista completa; o rótulo da opção selecionada não é um filtro.
+            // Reabrir mostra todas as opções; o texto da opção escolhida serve só de rótulo, não como filtro.
             renderizar();
             lista.classList.remove("hidden");
             entrada.setAttribute("aria-expanded", "true");
@@ -93,6 +97,7 @@
             entrada.value = selecionada?.value ? selecionada.textContent : "";
         });
         const formulario = select.closest("form");
+        // Como o select original fica oculto, mover a mensagem nativa para a entrada visível.
         formulario?.addEventListener("submit", evento => {
             if (eraObrigatorio && !select.value) {
                 entrada.setCustomValidity("Escolha uma opção da lista.");

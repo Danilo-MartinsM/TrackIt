@@ -1,3 +1,5 @@
+/* Tokens globais de cor e tipografia; altere aqui para atualizar a identidade
+   visual de todas as páginas sem ajustar cada componente separadamente. */
 :root {
     color-scheme: light;
     --canvas: #f5f7fa;
@@ -40,7 +42,8 @@ p { line-height: 1.6; }
 label { color: var(--ink); }
 a, button, input, select, textarea { font-family: inherit; }
 
-/* Substitui as classes utilitárias frias por uma paleta curta e consistente. */
+/* Mapeia cores utilitárias usadas nos templates para os tokens desta aplicação.
+   Assim, o HTML pode conservar classes de layout sem espalhar cores de marca. */
 [class~="bg-gray-50"] { background-color: var(--canvas) !important; }
 [class~="bg-gray-100"], [class~="bg-slate-100"] { background-color: var(--surface-quiet) !important; }
 [class~="bg-white"] { background-color: var(--surface) !important; }
@@ -77,7 +80,8 @@ a, button, input, select, textarea { font-family: inherit; }
     border-color: var(--accent) !important;
 }
 
-/* Nenhuma superfície de conteúdo usa brilho ou sombra pesada. */
+/* Suaviza sombras e cantos vindos dos componentes utilitários para manter
+   hierarquia visual sem competir com tabelas, formulários e dados do sistema. */
 [class~="shadow-2xl"], [class~="shadow-xl"], [class~="shadow-lg"], [class~="shadow-md"] {
     box-shadow: 0 8px 24px rgb(30 50 80 / 6%) !important;
 }
@@ -110,7 +114,8 @@ input:not([type="checkbox"]):not([type="radio"]), textarea, select {
 }
 input::placeholder, textarea::placeholder { color: #93978f; }
 
-/* Abas usam uma linha de seleção em vez de uma grade de cartões. */
+/* As abas de cadastro e administração são navegação dentro de uma única tela;
+   a borda inferior identifica a opção selecionada sem parecer outro cartão. */
 nav[aria-label="Tipos de cadastro"], nav[aria-label="Tipos de registro"] {
     background: transparent !important;
     border: 0 !important;
@@ -133,7 +138,8 @@ nav[aria-label="Tipos de cadastro"], nav[aria-label="Tipos de registro"] {
     background: transparent !important;
 }
 
-/* Conteúdo agrupado por fundo e espaço, sem contornos em cada cartão. */
+/* Agrupa áreas pelo fundo e espaçamento. A lista de administração mantém só
+   divisores entre registros para que cartões repetidos não criem ruído visual. */
 .painel-cadastro, .painel-admin > article, .painel-admin > [data-lista-controles],
 main > form.bg-white, main > div.bg-white[class*="rounded"],
 main > section.bg-white[class*="rounded"] {
@@ -156,19 +162,22 @@ main > section.bg-white[class*="rounded"] {
     box-shadow: 0 0 0 3px rgb(55 109 168 / 12%) !important;
 }
 
-/* O painel é uma ferramenta de trabalho: dados alinhados e leitura compacta. */
+/* Ajustes da tabela do inventário: divisores discretos, hover para acompanhar
+   a linha e cabeçalhos com contraste suficiente para leitura de colunas. */
 #linhasEquipamentos tr { border-color: var(--line) !important; }
 #linhasEquipamentos tr:hover { background-color: #f1f4f8 !important; }
 table thead { background-color: var(--surface-quiet) !important; }
 table th { color: var(--muted) !important; letter-spacing: .04em; }
 table td { line-height: 1.45; }
 
-/* Drawer administrativo segue a mesma superfície e usa apenas o tom de ação. */
+/* O menu lateral aparece sobre uma camada escurecida; item ativo usa o mesmo
+   tom de ação do restante do painel para indicar a seção aberta. */
 #menuAdmin { background: var(--surface) !important; box-shadow: 12px 0 32px rgb(30 50 80 / 8%) !important; }
 #menuFundo { background: rgb(20 32 50 / 30%) !important; }
 #menuAdmin nav a[class*="bg-blue-50"] { background: var(--accent-soft) !important; }
 
-/* Select pesquisável mantém aparência nativa, com foco e lista no mesmo tema. */
+/* Aplica os tokens do tema ao controle gerado por select-busca.js, mantendo a
+   indicação de foco e o destaque de opção compatíveis com os outros campos. */
 .select-busca-entrada {
     background: var(--surface-raised) !important;
     border-color: var(--line) !important;
@@ -185,7 +194,8 @@ table td { line-height: 1.45; }
     color: var(--accent-strong) !important;
 }
 
-/* Login usa uma única coluna para manter o acesso direto e sem distrações. */
+/* Os dois logins compartilham um cartão estreito; estes seletores evitam que
+   grades e estilos do dashboard alterem campos de autenticação. */
 .auth-page {
     min-height: 100vh;
     display: flex !important;
@@ -225,7 +235,8 @@ table td { line-height: 1.45; }
 .auth-card .auth-switch { margin-top: 1.5rem; color: var(--muted); font-size: .88rem; }
 .auth-card .auth-switch a { color: var(--accent) !important; font-weight: 700; }
 
-/* Área pessoal: lista de custódia com largura de leitura confortável. */
+/* Cabeçalho e lista da área pessoal priorizam leitura em celular e diferenciam
+   ações do usuário sem usar o antigo cabeçalho colorido como painel de dados. */
 .area-header {
     background: var(--surface) !important;
     color: var(--ink) !important;
@@ -246,13 +257,15 @@ table td { line-height: 1.45; }
 .page-intro { padding: .85rem 0 1.1rem; border-bottom: 1px solid var(--line); }
 .campo-form:focus { box-shadow: 0 0 0 3px rgb(55 109 168 / 12%) !important; }
 
-/* Transferência e edição: duas colunas assimétricas, com foco no formulário. */
+/* Páginas de transferência e detalhes mantêm o formulário como coluna principal
+   e a etiqueta QR como painel auxiliar, recolhido abaixo em telas estreitas. */
 .transfer-page { min-height: 100vh; padding: clamp(1rem, 4vw, 3.5rem) !important; }
 .transfer-card { max-width: 760px !important; margin: 0 auto !important; padding: clamp(1.25rem, 4vw, 2.5rem) !important; border-radius: 14px !important; box-shadow: 0 5px 24px rgb(30 50 80 / 5%) !important; }
 .asset-overview { align-items: stretch !important; }
 .asset-main { flex: 1 1 68% !important; }
 .asset-qr { flex: 0 0 270px; width: 270px !important; background: var(--surface-quiet) !important; border: 0 !important; box-shadow: none !important; }
 
+/* Reorganiza os painéis e formulários quando a largura já não comporta duas colunas. */
 @media (max-width: 760px) {
     .auth-page { padding: 1rem !important; }
     .auth-card { padding: 1.5rem; }
@@ -262,7 +275,8 @@ table td { line-height: 1.45; }
     main > form.bg-white { padding: 1rem !important; }
 }
 
-/* Toasts oferecem retorno rápido sem interromper o fluxo da tela. */
+/* Região fixa para mensagens aria-live. pointer-events fica desativado no
+   contêiner para não bloquear a tela, mas cada toast continua clicável. */
 .toast-region {
     position: fixed;
     z-index: 1000;
@@ -293,7 +307,8 @@ table td { line-height: 1.45; }
 .toast__close { border: 0; background: transparent; color: var(--faint); font-size: 1.35rem; line-height: 1; cursor: pointer; }
 .toast__close:hover { color: var(--ink); }
 
-/* O diálogo nativo mantém foco e navegação por teclado ao confirmar ações. */
+/* Estilo do elemento dialog nativo: showModal mantém foco dentro do diálogo e
+   oferece Escape/backdrop, enquanto botões preservam navegação por teclado. */
 dialog.confirm-dialog[open] {
     display: block;
     position: fixed;
@@ -330,6 +345,7 @@ dialog.confirm-dialog .confirm-dialog__button--primary { color: white; backgroun
 dialog.confirm-dialog .confirm-dialog__button--primary:hover { background: var(--accent-strong); }
 dialog.confirm-dialog .confirm-dialog__button--danger { color: white; background: var(--danger); }
 dialog.confirm-dialog .confirm-dialog__button--danger:hover { background: #8f3d37; }
+/* Em celulares estreitos, empilha ações do diálogo para manter alvos grandes. */
 @media (max-width: 480px) {
     dialog.confirm-dialog .confirm-dialog__header { padding: 1.15rem 1.15rem .9rem; }
     dialog.confirm-dialog .confirm-dialog__body { padding: .9rem 1.15rem 1rem; }
@@ -337,5 +353,6 @@ dialog.confirm-dialog .confirm-dialog__button--danger:hover { background: #8f3d3
     dialog.confirm-dialog .confirm-dialog__actions { flex-direction: column-reverse; }
     dialog.confirm-dialog .confirm-dialog__button { width: 100%; }
 }
+/* Entrada curta; a preferência de movimento reduzido abaixo remove a animação. */
 @keyframes toast-entrar { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }

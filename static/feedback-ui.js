@@ -1,6 +1,8 @@
-/* Feedback leve e reutilizável: notificações temporárias e diálogos acessíveis. */
+/* API global de feedback usada pelos templates: cria avisos sem inserir conteúdo HTML
+   do usuário e fornece um diálogo nativo acessível para confirmar ações importantes. */
 (() => {
     function garantirRegiao() {
+        // Reutilizar uma única região aria-live evita avisos duplicados no leitor de tela.
         let regiao = document.querySelector("[data-toast-region]");
         if (!regiao) {
             regiao = document.createElement("div");
@@ -14,6 +16,7 @@
     }
 
     function notificar(mensagem, tipo = "info", duracao = 3600) {
+        // textContent trata a mensagem como texto e não interpreta conteúdo como marcação HTML.
         const toast = document.createElement("div");
         toast.className = `toast toast--${tipo}`;
         toast.setAttribute("role", tipo === "error" ? "alert" : "status");
@@ -32,6 +35,7 @@
     }
 
     function confirmar({ titulo, mensagem, confirmarTexto = "Confirmar", destrutiva = false, detalhes = [] }) {
+        // O diálogo é montado no DOM para aceitar títulos, detalhes e estilos sem depender de alert() nativo.
         return new Promise(resolve => {
             const dialogo = document.createElement("dialog");
             dialogo.className = "confirm-dialog";
@@ -103,7 +107,7 @@
 
     window.uiFeedback = { notificar, confirmar };
 
-    // Intercepta apenas os formulários de saída e envia ao servidor após confirmação.
+    // Interceptar apenas logout permite confirmar a saída sem afetar submits de cadastro ou transferência.
     document.addEventListener("submit", async evento => {
         const formulario = evento.target;
         if (!(formulario instanceof HTMLFormElement) || !formulario.action.replace(/\/$/, "").endsWith("/logout")) return;

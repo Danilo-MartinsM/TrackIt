@@ -33,6 +33,7 @@
     </header>
 
     <main class="area-content px-4 max-w-md mx-auto">
+        {# Pedidos pendentes pertencem ao destinatário; somente ele recebe controles para aceitar ou recusar. #}
         <section id="secaoTransferencias" class="mb-6 {% if not transferencias_pendentes %}hidden{% endif %}" aria-live="polite">
             <h2 class="mb-3 flex items-center gap-2 text-lg font-bold text-gray-800">Transferências para aceitar <span id="totalTransferencias" class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">{{ transferencias_pendentes|length }}</span></h2>
             <div id="listaTransferencias" class="space-y-3">
@@ -81,7 +82,8 @@
     </main>
 
     <script src="/static/feedback-ui.js?v=20261029-4"></script>
-<script>
+    {# A área atualiza avisos e respostas de transferência sem permitir que outros usuários decidam pelo destinatário. #}
+    <script>
 let quantidadeTransferencias = {{ transferencias_pendentes|length }};
 
 function adicionarTexto(elemento, tag, texto, classes) {
@@ -134,7 +136,7 @@ async function atualizarNotificacoes() {
         quantidadeTransferencias = dados.total;
         desenharTransferencias(dados.transferencias);
     } catch (erro) {
-        // A área continua disponível quando a conexão cai temporariamente.
+        // Carregar notificações em segundo plano não bloqueia a custódia já renderizada se a rede estiver indisponível.
     }
 }
 
@@ -147,7 +149,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 async function responderTransferencia(id, decisao) {
-    // A rota valida o destinatário pela sessão e só então atualiza ou cancela o pedido.
+    // A decisão é sempre validada no servidor contra o usuário da sessão; esconder botões não é controle de acesso.
     const aceitar = decisao === "aceitar";
     const confirmado = await uiFeedback.confirmar({
         titulo: aceitar ? "Aceitar transferência?" : "Recusar transferência?",

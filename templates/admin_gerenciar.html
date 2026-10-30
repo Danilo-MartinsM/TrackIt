@@ -48,6 +48,7 @@
             <button data-tab="unidades" onclick="selecionarAba('unidades')" class="tab-botao px-2 py-3 text-sm font-semibold transition">Unidades</button>
         </nav>
 
+        {# Os painéis permitem editar dados e alternar ativação sem apagar vínculos nem histórico. #}
         <section data-panel="usuarios" class="painel-admin space-y-4">
             {% for usuario in usuarios %}
             <article class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
@@ -98,6 +99,7 @@
         .tab-botao:hover { background:transparent; color:var(--ink); }
         .tab-botao.ativa { background:transparent; color:var(--accent); border-bottom-color:var(--accent); }
     </style>
+    {# Os manipuladores enviam JSON às rotas administrativas; mensagens ficam no registro correspondente. #}
     <script>
         function abrirMenu() {
             document.getElementById("menuAdmin").classList.remove("-translate-x-full");
@@ -134,7 +136,7 @@
             function renderizar() {
                 const termo = busca.value.trim().toLocaleLowerCase("pt-BR");
                 const filtrados = registros.filter(registro => {
-                    // Inclui os valores atuais dos campos, como nomes de setor, unidade e usuário.
+                    // A edição envia o estado completo do formulário; campos opcionais vazios significam remover vínculo ou manter credencial, conforme o esquema.
                     const valores = [...registro.querySelectorAll("input, select, textarea")]
                         .map(campo => campo.value)
                         .join(" ");

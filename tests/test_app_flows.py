@@ -1,3 +1,5 @@
+"""Testes de integração HTTP em banco SQLite temporário e isolado."""
+
 import os
 import base64
 import atexit
@@ -12,6 +14,8 @@ from fastapi.testclient import TestClient
 from itsdangerous import TimestampSigner
 
 
+# A aplicação resolve templates, estáticos e SQLite relativamente ao diretório
+# atual. Preparar cópias temporárias antes de importá-la impede tocar nos dados reais.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 TEST_ROOT = Path(tempfile.mkdtemp(prefix="custodia-test-"))
 for pasta in ("templates", "static", "qrcodes"):
@@ -24,6 +28,7 @@ import models
 
 
 def limpar_ambiente_temporario():
+    """Fecha conexões SQLite e remove arquivos criados por esta execução."""
     main.engine.dispose()
     shutil.rmtree(TEST_ROOT, ignore_errors=True)
 
@@ -35,11 +40,15 @@ HEADERS = {"Origin": "http://testserver"}
 
 
 class FluxosDaAplicacaoTests(unittest.TestCase):
+    """Verifica regras entre rotas, cookies, banco e templates renderizados."""
+
     @classmethod
     def setUpClass(cls):
+        """Cria um cliente reutilizável; cada teste ainda recebe dados limpos."""
         cls.client = TestClient(main.app, follow_redirects=False)
 
     def setUp(self):
+        """Reconstrói fixtures com dois funcionários, admin e um ativo de teste."""
         with main.SessionLocal() as db:
             db.query(models.RegistroAuditoria).delete()
             db.query(models.HistoricoMovimentacao).delete()
@@ -84,12 +93,14 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.client = TestClient(main.app, follow_redirects=False)
 
     def cliente_com_pin(self, pin):
+        """Autentica uma sessão independente e falha com a resposta HTTP no erro."""
         cliente = TestClient(main.app, follow_redirects=False)
         resposta = cliente.post("/login", data={"pin": pin}, headers=HEADERS)
         self.assertEqual(resposta.status_code, 303, resposta.text)
         return cliente
 
     def test_login_admin_rejeita_pin_e_aceita_senha_exclusiva(self):
+        """PIN pessoal não abre o painel, mas a credencial administrativa abre."""
         resposta = self.client.post(
             "/login-ti", data={"username": "admin", "senha": "1234"}, headers=HEADERS
         )
@@ -104,6 +115,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertIn("Max-Age=36000", resposta.headers.get("set-cookie", ""))
 
     def test_pin_admin_abre_apenas_area_pessoal_e_exige_senha_no_painel(self):
+        """O PIN do admin concede a área pessoal e mantém a segunda barreira."""
         cliente = self.cliente_com_pin("1234")
         dashboard = cliente.get("/dashboard", follow_redirects=False)
         self.assertEqual(dashboard.status_code, 303)
@@ -118,6 +130,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertEqual(cliente.get("/dashboard").status_code, 200)
 
     def test_tela_bipar_oferece_retornos_corretos_por_perfil(self):
+        """A tela de QR oferece acesso correto antes e depois da senha admin."""
         funcionario = self.cliente_com_pin("2345")
         resposta_funcionario = funcionario.get(f"/bipar/{self.equipamento_id}")
         self.assertIn("Minha área", resposta_funcionario.text)
@@ -132,6 +145,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertIn("Dashboard admin", resposta_admin.text)
 
     def test_login_limpa_dados_de_sessao_anteriores(self):
+        """Dados do cookie pré-login não sobrevivem quando a autenticação ocorre."""
         signer = TimestampSigner(main.APP_SECRET_KEY)
         sessao_antiga = base64.b64encode(json.dumps({"dado_pre_autenticacao": "nao-preservar"}).encode())
         self.client.cookies.set("session", signer.sign(sessao_antiga).decode(), domain="testserver", path="/")
@@ -143,6 +157,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertEqual(sessao_nova["usuario_id"], self.origem_id)
 
     def test_migracao_remove_senha_admin_copiada_do_pin(self):
+        """Migração idempotente apaga somente a credencial antiga idêntica ao PIN."""
         with main.SessionLocal() as db:
             admin = db.query(models.Usuario).filter_by(id=self.admin_id).one()
             admin.senha_admin = admin.pin
@@ -153,6 +168,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
             self.assertIsNone(admin.senha_admin)
 
     def test_logout_exige_post_e_origem_confiavel(self):
+        """GET não encerra sessão; POST local encerra e origem externa é rejeitada."""
         cliente = self.cliente_com_pin("2345")
         self.assertEqual(cliente.get("/logout").status_code, 405)
         resposta = cliente.post("/logout", headers=HEADERS)
@@ -162,12 +178,14 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertEqual(resposta.status_code, 403)
 
     def test_usuario_comum_nao_acessa_tela_admin(self):
+        """Usuário autenticado sem perfil admin volta à área pessoal."""
         cliente = self.cliente_com_pin("2345")
         resposta = cliente.get("/admin/cadastros", follow_redirects=False)
         self.assertEqual(resposta.status_code, 303)
         self.assertEqual(resposta.headers["location"], "/minha-area")
 
     def test_equipamento_inativado_pode_ser_encontrado_e_reativado(self):
+        """Inativar mantém cadastro e permite encontrá-lo e reativá-lo no filtro."""
         admin = TestClient(main.app, follow_redirects=False)
         login = admin.post("/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS)
         self.assertEqual(login.status_code, 303)
@@ -195,6 +213,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertIn("Notebook", admin.get("/dashboard").text)
 
     def test_nao_inativa_equipamento_com_transferencia_pendente(self):
+        """Não permitir inativação enquanto o estado depende de aceite pendente."""
         remetente = self.cliente_com_pin("2345")
         self.assertEqual(remetente.post("/movimentacoes", json={
             "equipamento_id": self.equipamento_id,
@@ -214,6 +233,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
             self.assertTrue(equipamento.ativo)
 
     def test_notificacoes_de_transferencia_sao_apenas_do_destinatario(self):
+        """A notificação do pedido não revela detalhes ao remetente ou a terceiros."""
         remetente = self.cliente_com_pin("2345")
         criada = remetente.post("/movimentacoes", json={
             "equipamento_id": self.equipamento_id,
@@ -230,6 +250,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertEqual(remetente.get("/minha-area/notificacoes").json()["total"], 0)
 
     def test_backup_exige_admin_e_download_e_valido(self):
+        """Somente admin baixa backup e a resposta é um banco SQLite identificável."""
         funcionario = self.cliente_com_pin("2345")
         self.assertEqual(funcionario.get("/admin/backup").status_code, 403)
 
@@ -243,6 +264,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertEqual(arquivo.content[:16], b"SQLite format 3\x00")
 
     def test_restauracao_retorna_os_dados_salvos_no_backup(self):
+        """Arquivo inválido não troca dados; backup íntegro restaura o snapshot."""
         admin = TestClient(main.app, follow_redirects=False)
         admin.post("/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS)
         backup = admin.post("/admin/backup/criar", headers=HEADERS)
@@ -275,6 +297,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
             self.assertEqual(equipamento.nome, "Notebook")
 
     def test_relatorio_csv_e_auditoria_administrativa(self):
+        """Relatórios são baixáveis e uma edição gera evento de auditoria consultável."""
         admin = TestClient(main.app, follow_redirects=False)
         admin.post("/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS)
 
@@ -302,6 +325,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertIn("Notebook atualizado", auditoria.text)
 
     def test_transferencia_interna_aguarda_destinatario_e_registra_historico(self):
+        """A custódia muda somente após aceite e só o destinatário pode aceitá-la."""
         remetente = self.cliente_com_pin("2345")
         pacote = {
             "equipamento_id": self.equipamento_id,
@@ -341,6 +365,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
             self.assertEqual(historico.local_origem_id, self.local_id)
 
     def test_destino_externo_conclui_movimentacao_imediatamente(self):
+        """Entrega externa atualiza responsável e histórico sem aguardar aceite."""
         remetente = self.cliente_com_pin("2345")
         resposta = remetente.post("/movimentacoes", json={
             "equipamento_id": self.equipamento_id,

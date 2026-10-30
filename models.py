@@ -1,27 +1,31 @@
+"""Tabelas e relações persistentes usadas pelo inventário e pela auditoria."""
+
 from sqlalchemy import Column, Integer, String, ForeignKey, Boolean
 from sqlalchemy.orm import relationship
 from database import Base
 
 class Local(Base):
-    """Unidade física onde um equipamento pode estar localizado."""
+    """Unidade física usada como localização atual ou destino de movimentação."""
     __tablename__ = "locais"
     id = Column(Integer, primary_key=True, index=True)
     nome = Column(String, nullable=False)
     ativo = Column(Boolean, nullable=False, default=True)
 
 class Setor(Base):
-    """Área ou departamento associado a usuários e equipamentos."""
+    """Área organizacional opcional vinculada a pessoas e equipamentos."""
     __tablename__ = "setores"
     id = Column(Integer, primary_key=True, index=True)
     nome = Column(String, index=True)
     ativo = Column(Boolean, nullable=False, default=True)
 
 class Usuario(Base):
-    """Pessoa que acessa o sistema e pode responder por equipamentos."""
+    """Conta pessoal com PIN e, para administradores, credencial separada do painel."""
     __tablename__ = "usuarios"
     id = Column(Integer, primary_key=True, index=True)
     nome = Column(String, nullable=False)
     username = Column(String, unique=True, index=True)
+    # O PIN e a senha administrativa são guardados como hashes bcrypt; a
+    # impressão HMAC permite detectar PIN repetido sem guardar o PIN em claro.
     pin = Column(String, nullable=False)
     pin_fingerprint = Column(String, nullable=True, unique=True, index=True)
     senha_admin = Column(String, nullable=True)
@@ -30,15 +34,16 @@ class Usuario(Base):
     setor_id = Column(Integer, ForeignKey("setores.id"), nullable=True)
     admin = Column(Boolean, default=False)
 
-    # Relacionamentos permitem acessar local e setor sem escrever consultas manuais.
+    # Os relacionamentos resolvem os nomes exibidos nas telas a partir dos IDs
+    # estrangeiros persistidos no usuário.
     local = relationship("Local", foreign_keys=[local_id])
     setor = relationship("Setor", foreign_keys=[setor_id])
 
 class Equipamento(Base):
-    """Cadastro e estado atual de custódia de um equipamento."""
+    """Cadastro, situação e custódia efetiva de um ativo rastreável."""
     __tablename__ = "equipamentos"
     
-    # UUID estável também é usado na URL impressa no QR Code do equipamento.
+    # O UUID não muda durante a vida do ativo e compõe a URL da etiqueta QR.
     id = Column(String, primary_key=True, index=True)
     nome = Column(String, nullable=False)
     patrimonio = Column(String, nullable=True)
@@ -46,37 +51,41 @@ class Equipamento(Base):
     observacao = Column(String, nullable=True)
     ativo = Column(Boolean, default=True)
     
-    # Estes campos representam a custódia efetiva; pedidos pendentes não os alteram.
+    # Estes campos descrevem a custódia já aceita. Um pedido interno só os altera
+    # depois que o destinatário confirma a transferência.
     local_atual_id = Column(Integer, ForeignKey("locais.id"), nullable=False)
     responsavel_atual_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
     setor_atual_id = Column(Integer, ForeignKey("setores.id"), nullable=True)
     recebedor_externo = Column(String, nullable=True)
     status_transferencia = Column(String, nullable=False, default="concluida")
 
-    # Relacionamentos usados pelas telas para mostrar os nomes vinculados aos IDs.
+    # Relacionamentos usados pelos templates para mostrar nomes sem montar uma
+    # consulta manual para cada unidade, pessoa e setor.
     local = relationship("Local")
     responsavel = relationship("Usuario")
     setor = relationship("Setor")
 
-    # Histórico em ordem decrescente para que o registro mais recente venha primeiro.
+    # A relação singular representa o único pedido aberto permitido por ativo;
+    # a ordenação do histórico coloca o evento mais novo no início da lista.
     movimentacoes = relationship("HistoricoMovimentacao", order_by="HistoricoMovimentacao.id.desc()")
     transferencia_pendente = relationship("TransferenciaPendente", back_populates="equipamento", uselist=False, cascade="all, delete-orphan")
 
     @property
     def data_ultima_movimentacao(self):
-        """Devolve a data da movimentação mais recente ou um rótulo inicial."""
+        """Retorna a data do evento mais recente ou rótulo para ativo sem histórico."""
         if self.movimentacoes:
             return self.movimentacoes[0].data_hora
         return "Sem registro"
 
 class HistoricoMovimentacao(Base):
-    """Registro concluído de uma movimentação, mantido para auditoria."""
+    """Evento imutável de transferência concluída, com origem e destino preservados."""
     __tablename__ = "historico"
     
     id = Column(Integer, primary_key=True, index=True)
     equipamento_id = Column(String, ForeignKey("equipamentos.id"), nullable=False)
 
-    # IDs de origem/destino e descrição preservam quem entregou e quem recebeu.
+    # O entregador iniciou a ação. Os campos de origem e destino permitem
+    # reconstruir a custódia mesmo depois de renomear os cadastros relacionados.
     entregador_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
     responsavel_anterior_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
     local_origem_id = Column(Integer, ForeignKey("locais.id"), nullable=True)
@@ -88,7 +97,8 @@ class HistoricoMovimentacao(Base):
     observacao = Column(String, nullable=True)
     data_hora = Column(String, nullable=False)
 
-    # Relacionamentos disponibilizam nomes e descrições para a tela de histórico.
+    # Estes relacionamentos fornecem os nomes associados aos IDs para a tela de
+    # histórico, sem duplicar esses nomes na tabela de eventos.
     local = relationship("Local", foreign_keys=[local_id])
     local_origem = relationship("Local", foreign_keys=[local_origem_id])
     setor_origem = relationship("Setor", foreign_keys=[setor_origem_id])
@@ -99,7 +109,7 @@ class HistoricoMovimentacao(Base):
 
 
 class TransferenciaPendente(Base):
-    """Pedido aguardando decisão do destinatário; não representa custódia concluída."""
+    """Pedido interno ainda sujeito à decisão do destinatário, sem mudar custódia."""
     __tablename__ = "transferencias_pendentes"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -111,7 +121,8 @@ class TransferenciaPendente(Base):
     observacao = Column(String, nullable=True)
     data_hora = Column(String, nullable=False)
 
-    # Cada equipamento pode ter no máximo um pedido aberto, imposto pelo UNIQUE.
+    # UNIQUE também protege contra requisições simultâneas para o mesmo ativo;
+    # aceitar ou recusar remove o pedido desta tabela.
     equipamento = relationship("Equipamento", back_populates="transferencia_pendente")
     entregador = relationship("Usuario", foreign_keys=[entregador_id])
     recebedor = relationship("Usuario", foreign_keys=[responsavel_id])
@@ -120,7 +131,7 @@ class TransferenciaPendente(Base):
 
 
 class RegistroAuditoria(Base):
-    """Ação de gestão ou movimentação registrada sem armazenar credenciais."""
+    """Ação administrativa resumida, sem credenciais ou hashes de credenciais."""
     __tablename__ = "auditoria"
 
     id = Column(Integer, primary_key=True, index=True)

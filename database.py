@@ -1,21 +1,26 @@
+"""Configuração compartilhada do engine e da fábrica de sessões SQLite."""
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-# Base declarativa compartilhada por todos os modelos SQLAlchemy.
+# Todos os modelos herdam de Base; create_all usa esses metadados para criar
+# somente tabelas ausentes, enquanto as alterações de versões antigas ficam em preparar_banco.
 Base = declarative_base()
 
-# SQLite cria o arquivo custodia.db no diretório de execução do servidor.
+# A URL relativa faz o SQLite abrir custodia.db no diretório de execução. Execute
+# o servidor e os comandos administrativos a partir da pasta raiz do projeto.
 DATABASE_URL = "sqlite:///custodia.db"
 
-# Engine mantém a configuração de conexão usada pelo SQLAlchemy. A opção do
-# SQLite permite que conexões sejam usadas em requisições executadas por threads.
+# O engine é compartilhado pelas rotas e mantém o conjunto de conexões. A opção
+# check_same_thread permite que o FastAPI use a conexão SQLite entre suas threads;
+# cada requisição ainda recebe sua própria Session abaixo.
 engine = create_engine(
     DATABASE_URL,
     connect_args={"check_same_thread": False}
 )
 
-# Cada chamada a SessionLocal abre uma sessão; get_db encerra a sessão ao fim
-# da requisição para devolver a conexão ao conjunto de conexões disponíveis.
+# SessionLocal cria sessões sem confirmar alterações automaticamente. As rotas
+# chamam commit/rollback explicitamente; get_db fecha a sessão após cada requisição.
 SessionLocal = sessionmaker(
     bind=engine,
     autoflush=False,

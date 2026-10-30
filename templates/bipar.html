@@ -39,6 +39,7 @@
 
         <input type="hidden" id="equipamento_id" value="{{ equipamento.id }}">
 
+        {# A regra do formulário é escolher um local e exatamente um recebedor: interno ou externo. #}
         <div class="space-y-4">
 
             <div>
@@ -87,11 +88,12 @@
     </div>
 
     <script src="/static/select-busca.js"></script>
+    {# Converter IDs do DOM para números/valores nulos e impedir envios duplicados durante a requisição. #}
     <script>
         let enviandoMovimentacao = false;
         async function registrarMovimentacao() {
             if (enviandoMovimentacao) return;
-            // Os IDs numéricos chegam como texto do HTML; campos opcionais vazios viram null.
+            // Selects HTML entregam texto; normalizar tipos evita enviar strings onde o esquema exige inteiros.
             const equipamento_id = document.getElementById("equipamento_id").value;
 
             const local_id = document.getElementById("local_id").value;
@@ -108,7 +110,7 @@
 
             const observacao = document.getElementById("observacao").value
 
-            // A API também valida esta regra; a checagem aqui dá retorno imediato na tela.
+            // Repetir a regra no cliente melhora o retorno imediato; o servidor continua sendo a validação final.
             if (!local_id) {
                 uiFeedback.notificar("Selecione uma unidade de destino.", "error");
                 return;
@@ -152,7 +154,7 @@
                 observacao : observacao
             };
 
-            // O caminho relativo permite usar a aplicação em qualquer endereço de servidor.
+            // Requisição relativa preserva protocolo, host e porta da página aberta pelo usuário.
             const botao = document.querySelector("button[onclick='registrarMovimentacao()']");
             enviandoMovimentacao = true;
             botao.disabled = true;

@@ -18,6 +18,7 @@
             <h1 id="titulo-login">Entrar com PIN</h1>
             <p class="auth-intro">Informe seu PIN para acessar seus equipamentos e transferências.</p>
 
+            {# O destino opcional é preservado após o PIN, e validado novamente pela rota antes do redirecionamento. #}
             <form action="/login" method="POST" class="auth-form">
                 {% if proxima %}
                 <input type="hidden" name="proxima" value="{{ proxima }}">

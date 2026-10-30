@@ -1,3 +1,6 @@
+/* Regras visuais do combobox criado pelo script select-busca.js. */
+/* Esconde visualmente o select original sem removê-lo da árvore de formulário;
+   sua opção selecionada ainda é enviada ao servidor e consultada pelo JavaScript. */
 .select-original-escondido {
     position: absolute !important;
     width: 1px !important;
@@ -10,6 +13,7 @@
     border: 0 !important;
 }
 
+/* Campo visível que substitui a interação nativa: recebe texto de busca e foco. */
 .select-busca-entrada {
     display: block;
     width: 100%;
@@ -32,6 +36,7 @@
 .select-busca-entrada::placeholder { color: #6b7280; opacity: 1; }
 .select-busca-entrada::-webkit-search-cancel-button { cursor: pointer; }
 
+/* Ícone decorativo; a entrada continua sendo o alvo clicável e acessível. */
 .select-busca-seta {
     position: absolute;
     top: 50%;
@@ -42,6 +47,7 @@
     transform: translateY(-50%);
 }
 
+/* Lista sobreposta ao conteúdo, com rolagem própria para cadastros longos. */
 .select-busca-lista {
     position: absolute;
     top: calc(100% + .3rem);
@@ -59,6 +65,7 @@
 
 .select-busca-lista.hidden { display: none; }
 
+/* Cada opção é um botão para suportar clique e seleção por Enter no script. */
 .select-busca-opcao {
     display: block;
     width: 100%;

@@ -1,2 +1,3 @@
+# Instala requisitos de execução e o cliente HTTP usado pela suíte FastAPI.
 -r requirements.txt
 httpx2==2.16.0

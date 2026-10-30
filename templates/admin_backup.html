@@ -20,6 +20,7 @@
         </div>
     </header>
 
+    {# As ações abaixo são protegidas pela rota administrativa; a interface explica o efeito antes de enviar o banco. #}
     <main class="mx-auto max-w-5xl px-4 py-8 sm:px-8">
         <section class="mb-7">
             <p class="text-xs font-bold uppercase tracking-wider text-blue-700">Proteção dos dados</p>
@@ -29,6 +30,7 @@
 
         {% if mensagem %}<div class="mb-5 rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status">{{ mensagem }}</div>{% endif %}
 
+        {# O primeiro formulário baixa snapshot; o segundo envia arquivo multipart para validação e restauração. #}
         <div class="grid gap-5 lg:grid-cols-2">
             <section class="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
                 <div class="mb-4 flex items-center gap-3"><span class="text-blue-700"><i class="fa-solid fa-download"></i></span><h3 class="text-lg font-bold">Criar uma cópia</h3></div>
@@ -47,6 +49,7 @@
             </section>
         </div>
 
+        {# Esta lista contém apenas cópias da pasta privada, ordenadas pela rota mais recente primeiro. #}
         <section class="mt-7 rounded-2xl bg-white p-5 shadow-sm sm:p-6">
             <div class="mb-4 flex items-center justify-between gap-3"><div><h3 class="text-lg font-bold">Cópias guardadas nesta instalação</h3><p class="mt-1 text-sm text-gray-500">Inclui backups baixados e cópias automáticas anteriores às restaurações.</p></div><span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">{{ backups|length }}</span></div>
             <ul class="divide-y divide-gray-100">
@@ -57,6 +60,7 @@
         </section>
     </main>
     <script src="/static/feedback-ui.js?v=20261029-4"></script>
+    {# Interromper o envio nativo até o administrador confirmar a ação destrutiva. #}
     <script>
         document.getElementById("formRestauracao").addEventListener("submit", async evento => {
             evento.preventDefault();

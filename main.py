@@ -1,3 +1,5 @@
+"""Rotas, autenticação e serviços HTTP do TrackIT."""
+
 from fastapi import FastAPI, Depends, HTTPException, Request, Form, UploadFile, File
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import or_, inspect, text
@@ -25,22 +27,33 @@ import models
 import schemas
 from database import engine, SessionLocal
 
-# Execute com `uvicorn main:app --host 0.0.0.0 --port 8000 --reload` durante o desenvolvimento.
+# Inicialização da aplicação: carregar templates, preparar o esquema compatível
+# do banco, configurar segredos/sessões e publicar arquivos estáticos.
 templates = Jinja2Templates(directory="templates")
 
 def preparar_banco() -> None:
-    """Cria tabelas e aplica migrações incrementais suportadas pelo app."""
+    """Cria tabelas ausentes e completa colunas de versões anteriores.
+
+    A introspecção torna as alterações idempotentes: iniciar o servidor de novo
+    não tenta adicionar uma coluna que já existe. Cada grupo de migrações e o
+    índice de PIN único são aplicados numa única transação.
+    """
+    # create_all não altera tabelas já existentes; as colunas novas ficam no
+    # mapa explícito de migrações abaixo para preservar dados legados.
     models.Base.metadata.create_all(bind=engine)
     colunas = {
         tabela: {coluna["name"] for coluna in inspect(engine).get_columns(tabela)}
         for tabela in ("equipamentos", "usuarios", "locais", "setores", "historico")
     }
+    # Cada valor é SQL fixo do projeto (nomes de tabela/coluna não vêm da entrada
+    # do usuário). A lista também serve como inventário do formato evolutivo.
     migracoes = {
         "equipamentos": {
             "status_transferencia": "ALTER TABLE equipamentos ADD COLUMN status_transferencia VARCHAR NOT NULL DEFAULT 'concluida'",
         },
         "usuarios": {
-            # PINs legados não são promovidos a senha administrativa.
+            # Uma instalação antiga pode não ter esta coluna; deixá-la nula
+            # obriga a configurar uma senha administrativa realmente exclusiva.
             "senha_admin": "ALTER TABLE usuarios ADD COLUMN senha_admin VARCHAR",
             "pin_fingerprint": "ALTER TABLE usuarios ADD COLUMN pin_fingerprint VARCHAR",
             "ativo": "ALTER TABLE usuarios ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT 1",
@@ -58,7 +71,9 @@ def preparar_banco() -> None:
             for coluna, sql in colunas_novas.items():
                 if coluna not in colunas[tabela]:
                     conexao.execute(text(sql))
-        # Corrige instalações que já copiaram o hash do PIN para senha_admin.
+        # Versões antigas chegaram a copiar exatamente o hash do PIN para a
+        # coluna administrativa; limpar apenas hashes idênticos corrige esse
+        # legado sem apagar senhas administrativas exclusivas.
         conexao.execute(text(
             "UPDATE usuarios SET senha_admin = NULL "
             "WHERE admin = 1 AND senha_admin = pin"
@@ -69,12 +84,16 @@ def preparar_banco() -> None:
         ))
 
 
+# A aplicação precisa do esquema atual antes de registrar as rotas e abrir sessões.
 preparar_banco()
 
 app = FastAPI()
 
+# Os templates usam estes caminhos públicos para folhas de estilo, scripts e QR.
 app.mount("/qrcodes", StaticFiles(directory="qrcodes"), name="qrcodes")
 app.mount("/static", StaticFiles(directory="static"), name="static")
+# Em produção a chave vem do ambiente; no desenvolvimento, um arquivo local
+# ignorado pelo Git mantém as sessões válidas entre reinicializações.
 APP_SECRET_KEY = os.environ.get("CUSTODIA_SECRET_KEY")
 AMBIENTE_PRODUCAO = os.environ.get("CUSTODIA_ENV", "development").lower() == "production"
 if APP_SECRET_KEY and len(APP_SECRET_KEY) < 32:
@@ -82,7 +101,8 @@ if APP_SECRET_KEY and len(APP_SECRET_KEY) < 32:
 if not APP_SECRET_KEY and AMBIENTE_PRODUCAO:
     raise RuntimeError("Configure CUSTODIA_SECRET_KEY com pelo menos 32 caracteres aleatórios em produção.")
 if not APP_SECRET_KEY:
-    # Em desenvolvimento, manter uma chave local estável entre reinicializações.
+    # Criar a chave com modo exclusivo evita sobrescrever uma chave existente;
+    # assim, reiniciar o servidor não invalida os cookies de sessão de teste.
     arquivo_chave_local = Path(__file__).with_name(".custodia_dev_secret")
     try:
         with arquivo_chave_local.open("x", encoding="utf-8") as arquivo:
@@ -95,7 +115,8 @@ if not APP_SECRET_KEY:
 
 PUBLIC_BASE_URL = os.environ.get("CUSTODIA_PUBLIC_BASE_URL", "").rstrip("/")
 if not PUBLIC_BASE_URL and not AMBIENTE_PRODUCAO:
-    # Mantém o endereço de rede usado pelas etiquetas existentes neste ambiente.
+    # Valor legado de desenvolvimento para que etiquetas já impressas continuem
+    # apontando para esta instalação; produção exige URL pública HTTPS configurada.
     PUBLIC_BASE_URL = "http://192.168.100.16:8000"
 if AMBIENTE_PRODUCAO and not PUBLIC_BASE_URL.startswith("https://"):
     raise RuntimeError("Configure CUSTODIA_PUBLIC_BASE_URL com uma URL HTTPS acessível aos celulares em produção.")
@@ -108,7 +129,11 @@ app.add_middleware(
 )
 
 def gerar_qrcode_equipamento(equipamento_id: str) -> None:
-    """Gera ou atualiza a etiqueta com o endereço acessível na rede configurada."""
+    """Salva a etiqueta PNG que leva à página de transferência deste equipamento.
+
+    A URL vem da configuração pública, nunca do cabeçalho Host enviado pelo
+    navegador, para evitar gerar etiquetas com endereço controlado pela requisição.
+    """
     if not PUBLIC_BASE_URL:
         return
     etiqueta = qrcode.QRCode(
@@ -121,8 +146,9 @@ def gerar_qrcode_equipamento(equipamento_id: str) -> None:
     etiqueta.make(fit=True)
     etiqueta.make_image(fill_color="black", back_color="white").save(f"qrcodes/{equipamento_id}.png")
 
-# Atualiza etiquetas existentes também, para corrigir URLs geradas por uma
-# configuração de rede anterior quando o servidor for reiniciado.
+# Regenerar os QR existentes permite trocar o endereço público sem recriar os
+# equipamentos. Etiquetas físicas impressas com a URL anterior ainda precisam
+# ser reimpressas pelo administrador.
 db_etiquetas = SessionLocal()
 try:
     ids_equipamentos = [linha[0] for linha in db_etiquetas.query(models.Equipamento.id).all()]
@@ -131,6 +157,8 @@ finally:
 for id_equipamento in ids_equipamentos:
     gerar_qrcode_equipamento(id_equipamento)
 
+# Todas as rotas que mudam dados exigem origem igual ao Host. GET continua livre
+# desse cabeçalho porque deve apenas consultar/renderizar páginas.
 @app.middleware("http")
 async def proteger_csrf(request: Request, call_next):
     if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
@@ -146,26 +174,30 @@ async def proteger_csrf(request: Request, call_next):
 import bcrypt
 
 def gerar_hash(senha_plana: str) -> str:
-    """Gera o hash bcrypt que deve ser armazenado no lugar da senha em texto."""
+    """Gera hash bcrypt com salt aleatório; nunca persista a senha original."""
     senha_bytes = senha_plana.encode('utf-8')
     salt = bcrypt.gensalt()
     hash_bytes = bcrypt.hashpw(senha_bytes, salt)
     return hash_bytes.decode('utf-8')
 
 def verificar_senha(senha_plana: str, senha_criptografada: str) -> bool:
-    """Compara uma senha digitada com o hash bcrypt salvo para o usuário."""
+    """Compara credencial digitada com hash salvo usando a verificação bcrypt."""
     senha_bytes = senha_plana.encode('utf-8')
     hash_bytes = senha_criptografada.encode('utf-8')
     return bcrypt.checkpw(senha_bytes, hash_bytes)
 
 
 def gerar_impressao_pin(pin: str) -> str:
-    """Gera identificador secreto e estável do PIN para permitir unicidade no banco."""
+    """Produz HMAC estável para detectar PIN repetido sem indexar PIN em claro."""
     return hmac.new(APP_SECRET_KEY.encode("utf-8"), pin.encode("utf-8"), "sha256").hexdigest()
 
 
 def validar_pin_disponivel(pin: str, db: Session, usuario_id: int | None = None) -> None:
-    """Rejeita PIN em uso por fingerprint e comparação com hashes de todas as contas."""
+    """Rejeita PIN duplicado, incluindo contas legadas sem impressão HMAC.
+
+    Ao editar, usuario_id exclui o próprio registro da busca; a verificação por
+    bcrypt cobre dados antigos e a impressão acelera cadastros já migrados.
+    """
     candidatos = db.query(models.Usuario).filter(models.Usuario.id != usuario_id).all()
     impressao = gerar_impressao_pin(pin)
     for usuario in candidatos:
@@ -175,7 +207,7 @@ def validar_pin_disponivel(pin: str, db: Session, usuario_id: int | None = None)
             raise HTTPException(status_code=409, detail="Este PIN já está em uso. Escolha outro PIN.")
 
 def get_db():
-    """Fornece uma sessão do banco à rota e sempre a fecha ao terminar."""
+    """Entrega uma sessão por requisição e garante seu fechamento no final."""
     db = SessionLocal()
     try:
         yield db
@@ -184,7 +216,7 @@ def get_db():
 
 
 def conta_admin_ativa(request: Request, db: Session) -> bool:
-    """Confirma que a conta da sessão tem perfil administrativo ativo no banco."""
+    """Revalida no banco o perfil e a ativação, sem confiar só no cookie."""
     usuario_id = request.session.get("usuario_id")
     return bool(usuario_id and db.query(models.Usuario).filter(
         models.Usuario.id == usuario_id,
@@ -194,19 +226,19 @@ def conta_admin_ativa(request: Request, db: Session) -> bool:
 
 
 def usuario_admin_ativo(request: Request, db: Session) -> bool:
-    """Exige autenticação administrativa por senha além do perfil admin ativo."""
+    """Exige PIN autenticado, segunda autenticação admin e conta admin ativa."""
     return bool(request.session.get("admin_autenticado") is True and conta_admin_ativa(request, db))
 
 
 def url_login_admin(destino: str) -> str:
-    """Cria URL de login administrativo com destino interno codificado."""
+    """Monta retorno local após login e troca destino externo por dashboard."""
     from urllib.parse import urlencode
     caminho_seguro = destino if destino.startswith("/") and not destino.startswith("//") and "\\" not in destino else "/dashboard"
     return f"/login-ti?{urlencode({'proxima': caminho_seguro})}"
 
 
 def usuario_ativo(request: Request, db: Session) -> bool:
-    """Confirma que a conta guardada na sessão continua ativa no banco."""
+    """Consulta se a conta da sessão ainda existe e não foi desativada."""
     usuario_id = request.session.get("usuario_id")
     return bool(usuario_id and db.query(models.Usuario).filter(
         models.Usuario.id == usuario_id,
@@ -215,7 +247,7 @@ def usuario_ativo(request: Request, db: Session) -> bool:
 
 
 def exigir_admin(request: Request, db: Session) -> None:
-    """Bloqueia operações administrativas sem uma conta admin ativa."""
+    """Centraliza a barreira de acesso às ações exclusivas do painel admin."""
     if not usuario_admin_ativo(request, db):
         raise HTTPException(status_code=403, detail="Acesso permitido somente para administradores.")
 
@@ -229,7 +261,11 @@ def registrar_auditoria(
     resumo: str,
     alteracoes: dict | None = None,
 ) -> None:
-    """Anexa evento à transação atual, omitindo PINs, senhas e seus hashes."""
+    """Anexa uma trilha à transação corrente sem guardar credenciais.
+
+    A função não confirma o commit: evento e alteração auditada devem ser
+    persistidos juntos, ou ambos descartados se a rota falhar.
+    """
     dados = {"resumo": resumo}
     if alteracoes:
         dados["alteracoes"] = alteracoes
@@ -251,7 +287,11 @@ def consultar_equipamentos(
     filtro_setor: str | None,
     status_equipamento: str,
 ):
-    """Aplica os filtros compartilhados pela dashboard e pela exportação CSV."""
+    """Monta consulta comum ao painel e aos relatórios CSV/Excel.
+
+    Valida o estado e os IDs antes de usá-los; o termo geral pesquisa também
+    relacionamentos e transferências pendentes, não só o nome do ativo.
+    """
     if status_equipamento not in {"ativos", "inativos", "todos"}:
         raise HTTPException(status_code=400, detail="Filtro de status inválido.")
 
@@ -285,7 +325,8 @@ def consultar_equipamentos(
             consulta = consulta.filter(campo == int(valor))
     return consulta
 
-# Cadastros de entidades usadas pelas demais rotas.
+# Cadastros-base: cada rota valida referências ativas antes de persistir IDs que
+# serão usados depois por equipamentos, pessoas e movimentações.
 @app.post("/usuarios")
 def criar_usuario(pacote: schemas.UsuarioCriar, request: Request, db: Session = Depends(get_db)):
     """Cria usuário e armazena credenciais como hashes separados."""
@@ -357,7 +398,8 @@ def criar_setor(pacote: schemas.SetorCriar, request: Request, db: Session = Depe
     db.refresh(novo_setor)
     return novo_setor
 
-# Cadastro do ativo e criação do QR Code impresso na etiqueta.
+# Cadastro de ativos: validar vínculos, criar identificador imutável e gerar a
+# etiqueta QR que abre a tela de transferência para esse identificador.
 @app.post("/equipamentos")
 def criar_equipamento(pacote: schemas.EquipamentoCriar, 
                       request: Request,
@@ -632,7 +674,8 @@ def alterar_status_unidade(unidade_id: int, pacote: schemas.AtivoAtualizar, requ
     """Desativa ou reativa uma unidade sem remover suas referências históricas."""
     return _alterar_status_cadastro(models.Local, unidade_id, pacote.ativo, request, db)
 
-# Transferências internas aguardam o destinatário; saídas externas são imediatas.
+# Movimentações: transferência interna cria um pedido aguardando confirmação;
+# entrega externa grava histórico e altera a custódia na mesma requisição.
 @app.post("/movimentacoes")
 def registrar_movimentacao(pacote: schemas.MovimentacaoCriar, 
                            request: Request,
@@ -670,7 +713,8 @@ def registrar_movimentacao(pacote: schemas.MovimentacaoCriar,
         raise HTTPException(status_code=400, detail="Você já é o responsável atual deste equipamento.")
 
     if pacote.responsavel_id is not None:
-        # Em transferências internas, o estado atual só muda depois do aceite.
+        # Guardar somente o pedido nesta etapa impede que o inventário mostre o
+        # destinatário como responsável antes de ele aceitar a entrega.
         pedido = models.TransferenciaPendente(
             equipamento_id=pacote.equipamento_id,
             entregador_id=usuario_logado,
@@ -696,7 +740,8 @@ def registrar_movimentacao(pacote: schemas.MovimentacaoCriar,
             },
         )
     else:
-        # Destinatários externos não têm conta para aceitar dentro do sistema.
+        # Como o recebedor externo não tem conta para confirmar, registrar a
+        # saída e atualizar a custódia imediatamente, preservando-a no histórico.
         novo_historico = models.HistoricoMovimentacao(
             **pacote.model_dump(),
             data_hora=agora,
@@ -727,7 +772,8 @@ def registrar_movimentacao(pacote: schemas.MovimentacaoCriar,
 
     return {"mensagem": "Transferência enviada para aceite." if pacote.responsavel_id else "Movimentação registrada com sucesso!", "data": agora}
 
-# Somente o destinatário do pedido pode aceitar ou recusar a transferência.
+# Resposta ao pedido pendente: ambas as rotas conferem sessão ativa e destinatário;
+# aceitar atualiza custódia e cria histórico, enquanto recusar mantém a custódia.
 @app.post("/transferencias/{transferencia_id}/aceitar")
 def aceitar_transferencia(transferencia_id: int, request: Request, db: Session = Depends(get_db)):
     """Confirma pedido apenas para o destinatário e então atualiza custódia e histórico."""
@@ -799,7 +845,8 @@ def recusar_transferencia(transferencia_id: int, request: Request, db: Session =
     db.commit()
     return {"mensagem": "Transferência recusada."}
 
-# Páginas acessadas pelos funcionários e pela equipe administrativa.
+# Páginas da aplicação: área pessoal para funcionários autenticados e inventário,
+# histórico e administração para contas com a segunda autenticação concluída.
 @app.get("/bipar/{equipamento_id}")
 def tela_bipar(
     equipamento_id: str, 
@@ -914,7 +961,11 @@ def exportar_relatorio_equipamentos(
     busca_lista: str | None = None,
     db: Session = Depends(get_db),
 ):
-    """Baixa como CSV os equipamentos correspondentes aos filtros informados."""
+    """Exporta o inventário filtrado como CSV compatível com planilhas.
+
+    Os filtros de inventário reduzem o conjunto; busca_lista reproduz a busca
+    local da tabela. Cada célula é protegida contra execução como fórmula.
+    """
     exigir_admin(request, db)
     equipamentos = consultar_equipamentos(
         db, busca, filtro_local, filtro_usuario, filtro_setor, status_equipamento
@@ -937,11 +988,14 @@ def exportar_relatorio_equipamentos(
     equipamentos = equipamentos.order_by(models.Equipamento.nome).all()
 
     def proteger_formula_planilha(valor) -> str:
+        """Prefixa com apóstrofo texto que planilhas poderiam avaliar como fórmula."""
         texto = "" if valor is None else str(valor)
         if texto.lstrip().startswith(("=", "+", "-", "@")):
             return "'" + texto
         return texto
 
+    # newline vazio evita linhas extras no Windows; o BOM UTF-8 ajuda planilhas
+    # comuns a reconhecer os acentos dos dados em português.
     arquivo = io.StringIO(newline="")
     escritor = csv.writer(arquivo)
     escritor.writerow([
@@ -988,7 +1042,7 @@ def exportar_excel_equipamentos(
     busca_lista: str | None = None,
     db: Session = Depends(get_db),
 ):
-    """Gera uma planilha Excel formatada com os filtros atuais do inventário."""
+    """Gera planilha formatada com filtros, totais e dados do inventário."""
     exigir_admin(request, db)
     consulta = consultar_equipamentos(
         db, busca, filtro_local, filtro_usuario, filtro_setor, status_equipamento
@@ -1012,6 +1066,7 @@ def exportar_excel_equipamentos(
 
     import xlsxwriter
 
+    # Gerar o Workbook em memória evita deixar arquivos temporários no servidor.
     planilha = io.BytesIO()
     pasta = xlsxwriter.Workbook(planilha, {"in_memory": True})
     folha = pasta.add_worksheet("Inventário")
@@ -1020,6 +1075,8 @@ def exportar_excel_equipamentos(
     folha.set_zoom(85)
     folha.freeze_panes(5, 0)
 
+    # Formatos de célula compartilhados garantem aparência consistente; as
+    # variantes pares/ímpares facilitam acompanhar cada linha da tabela.
     azul = "#376DA8"
     titulo = pasta.add_format({"bold": True, "font_size": 18, "font_color": "#FFFFFF", "bg_color": "#26384A", "valign": "vcenter"})
     subtitulo = pasta.add_format({"font_size": 10, "font_color": "#596579", "bg_color": "#F5F7FA", "valign": "vcenter"})
@@ -1032,12 +1089,16 @@ def exportar_excel_equipamentos(
     status_ativo = pasta.add_format({"font_color": "#245A79", "bg_color": "#EAF1F9", "bold": True, "valign": "top"})
     status_inativo = pasta.add_format({"font_color": "#596579", "bg_color": "#EEF1F5", "bold": True, "valign": "top"})
 
+    # Títulos, larguras e valores abaixo usam a mesma ordem de colunas; mantenha
+    # essas listas alinhadas ao adicionar ou remover um campo do relatório.
     colunas = [
         "Equipamento", "Patrimônio", "Número de série", "Situação", "Unidade",
         "Setor", "Responsável", "Recebedor externo", "Transferência",
         "Última movimentação", "Observações", "Identificador",
     ]
     larguras = [30, 18, 21, 14, 25, 22, 27, 25, 39, 23, 42, 38]
+    # As primeiras linhas resumem filtros e totais; os cabeçalhos começam na
+    # linha 5, que também permanece visível com freeze_panes durante a rolagem.
     folha.merge_range(0, 0, 0, len(colunas) - 1, "TrackIT  |  Inventário de equipamentos", titulo)
     folha.set_row(0, 36)
     situacoes = {"ativos": "Ativos", "inativos": "Inativos", "todos": "Todos"}
@@ -1065,6 +1126,8 @@ def exportar_excel_equipamentos(
     for indice, largura in enumerate(larguras):
         folha.set_column(indice, indice, largura)
 
+    # Escreva todas as células como texto para que dados cadastrados nunca sejam
+    # interpretados como fórmulas ao abrir a planilha.
     for deslocamento, equipamento in enumerate(equipamentos, start=1):
         linha = linha_cabecalho + deslocamento
         par = deslocamento % 2 == 1
@@ -1097,6 +1160,8 @@ def exportar_excel_equipamentos(
     folha.set_margins(0.25, 0.25, 0.5, 0.5)
     folha.set_header("&LTrackIT&RInventário de equipamentos")
     folha.set_footer("&LPágina &P de &N&RGerado pelo TrackIT")
+    # O Workbook precisa ser fechado para finalizar o conteúdo do buffer antes
+    # de enviar a resposta ao navegador.
     pasta.close()
 
     nome_arquivo = f"trackit_inventario_{datetime.now():%Y%m%d}.xlsx"
@@ -1393,7 +1458,8 @@ def validar_login(
 def tela_login_ti(request: Request):
     """Exibe o formulário de login administrativo por usuário e senha."""
     proxima = request.query_params.get("proxima")
-    # O redirecionamento rápido só acontece para quem já autenticou com a senha admin.
+    # A autenticação por PIN dá acesso apenas à área pessoal; só a sessão marcada
+    # depois da senha admin pode pular esta etapa e abrir o painel.
     if request.session.get("usuario_id") and request.session.get("admin_autenticado") is True:
         return RedirectResponse(url="/dashboard", status_code=303)
     return templates.TemplateResponse(request=request, name="login_ti.html", context={
@@ -1411,9 +1477,11 @@ def caminho_banco_dados() -> Path:
 
 
 def criar_backup_sqlite(destino: Path) -> None:
-    """Gera uma cópia consistente do banco, incluindo transações confirmadas."""
+    """Usa a API de backup do SQLite para copiar transações confirmadas."""
     origem = caminho_banco_dados()
     destino.parent.mkdir(parents=True, exist_ok=True)
+    # A API nativa de backup também trata o journal do SQLite; copiar o arquivo
+    # com shutil durante gravações poderia produzir um snapshot inconsistente.
     with closing(sqlite3.connect(origem)) as conexao_origem, closing(sqlite3.connect(destino)) as conexao_destino:
         conexao_origem.backup(conexao_destino)
 
@@ -1461,7 +1529,11 @@ def restaurar_backup(
     arquivo: UploadFile = File(...),
     db: Session = Depends(get_db),
 ):
-    """Valida um banco enviado e o restaura com snapshot prévio e retorno em caso de falha."""
+    """Valida, salva o estado atual e troca o banco com rollback em caso de erro.
+
+    O upload é limitado em tamanho, validado como SQLite íntegro e inspecionado
+    quanto às tabelas e colunas necessárias antes de substituir qualquer dado.
+    """
     exigir_admin(request, db)
     nome_original = Path(arquivo.filename or "").name
     if Path(nome_original).suffix.lower() not in {".db", ".sqlite", ".sqlite3"}:
@@ -1470,6 +1542,8 @@ def restaurar_backup(
     banco = caminho_banco_dados()
     pasta_backups = banco.parent / ".trackit_backups"
     pasta_backups.mkdir(parents=True, exist_ok=True)
+    # O temporário fica no mesmo diretório para permitir troca atômica no volume
+    # local. O bloco finally remove uploads que não chegaram a ser instalados.
     temporario = None
     try:
         with tempfile.NamedTemporaryFile(prefix="trackit_upload_", suffix=".db", dir=banco.parent, delete=False) as saida:
@@ -1481,6 +1555,8 @@ def restaurar_backup(
                     raise HTTPException(status_code=413, detail="O arquivo de backup excede o limite de 100 MB.")
                 saida.write(trecho)
 
+        # Verificar a assinatura evita tentar abrir como banco um arquivo apenas
+        # renomeado para .db, antes da inspeção detalhada da estrutura SQLite.
         with temporario.open("rb") as entrada:
             if entrada.read(16) != b"SQLite format 3\x00":
                 raise HTTPException(status_code=400, detail="O arquivo enviado não é um banco SQLite válido.")
@@ -1504,6 +1580,8 @@ def restaurar_backup(
         except sqlite3.DatabaseError as erro:
             raise HTTPException(status_code=400, detail="Não foi possível ler o banco enviado.") from erro
 
+        # Criar snapshot anterior à troca fornece o arquivo de rollback se o
+        # banco recebido não puder ser migrado para o esquema atual.
         nome_previo = f"trackit_pre-restauracao_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.db"
         backup_previo = pasta_backups / nome_previo
         db.flush()
@@ -1533,6 +1611,8 @@ def restaurar_backup(
                 auditoria.commit()
         finally:
             auditoria.close()
+        # A cópia restaurada pode ter outras contas e credenciais; exigir login
+        # novamente impede que a sessão anterior continue apontando para ela.
         request.session.clear()
         return RedirectResponse(url="/login-ti?restaurado=1", status_code=303)
     finally:
