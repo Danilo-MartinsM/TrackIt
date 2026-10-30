@@ -121,7 +121,7 @@ PUBLIC_BASE_URL = os.environ.get("CUSTODIA_PUBLIC_BASE_URL", "").rstrip("/")
 if not PUBLIC_BASE_URL and not AMBIENTE_PRODUCAO:
     # Valor legado de desenvolvimento para que etiquetas já impressas continuem
     # apontando para esta instalação; produção exige URL pública HTTPS configurada.
-    PUBLIC_BASE_URL = "http://192.168.100.16:8000"
+    PUBLIC_BASE_URL = "https://custodia-de-equipamentos.onrender.com"
 if AMBIENTE_PRODUCAO and not PUBLIC_BASE_URL.startswith("https://"):
     raise RuntimeError("Configure CUSTODIA_PUBLIC_BASE_URL com uma URL HTTPS acessível aos celulares em produção.")
 app.add_middleware(
