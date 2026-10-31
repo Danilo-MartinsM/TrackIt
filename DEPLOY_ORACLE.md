@@ -193,5 +193,6 @@ sudo docker compose up -d --build
 O volume `trackit-data` persiste o SQLite entre reinícios e reconstruções do
 container. O volume Docker `caddy_data` preserva os certificados HTTPS.
 cd ~/custodia_de_equipamentos
-git pull
+git pull --ff-only
 sudo docker compose up -d --build
+sudo docker compose ps
