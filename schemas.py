@@ -16,7 +16,7 @@ class UsuarioCriar(BaseModel):
     """Contrato da conta: PIN pessoal e senha administrativa separada se admin."""
     nome : str = Field(min_length=1, max_length=200)
     username : str
-    pin : str = Field(pattern=r"^[0-9]{4,6}$")
+    pin : str = Field(pattern=r"^[0-9]{4}$")
     senha_admin : str | None = None
     local_id : int
     setor_id : int | None = None
@@ -65,7 +65,7 @@ class UsuarioAdminEditar(BaseModel):
     local_id: int
     setor_id: int | None = None
     admin: bool = False
-    pin: str | None = Field(default=None, pattern=r"^[0-9]{4,6}$")
+    pin: str | None = Field(default=None, pattern=r"^[0-9]{4}$")
     senha_admin: str | None = None
 
 

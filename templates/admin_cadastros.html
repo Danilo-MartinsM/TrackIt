@@ -81,7 +81,7 @@
                 <div class="grid gap-5 sm:grid-cols-2">
                     <label class="text-sm font-semibold text-gray-700">Nome completo<input name="nome" required class="campo-form" placeholder="Ex.: Ana Silva"></label>
                     <label class="text-sm font-semibold text-gray-700">Nome de usuário<input name="username" required class="campo-form" autocomplete="off" placeholder="Ex.: ana.silva"></label>
-                    <label class="text-sm font-semibold text-gray-700">PIN pessoal<input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" required class="campo-form" placeholder="PIN de acesso"></label>
+                    <label class="text-sm font-semibold text-gray-700">PIN pessoal<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required class="campo-form" placeholder="4 números"></label>
                     <label class="text-sm font-semibold text-gray-700">Unidade<select data-busca name="local_id" required class="campo-form"><option value="">Selecione uma unidade</option>{% for local in locais %}<option value="{{ local.id }}">{{ local.nome }}</option>{% endfor %}</select></label>
                     <label class="text-sm font-semibold text-gray-700">Setor<select data-busca name="setor_id" class="campo-form"><option value="">Sem setor</option>{% for setor in setores %}<option value="{{ setor.id }}">{{ setor.nome }}</option>{% endfor %}</select></label>
                 </div>

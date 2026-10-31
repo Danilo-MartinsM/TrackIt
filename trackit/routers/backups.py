@@ -41,6 +41,63 @@ def criar_backup_sqlite(destino: Path) -> None:
         conexao_origem.backup(conexao_destino)
 
 
+def _validar_backup(temporario: Path) -> None:
+    """Valida assinatura, integridade e estrutura mínima antes da troca."""
+    with temporario.open("rb") as entrada:
+        if entrada.read(16) != b"SQLite format 3\x00":
+            raise HTTPException(status_code=400, detail="O arquivo enviado não é um banco SQLite válido.")
+
+    colunas_necessarias = {
+        "usuarios": {"id", "nome", "username", "pin", "local_id", "admin"},
+        "equipamentos": {"id", "nome", "local_atual_id", "responsavel_atual_id", "setor_atual_id", "ativo"},
+        "locais": {"id", "nome"},
+        "setores": {"id", "nome"},
+    }
+    try:
+        with closing(sqlite3.connect(f"file:{temporario.as_posix()}?mode=ro", uri=True)) as validacao:
+            if validacao.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise HTTPException(status_code=400, detail="O banco enviado está corrompido.")
+            tabelas = {linha[0] for linha in validacao.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if not set(colunas_necessarias).issubset(tabelas):
+                raise HTTPException(status_code=400, detail="O arquivo não contém as tabelas necessárias do TrackIT.")
+            for tabela, necessarias in colunas_necessarias.items():
+                presentes = {coluna[1] for coluna in validacao.execute(f"PRAGMA table_info({tabela})")}
+                if not necessarias.issubset(presentes):
+                    raise HTTPException(status_code=400, detail="O banco enviado não tem uma estrutura compatível com o TrackIT.")
+    except sqlite3.DatabaseError as erro:
+        raise HTTPException(status_code=400, detail="Não foi possível ler o banco enviado.") from erro
+
+
+def _instalar_backup(temporario: Path, banco: Path, backup_previo: Path) -> None:
+    """Troca o banco, aplica migrações e restaura snapshot caso migração falhe."""
+    engine.dispose()
+    for sufixo in ("-wal", "-shm"):
+        Path(f"{banco}{sufixo}").unlink(missing_ok=True)
+    os.replace(temporario, banco)
+    try:
+        preparar_banco()
+    except Exception as erro:
+        engine.dispose()
+        restauracao_segura = banco.with_name(f"{banco.name}.rollback")
+        shutil.copy2(backup_previo, restauracao_segura)
+        os.replace(restauracao_segura, banco)
+        preparar_banco()
+        raise HTTPException(status_code=400, detail="A restauração falhou; os dados anteriores foram recuperados.") from erro
+
+
+def _registrar_restauracao(request: Request, nome_previo: str) -> None:
+    """Registra a restauração usando uma sessão nova após a troca do banco."""
+    auditoria = SessionLocal()
+    try:
+        usuario_id = request.session.get("usuario_id")
+        if usuario_id and auditoria.query(models.Usuario.id).filter(models.Usuario.id == usuario_id).first():
+            registrar_auditoria(auditoria, request, "Restauração", "Banco de dados", nome_previo,
+                                "Restauração concluída; cópia anterior salva automaticamente.")
+            auditoria.commit()
+    finally:
+        auditoria.close()
+
+
 @router.get("/admin/backup")
 def tela_backup(request: Request, db: Session = Depends(get_db)):
     """Mostra as ações de backup e restauração somente para admins autenticados."""
@@ -110,30 +167,7 @@ def restaurar_backup(
                     raise HTTPException(status_code=413, detail="O arquivo de backup excede o limite de 100 MB.")
                 saida.write(trecho)
 
-        # Verificar a assinatura evita tentar abrir como banco um arquivo apenas
-        # renomeado para .db, antes da inspeção detalhada da estrutura SQLite.
-        with temporario.open("rb") as entrada:
-            if entrada.read(16) != b"SQLite format 3\x00":
-                raise HTTPException(status_code=400, detail="O arquivo enviado não é um banco SQLite válido.")
-        try:
-            with closing(sqlite3.connect(f"file:{temporario.as_posix()}?mode=ro", uri=True)) as validacao:
-                if validacao.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-                    raise HTTPException(status_code=400, detail="O banco enviado está corrompido.")
-                tabelas = {linha[0] for linha in validacao.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-                if not {"usuarios", "equipamentos", "locais", "setores"}.issubset(tabelas):
-                    raise HTTPException(status_code=400, detail="O arquivo não contém as tabelas necessárias do TrackIT.")
-                colunas_necessarias = {
-                    "usuarios": {"id", "nome", "username", "pin", "local_id", "admin"},
-                    "equipamentos": {"id", "nome", "local_atual_id", "responsavel_atual_id", "setor_atual_id", "ativo"},
-                    "locais": {"id", "nome"},
-                    "setores": {"id", "nome"},
-                }
-                for tabela, necessarias in colunas_necessarias.items():
-                    presentes = {coluna[1] for coluna in validacao.execute(f"PRAGMA table_info({tabela})")}
-                    if not necessarias.issubset(presentes):
-                        raise HTTPException(status_code=400, detail="O banco enviado não tem uma estrutura compatível com o TrackIT.")
-        except sqlite3.DatabaseError as erro:
-            raise HTTPException(status_code=400, detail="Não foi possível ler o banco enviado.") from erro
+        _validar_backup(temporario)
 
         # Criar snapshot anterior à troca fornece o arquivo de rollback se o
         # banco recebido não puder ser migrado para o esquema atual.
@@ -142,30 +176,9 @@ def restaurar_backup(
         db.flush()
         criar_backup_sqlite(backup_previo)
         db.close()
-        engine.dispose()
-        for sufixo in ("-wal", "-shm"):
-            Path(f"{banco}{sufixo}").unlink(missing_ok=True)
-        os.replace(temporario, banco)
+        _instalar_backup(temporario, banco, backup_previo)
         temporario = None
-        try:
-            preparar_banco()
-        except Exception as erro:
-            engine.dispose()
-            restauracao_segura = banco.with_name(f"{banco.name}.rollback")
-            shutil.copy2(backup_previo, restauracao_segura)
-            os.replace(restauracao_segura, banco)
-            preparar_banco()
-            raise HTTPException(status_code=400, detail="A restauração falhou; os dados anteriores foram recuperados.") from erro
-
-        auditoria = SessionLocal()
-        try:
-            usuario_id = request.session.get("usuario_id")
-            if usuario_id and auditoria.query(models.Usuario.id).filter(models.Usuario.id == usuario_id).first():
-                registrar_auditoria(auditoria, request, "Restauração", "Banco de dados", nome_previo,
-                                    "Restauração concluída; cópia anterior salva automaticamente.")
-                auditoria.commit()
-        finally:
-            auditoria.close()
+        _registrar_restauracao(request, nome_previo)
         # A cópia restaurada pode ter outras contas e credenciais; exigir login
         # novamente impede que a sessão anterior continue apontando para ela.
         request.session.clear()

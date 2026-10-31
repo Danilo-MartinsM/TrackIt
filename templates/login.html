@@ -30,7 +30,7 @@
                 {% endif %}
                 <div class="auth-field">
                     <label for="pin">PIN pessoal</label>
-                    <input id="pin" type="password" name="pin" required maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" placeholder="••••">
+                    <input id="pin" type="password" name="pin" required minlength="4" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" autocomplete="one-time-code" placeholder="••••">
                 </div>
 
                 {% if erro %}

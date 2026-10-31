@@ -31,30 +31,25 @@ def tela_login(
 @router.post("/login")
 def validar_login(
     request: Request,
-    pin: str = Form(..., min_length=4, max_length=6, pattern=r"^[0-9]{4,6}$"),
+    pin: str = Form(..., min_length=4, max_length=4, pattern=r"^[0-9]{4}$"),
     proxima: str | None = Form(None),
     db: Session = Depends(get_db)
 ):
     """Localiza o usuário cujo PIN corresponde e cria a sessão autenticada."""
     usuarios = db.query(models.Usuario).filter(models.Usuario.ativo.is_(True)).all()
-
-    usuario_autenticado = None
-
-    for usuario in usuarios:
-        valido = verificar_senha(pin, usuario.pin)
-        if valido == True:
-            usuario_autenticado = usuario
-            break    
+    usuario_autenticado = next(
+        (usuario for usuario in usuarios if verificar_senha(pin, usuario.pin)),
+        None,
+    )
     if usuario_autenticado is None:
         return templates.TemplateResponse(
-        request=request,
-        name="login.html",
+            request=request,
+            name="login.html",
             context={
-        "request": request,
-        "erro": "Usuário ou senha incorretos!",
-        "proxima": proxima
-    }
-    )
+                "erro": "Usuário ou senha incorretos!",
+                "proxima": proxima,
+            },
+        )
     request.session.clear()
     request.session["usuario_id"] = usuario_autenticado.id
     request.session["usuario_nome"] = usuario_autenticado.nome

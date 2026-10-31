@@ -25,6 +25,6 @@ if not APP_SECRET_KEY:
 
 PUBLIC_BASE_URL = os.environ.get("CUSTODIA_PUBLIC_BASE_URL", "").rstrip("/")
 if not PUBLIC_BASE_URL and not AMBIENTE_PRODUCAO:
-    PUBLIC_BASE_URL = "https://custodia-de-equipamentos.onrender.com"
-if AMBIENTE_PRODUCAO and not PUBLIC_BASE_URL.startswith("https://"):
+    PUBLIC_BASE_URL = "https://trackit-app.duckdns.org/"
+if AMBIENTE_PRODUCAO and not PUBLIC_BASE_URL.startswith("https://trackit-app.duckdns.org/"):
     raise RuntimeError("Configure CUSTODIA_PUBLIC_BASE_URL com uma URL HTTPS acessível aos celulares em produção.")

@@ -31,5 +31,23 @@ class EquipamentoEditarTests(unittest.TestCase):
             schemas.EquipamentoEditar(nome="n" * 201)
 
 
+class PinTests(unittest.TestCase):
+    """PINs aceitam exclusivamente quatro algarismos decimais."""
+
+    def test_usuario_aceita_pin_de_quatro_digitos(self):
+        dados = schemas.UsuarioCriar(nome="Ana", username="ana", pin="0123", local_id=1)
+        self.assertEqual(dados.pin, "0123")
+
+    def test_usuario_rejeita_pin_com_tamanho_ou_caracteres_invalidos(self):
+        for pin in ("123", "12345", "12a4", "12-4", "１２３４"):
+            with self.subTest(pin=pin), self.assertRaises(ValidationError):
+                schemas.UsuarioCriar(nome="Ana", username="ana", pin=pin, local_id=1)
+
+    def test_edicao_rejeita_pin_com_tamanho_ou_caracteres_invalidos(self):
+        for pin in ("123", "12345", "12a4", "12-4", "１２３４"):
+            with self.subTest(pin=pin), self.assertRaises(ValidationError):
+                schemas.UsuarioAdminEditar(nome="Ana", username="ana", local_id=1, pin=pin)
+
+
 if __name__ == "__main__":
     unittest.main()

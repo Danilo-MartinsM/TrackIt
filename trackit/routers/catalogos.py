@@ -11,7 +11,8 @@ import schemas
 from trackit.config import PUBLIC_BASE_URL
 from trackit.database import get_db
 from trackit.security import (conta_admin_ativa, exigir_admin, gerar_hash, gerar_impressao_pin,
-                              url_login_admin, usuario_admin_ativo, validar_pin_disponivel)
+                              url_login_admin, usuario_admin_ativo, validar_pin_disponivel,
+                              verificar_senha)
 from trackit.services import gerar_qrcode_equipamento, registrar_auditoria
 from trackit.templates import templates
 
@@ -29,6 +30,8 @@ def criar_usuario(pacote: schemas.UsuarioCriar, request: Request, db: Session = 
         raise HTTPException(status_code=400, detail="Informe uma senha administrativa para a conta admin.")
     if pacote.senha_admin and len(pacote.senha_admin) < 8:
         raise HTTPException(status_code=400, detail="A senha administrativa deve ter pelo menos 8 caracteres.")
+    if pacote.senha_admin and pacote.senha_admin == pacote.pin:
+        raise HTTPException(status_code=400, detail="A senha administrativa deve ser diferente do PIN pessoal.")
     validar_pin_disponivel(pacote.pin, db)
     if not db.query(models.Local).filter(models.Local.id == pacote.local_id, models.Local.ativo.is_(True)).first():
         raise HTTPException(status_code=400, detail="Selecione uma unidade ativa.")
@@ -205,6 +208,8 @@ def atualizar_usuario_admin(
         raise HTTPException(status_code=400, detail="Peça para outro administrador alterar sua permissão.")
     if pacote.senha_admin and len(pacote.senha_admin) < 8:
         raise HTTPException(status_code=400, detail="A senha administrativa deve ter pelo menos 8 caracteres.")
+    if pacote.senha_admin and pacote.pin and pacote.senha_admin == pacote.pin:
+        raise HTTPException(status_code=400, detail="A senha administrativa deve ser diferente do PIN pessoal.")
     if pacote.local_id and not db.query(models.Local).filter(models.Local.id == pacote.local_id).first():
         raise HTTPException(status_code=400, detail="Unidade não encontrada.")
     if pacote.setor_id and not db.query(models.Setor).filter(models.Setor.id == pacote.setor_id).first():
@@ -243,6 +248,8 @@ def atualizar_usuario_admin(
     usuario.admin = pacote.admin
     if pacote.pin:
         validar_pin_disponivel(pacote.pin, db, usuario_id=usuario_id)
+        if pacote.admin and verificar_senha(pacote.pin, usuario.senha_admin or ""):
+            raise HTTPException(status_code=400, detail="A senha administrativa deve ser diferente do PIN pessoal.")
         usuario.pin = gerar_hash(pacote.pin)
         usuario.pin_fingerprint = gerar_impressao_pin(pacote.pin)
     if pacote.admin:
