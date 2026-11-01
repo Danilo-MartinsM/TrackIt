@@ -18,7 +18,7 @@ from itsdangerous import TimestampSigner
 # atual. Preparar cópias temporárias antes de importá-la impede tocar nos dados reais.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 TEST_ROOT = Path(tempfile.mkdtemp(prefix="custodia-test-"))
-for pasta in ("templates", "static", "qrcodes"):
+for pasta in ("templates", "static", "qrcodes", "favicon_io"):
     shutil.copytree(PROJECT_ROOT / pasta, TEST_ROOT / pasta)
 sys.path.insert(0, str(PROJECT_ROOT))
 os.chdir(TEST_ROOT)
