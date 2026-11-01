@@ -180,10 +180,11 @@ Crie uma cópia consistente do SQLite a qualquer momento:
 sudo docker compose exec -T trackit python /app/scripts/backup_sqlite.py
 ```
 
-Os arquivos ficam em `trackit-data/backups/`, fora do container. Baixe cópias
-para outro local regularmente; também é possível baixar um backup pela tela
-administrativa do TrackIT. Para atualizar o código, mantenha o banco e o `.env`
-e execute:
+Os arquivos ficam em `trackit-data/backups/`, no volume persistente, e também
+aparecem na lista da tela administrativa. Backups antigos em
+`trackit-data/.trackit_backups/` continuam disponíveis na mesma tela. Baixe
+cópias para outro local regularmente. Para atualizar o código, mantenha o
+banco e o `.env` e execute:
 
 ```bash
 git pull

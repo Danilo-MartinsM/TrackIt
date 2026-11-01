@@ -79,9 +79,10 @@ ela não puder ser inferida dos registros disponíveis.
 Na página `/admin/backup`, um administrador pode baixar uma cópia SQLite ou
 restaurar um arquivo `.db`, `.sqlite` ou `.sqlite3` de até 100 MB. A restauração
 valida a integridade do arquivo, salva automaticamente os dados atuais em
-`.trackit_backups` e encerra a sessão para exigir novo login. Proteja essa pasta
-com os mesmos cuidados do banco principal; ela contém dados e credenciais
-protegidos por hash.
+`backups` e encerra a sessão para exigir novo login. Backups antigos em
+`.trackit_backups` continuam disponíveis pela tela. Proteja essas pastas com os
+mesmos cuidados do banco principal; elas contêm dados e credenciais protegidos
+por hash.
 
 Na área pessoal, transferências recebidas são atualizadas automaticamente a
 cada 45 segundos enquanto a página está visível.

@@ -31,6 +31,33 @@ def caminho_banco_dados() -> Path:
     return Path(banco).resolve()
 
 
+def pastas_backups() -> tuple[Path, Path]:
+    """Retorna a pasta atual e a pasta antiga para preservar cópias existentes."""
+    pai = caminho_banco_dados().parent
+    return pai / "backups", pai / ".trackit_backups"
+
+
+def listar_backups() -> list[Path]:
+    """Lista as cópias atuais e legadas, da mais recente para a mais antiga."""
+    arquivos = [
+        arquivo
+        for pasta in pastas_backups()
+        if pasta.exists()
+        for arquivo in pasta.glob("trackit_*.db")
+        if arquivo.is_file()
+    ]
+    return sorted(arquivos, key=lambda item: item.stat().st_mtime, reverse=True)
+
+
+def localizar_backup(nome: str) -> Path | None:
+    """Resolve um nome validado nas pastas permitidas de backup."""
+    for pasta in pastas_backups():
+        arquivo = pasta / nome
+        if arquivo.is_file():
+            return arquivo
+    return None
+
+
 def criar_backup_sqlite(destino: Path) -> None:
     """Usa a API de backup do SQLite para copiar transações confirmadas."""
     origem = caminho_banco_dados()
@@ -102,12 +129,10 @@ def _registrar_restauracao(request: Request, nome_previo: str) -> None:
 def tela_backup(request: Request, db: Session = Depends(get_db)):
     """Mostra as ações de backup e restauração somente para admins autenticados."""
     exigir_admin(request, db)
-    pasta = caminho_banco_dados().parent / ".trackit_backups"
-    arquivos = sorted(pasta.glob("trackit_*.db"), key=lambda item: item.stat().st_mtime, reverse=True) if pasta.exists() else []
     return templates.TemplateResponse(
         request=request,
         name="admin_backup.html",
-        context={"backups": arquivos, "mensagem": request.query_params.get("mensagem")},
+        context={"backups": listar_backups(), "mensagem": request.query_params.get("mensagem")},
     )
 
 
@@ -116,7 +141,7 @@ def baixar_backup(request: Request, db: Session = Depends(get_db)):
     """Cria e envia um snapshot baixável do banco para o administrador."""
     exigir_admin(request, db)
     nome = f"trackit_backup_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.db"
-    destino = caminho_banco_dados().parent / ".trackit_backups" / nome
+    destino = pastas_backups()[0] / nome
     criar_backup_sqlite(destino)
     registrar_auditoria(db, request, "Backup", "Banco de dados", nome, "Backup do banco baixado.")
     db.commit()
@@ -129,8 +154,8 @@ def baixar_backup_salvo(nome: str, request: Request, db: Session = Depends(get_d
     exigir_admin(request, db)
     if Path(nome).name != nome or not nome.startswith("trackit_") or not nome.endswith(".db"):
         raise HTTPException(status_code=404, detail="Backup não encontrado.")
-    arquivo = caminho_banco_dados().parent / ".trackit_backups" / nome
-    if not arquivo.is_file():
+    arquivo = localizar_backup(nome)
+    if arquivo is None:
         raise HTTPException(status_code=404, detail="Backup não encontrado.")
     return FileResponse(arquivo, media_type="application/vnd.sqlite3", filename=nome)
 
@@ -152,7 +177,7 @@ def restaurar_backup(
         raise HTTPException(status_code=400, detail="Selecione um arquivo .db, .sqlite ou .sqlite3.")
 
     banco = caminho_banco_dados()
-    pasta_backups = banco.parent / ".trackit_backups"
+    pasta_backups = pastas_backups()[0]
     pasta_backups.mkdir(parents=True, exist_ok=True)
     # O temporário fica no mesmo diretório para permitir troca atômica no volume
     # local. O bloco finally remove uploads que não chegaram a ser instalados.
