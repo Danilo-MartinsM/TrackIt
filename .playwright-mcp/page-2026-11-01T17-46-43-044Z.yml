@@ -1,0 +1,414 @@
+- generic [active] [ref=f9e1]:
+  - banner [ref=f9e2]:
+    - generic [ref=f9e3]:
+      - button "Abrir menu" [ref=f9e4]:
+        - generic [ref=f9e5]: 
+      - heading "TrackIT · Painel de ativos" [level=1] [ref=f9e6]
+      - link " Minha área" [ref=f9e8] [cursor=pointer]:
+        - /url: /minha-area
+        - generic [ref=f9e9]: 
+        - text: Minha área
+  - complementary "Menu administrativo" [ref=f9e10]:
+    - generic [ref=f9e11]:
+      - generic [ref=f9e12]:
+        - paragraph [ref=f9e13]: TrackIT
+        - heading "Menu administrativo" [level=2] [ref=f9e14]
+      - button "Fechar menu" [ref=f9e15]:
+        - generic [ref=f9e16]: 
+    - navigation [ref=f9e17]:
+      - link " Painel de ativos" [ref=f9e18] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f9e19]: 
+        - text: Painel de ativos
+      - link " Minha área" [ref=f9e20] [cursor=pointer]:
+        - /url: /minha-area
+        - generic [ref=f9e21]: 
+        - text: Minha área
+      - link " Cadastros" [ref=f9e22] [cursor=pointer]:
+        - /url: /admin/cadastros
+        - generic [ref=f9e23]: 
+        - text: Cadastros
+      - link " Administrar registros" [ref=f9e24] [cursor=pointer]:
+        - /url: /admin/administracao?aba=usuarios
+        - generic [ref=f9e25]: 
+        - text: Administrar registros
+      - link " Relatórios" [ref=f9e26] [cursor=pointer]:
+        - /url: /admin/relatorios
+        - generic [ref=f9e27]: 
+        - text: Relatórios
+      - link " Imprimir QR codes" [ref=f9e28] [cursor=pointer]:
+        - /url: /admin/qrcodes
+        - generic [ref=f9e29]: 
+        - text: Imprimir QR codes
+      - link " Auditoria" [ref=f9e30] [cursor=pointer]:
+        - /url: /admin/auditoria
+        - generic [ref=f9e31]: 
+        - text: Auditoria
+      - link " Backup e restauração" [ref=f9e32] [cursor=pointer]:
+        - /url: /admin/backup
+        - generic [ref=f9e33]: 
+        - text: Backup e restauração
+    - generic [ref=f9e34]:
+      - paragraph [ref=f9e35]: Admin de Teste
+      - button " Sair" [ref=f9e37]:
+        - generic [ref=f9e38]: 
+        - text: Sair
+  - main [ref=f9e39]:
+    - generic [ref=f9e40]:
+      - generic [ref=f9e41]:
+        - generic: 
+        - textbox "Buscar equipamento..." [ref=f9e42]
+      - generic [ref=f9e43]:
+        - combobox "Todos os locais..." [ref=f9e44]
+        - generic: 
+        - combobox [ref=f9e45]:
+          - option "Todos os locais..." [selected]
+          - option "Quality Pecém"
+          - option "Quality Fortaleza"
+          - option "Quality Maracanaú"
+          - option "Policlinica Potira"
+          - option "Policlinica Fco Sá"
+          - option "Nordeste Emergências"
+          - option "Nova Metrópole"
+      - generic [ref=f9e46]:
+        - combobox "Todos os responsáveis..." [ref=f9e47]
+        - generic: 
+        - combobox [ref=f9e48]:
+          - option "Todos os responsáveis..." [selected]
+          - option "Danilo Martins"
+          - option "Danilo Gente"
+          - option "Admin de Teste"
+          - option "Ewerton Lopes"
+          - option "Ana Amor"
+          - option "Ana Paula"
+          - option "danilo2"
+      - generic [ref=f9e49]:
+        - combobox "Todos os setores..." [ref=f9e50]
+        - generic: 
+        - combobox [ref=f9e51]:
+          - option "Todos os setores..." [selected]
+          - option "TI"
+          - option "Enfermagem"
+          - option "Recepção"
+          - option "Protocolo"
+          - option "Credenciamento"
+          - option "Contratos"
+          - option "Supervisão"
+      - combobox "Filtrar por situação do equipamento" [ref=f9e52]:
+        - option "Equipamentos ativos" [selected]
+        - option "Equipamentos inativos"
+        - option "Todos os equipamentos"
+      - button "Filtrar" [ref=f9e53]
+    - generic [ref=f9e54]:
+      - generic [ref=f9e55]:
+        - generic [ref=f9e56]: 
+        - searchbox "Buscar nesta lista..." [ref=f9e57]
+      - paragraph [ref=f9e58]: 23 equipamento(s) · 1–15 exibidos
+    - table [ref=f9e60]:
+      - rowgroup [ref=f9e61]:
+        - row [ref=f9e62]:
+          - button "Ordenar por Nome" [ref=f9e63] [cursor=pointer]: Nome
+          - button "Ordenar por Patrimônio" [ref=f9e64] [cursor=pointer]: Patrimônio
+          - button "Ordenar por Nº de Série" [ref=f9e65] [cursor=pointer]: Nº de Série
+          - button "Ordenar por Local" [ref=f9e66] [cursor=pointer]: Local
+          - button "Ordenar por Responsável" [ref=f9e67] [cursor=pointer]: Responsável
+          - button "Ordenar por Transferência" [ref=f9e68] [cursor=pointer]: Transferência
+          - button "Ordenar por Setor" [ref=f9e69] [cursor=pointer]: Setor
+          - button "Ordenar por Última movimentação" [ref=f9e70] [cursor=pointer]: Última movimentação
+          - columnheader "Ações" [ref=f9e71]
+      - rowgroup [ref=f9e72]:
+        - row [ref=f9e73]:
+          - cell "Notebook LENOVO" [ref=f9e74]
+          - cell "000213(QLT)" [ref=f9e75]
+          - cell "92834JSA" [ref=f9e76]
+          - cell "Quality Fortaleza" [ref=f9e77]
+          - cell "Danilo Gente" [ref=f9e78]
+          - cell "Sem pendência" [ref=f9e79]
+          - cell "Recepção" [ref=f9e80]
+          - cell " 01/11/2026 11:38:59" [ref=f9e81]:
+            - generic [ref=f9e82]: 
+            - text: 01/11/2026 11:38:59
+          - cell [ref=f9e83]:
+            - generic [ref=f9e84]:
+              - link "Editar equipamento" [ref=f9e85] [cursor=pointer]:
+                - /url: /equipamento/dc4b65c4-b5f2-4514-af24-abf53d2f6c97
+                - generic [ref=f9e86]: 
+              - link "Transferir equipamento" [ref=f9e87] [cursor=pointer]:
+                - /url: /bipar/dc4b65c4-b5f2-4514-af24-abf53d2f6c97
+                - generic [ref=f9e88]: 
+        - row [ref=f9e89]:
+          - cell "Desktop JAB" [ref=f9e90]
+          - cell "000321" [ref=f9e91]
+          - cell "Não definido" [ref=f9e92]
+          - cell "Quality Fortaleza" [ref=f9e93]
+          - cell "Danilo Gente" [ref=f9e94]
+          - cell "Sem pendência" [ref=f9e95]
+          - cell "Credenciamento" [ref=f9e96]
+          - cell " 29/10/2026 14:16:07" [ref=f9e97]:
+            - generic [ref=f9e98]: 
+            - text: 29/10/2026 14:16:07
+          - cell [ref=f9e99]:
+            - generic [ref=f9e100]:
+              - link "Editar equipamento" [ref=f9e101] [cursor=pointer]:
+                - /url: /equipamento/2ffbd91f-48cd-4004-a441-bf6450472c11
+                - generic [ref=f9e102]: 
+              - link "Transferir equipamento" [ref=f9e103] [cursor=pointer]:
+                - /url: /bipar/2ffbd91f-48cd-4004-a441-bf6450472c11
+                - generic [ref=f9e104]: 
+        - row [ref=f9e105]:
+          - cell "Microondas" [ref=f9e106]
+          - cell "010123" [ref=f9e107]
+          - cell "9u432ff" [ref=f9e108]
+          - cell "Quality Pecém" [ref=f9e109]
+          - cell "Danilo Martins" [ref=f9e110]
+          - cell "Sem pendência" [ref=f9e111]
+          - cell "TI" [ref=f9e112]
+          - cell " Sem registro" [ref=f9e113]:
+            - generic [ref=f9e114]: 
+            - text: Sem registro
+          - cell [ref=f9e115]:
+            - generic [ref=f9e116]:
+              - link "Editar equipamento" [ref=f9e117] [cursor=pointer]:
+                - /url: /equipamento/dc9f5921-2f79-417a-ac0a-9cb3ebb4e5a7
+                - generic [ref=f9e118]: 
+              - link "Transferir equipamento" [ref=f9e119] [cursor=pointer]:
+                - /url: /bipar/dc9f5921-2f79-417a-ac0a-9cb3ebb4e5a7
+                - generic [ref=f9e120]: 
+        - row [ref=f9e121]:
+          - cell "Projetor kdsjndk" [ref=f9e122]
+          - cell "013810" [ref=f9e123]
+          - cell "ewiueh3903" [ref=f9e124]
+          - cell "Quality Pecém" [ref=f9e125]
+          - cell "Danilo Gente" [ref=f9e126]
+          - cell "Sem pendência" [ref=f9e127]
+          - cell "TI" [ref=f9e128]
+          - cell " 29/10/2026 06:49:47" [ref=f9e129]:
+            - generic [ref=f9e130]: 
+            - text: 29/10/2026 06:49:47
+          - cell [ref=f9e131]:
+            - generic [ref=f9e132]:
+              - link "Editar equipamento" [ref=f9e133] [cursor=pointer]:
+                - /url: /equipamento/782bf618-2a0a-492c-afcc-aa10a54683c3
+                - generic [ref=f9e134]: 
+              - link "Transferir equipamento" [ref=f9e135] [cursor=pointer]:
+                - /url: /bipar/782bf618-2a0a-492c-afcc-aa10a54683c3
+                - generic [ref=f9e136]: 
+        - row [ref=f9e137]:
+          - cell "dsda" [ref=f9e138]
+          - cell "adsd" [ref=f9e139]
+          - cell "asdsd" [ref=f9e140]
+          - cell "Quality Pecém" [ref=f9e141]
+          - cell "Admin de Teste" [ref=f9e142]
+          - cell "Sem pendência" [ref=f9e143]
+          - cell "Enfermagem" [ref=f9e144]
+          - cell " Sem registro" [ref=f9e145]:
+            - generic [ref=f9e146]: 
+            - text: Sem registro
+          - cell [ref=f9e147]:
+            - generic [ref=f9e148]:
+              - link "Editar equipamento" [ref=f9e149] [cursor=pointer]:
+                - /url: /equipamento/43c69526-a7a0-4a4f-aa4c-ebab3fa02b82
+                - generic [ref=f9e150]: 
+              - link "Transferir equipamento" [ref=f9e151] [cursor=pointer]:
+                - /url: /bipar/43c69526-a7a0-4a4f-aa4c-ebab3fa02b82
+                - generic [ref=f9e152]: 
+        - row [ref=f9e153]:
+          - cell "CARGA-TRACKIT-2026103..." [ref=f9e154]
+          - cell "Não definido" [ref=f9e155]
+          - cell "Não definido" [ref=f9e156]
+          - cell "Nordeste Emergências" [ref=f9e157]
+          - cell "Admin de Teste" [ref=f9e158]
+          - cell "Sem pendência" [ref=f9e159]
+          - cell "Não definido" [ref=f9e160]
+          - cell " Sem registro" [ref=f9e161]:
+            - generic [ref=f9e162]: 
+            - text: Sem registro
+          - cell [ref=f9e163]:
+            - generic [ref=f9e164]:
+              - link "Editar equipamento" [ref=f9e165] [cursor=pointer]:
+                - /url: /equipamento/fc3f61e3-1fb0-4ac1-a4fc-9a8dc7651ce4
+                - generic [ref=f9e166]: 
+              - link "Transferir equipamento" [ref=f9e167] [cursor=pointer]:
+                - /url: /bipar/fc3f61e3-1fb0-4ac1-a4fc-9a8dc7651ce4
+                - generic [ref=f9e168]: 
+        - row [ref=f9e169]:
+          - cell "CARGA-TRACKIT-2026103..." [ref=f9e170]
+          - cell "Não definido" [ref=f9e171]
+          - cell "Não definido" [ref=f9e172]
+          - cell "Nordeste Emergências" [ref=f9e173]
+          - cell "Admin de Teste" [ref=f9e174]
+          - cell "Sem pendência" [ref=f9e175]
+          - cell "Não definido" [ref=f9e176]
+          - cell " Sem registro" [ref=f9e177]:
+            - generic [ref=f9e178]: 
+            - text: Sem registro
+          - cell [ref=f9e179]:
+            - generic [ref=f9e180]:
+              - link "Editar equipamento" [ref=f9e181] [cursor=pointer]:
+                - /url: /equipamento/a9259aa8-f791-4499-bf91-9ab02928ef01
+                - generic [ref=f9e182]: 
+              - link "Transferir equipamento" [ref=f9e183] [cursor=pointer]:
+                - /url: /bipar/a9259aa8-f791-4499-bf91-9ab02928ef01
+                - generic [ref=f9e184]: 
+        - row [ref=f9e185]:
+          - cell "CARGA-TRACKIT-2026103..." [ref=f9e186]
+          - cell "Não definido" [ref=f9e187]
+          - cell "Não definido" [ref=f9e188]
+          - cell "Nordeste Emergências" [ref=f9e189]
+          - cell "Admin de Teste" [ref=f9e190]
+          - cell "Sem pendência" [ref=f9e191]
+          - cell "Não definido" [ref=f9e192]
+          - cell " Sem registro" [ref=f9e193]:
+            - generic [ref=f9e194]: 
+            - text: Sem registro
+          - cell [ref=f9e195]:
+            - generic [ref=f9e196]:
+              - link "Editar equipamento" [ref=f9e197] [cursor=pointer]:
+                - /url: /equipamento/749aa597-09ba-47a6-ae64-b96c80539807
+                - generic [ref=f9e198]: 
+              - link "Transferir equipamento" [ref=f9e199] [cursor=pointer]:
+                - /url: /bipar/749aa597-09ba-47a6-ae64-b96c80539807
+                - generic [ref=f9e200]: 
+        - row [ref=f9e201]:
+          - cell "CARGA-TRACKIT-2026103..." [ref=f9e202]
+          - cell "Não definido" [ref=f9e203]
+          - cell "Não definido" [ref=f9e204]
+          - cell "Nordeste Emergências" [ref=f9e205]
+          - cell "Admin de Teste" [ref=f9e206]
+          - cell "Sem pendência" [ref=f9e207]
+          - cell "Não definido" [ref=f9e208]
+          - cell " Sem registro" [ref=f9e209]:
+            - generic [ref=f9e210]: 
+            - text: Sem registro
+          - cell [ref=f9e211]:
+            - generic [ref=f9e212]:
+              - link "Editar equipamento" [ref=f9e213] [cursor=pointer]:
+                - /url: /equipamento/0e40febb-0582-42a0-a3bd-b1c871220d23
+                - generic [ref=f9e214]: 
+              - link "Transferir equipamento" [ref=f9e215] [cursor=pointer]:
+                - /url: /bipar/0e40febb-0582-42a0-a3bd-b1c871220d23
+                - generic [ref=f9e216]: 
+        - row [ref=f9e217]:
+          - cell "CARGA-TRACKIT-2026103..." [ref=f9e218]
+          - cell "Não definido" [ref=f9e219]
+          - cell "Não definido" [ref=f9e220]
+          - cell "Nordeste Emergências" [ref=f9e221]
+          - cell "Admin de Teste" [ref=f9e222]
+          - cell "Sem pendência" [ref=f9e223]
+          - cell "Não definido" [ref=f9e224]
+          - cell " Sem registro" [ref=f9e225]:
+            - generic [ref=f9e226]: 
+            - text: Sem registro
+          - cell [ref=f9e227]:
+            - generic [ref=f9e228]:
+              - link "Editar equipamento" [ref=f9e229] [cursor=pointer]:
+                - /url: /equipamento/a1880ece-251e-4c56-928e-25138b545b3f
+                - generic [ref=f9e230]: 
+              - link "Transferir equipamento" [ref=f9e231] [cursor=pointer]:
+                - /url: /bipar/a1880ece-251e-4c56-928e-25138b545b3f
+                - generic [ref=f9e232]: 
+        - row [ref=f9e233]:
+          - cell "CARGA-TRACKIT-2026103..." [ref=f9e234]
+          - cell "Não definido" [ref=f9e235]
+          - cell "Não definido" [ref=f9e236]
+          - cell "Nordeste Emergências" [ref=f9e237]
+          - cell "Admin de Teste" [ref=f9e238]
+          - cell "Sem pendência" [ref=f9e239]
+          - cell "Não definido" [ref=f9e240]
+          - cell " Sem registro" [ref=f9e241]:
+            - generic [ref=f9e242]: 
+            - text: Sem registro
+          - cell [ref=f9e243]:
+            - generic [ref=f9e244]:
+              - link "Editar equipamento" [ref=f9e245] [cursor=pointer]:
+                - /url: /equipamento/50a43023-6cbc-456f-9e51-39dcbea1370d
+                - generic [ref=f9e246]: 
+              - link "Transferir equipamento" [ref=f9e247] [cursor=pointer]:
+                - /url: /bipar/50a43023-6cbc-456f-9e51-39dcbea1370d
+                - generic [ref=f9e248]: 
+        - row [ref=f9e249]:
+          - cell "CARGA-TRACKIT-2026103..." [ref=f9e250]
+          - cell "Não definido" [ref=f9e251]
+          - cell "Não definido" [ref=f9e252]
+          - cell "Nordeste Emergências" [ref=f9e253]
+          - cell "Admin de Teste" [ref=f9e254]
+          - cell "Sem pendência" [ref=f9e255]
+          - cell "Não definido" [ref=f9e256]
+          - cell " Sem registro" [ref=f9e257]:
+            - generic [ref=f9e258]: 
+            - text: Sem registro
+          - cell [ref=f9e259]:
+            - generic [ref=f9e260]:
+              - link "Editar equipamento" [ref=f9e261] [cursor=pointer]:
+                - /url: /equipamento/3fdd6ba7-0834-4455-a7ec-faff5443f403
+                - generic [ref=f9e262]: 
+              - link "Transferir equipamento" [ref=f9e263] [cursor=pointer]:
+                - /url: /bipar/3fdd6ba7-0834-4455-a7ec-faff5443f403
+                - generic [ref=f9e264]: 
+        - row [ref=f9e265]:
+          - cell "CARGA-TRACKIT-2026103..." [ref=f9e266]
+          - cell "Não definido" [ref=f9e267]
+          - cell "Não definido" [ref=f9e268]
+          - cell "Nordeste Emergências" [ref=f9e269]
+          - cell "Admin de Teste" [ref=f9e270]
+          - cell "Sem pendência" [ref=f9e271]
+          - cell "Não definido" [ref=f9e272]
+          - cell " Sem registro" [ref=f9e273]:
+            - generic [ref=f9e274]: 
+            - text: Sem registro
+          - cell [ref=f9e275]:
+            - generic [ref=f9e276]:
+              - link "Editar equipamento" [ref=f9e277] [cursor=pointer]:
+                - /url: /equipamento/d63aee37-41d9-428b-9b93-2481a3a914e9
+                - generic [ref=f9e278]: 
+              - link "Transferir equipamento" [ref=f9e279] [cursor=pointer]:
+                - /url: /bipar/d63aee37-41d9-428b-9b93-2481a3a914e9
+                - generic [ref=f9e280]: 
+        - row [ref=f9e281]:
+          - cell "CARGA-TRACKIT-2026103..." [ref=f9e282]
+          - cell "Não definido" [ref=f9e283]
+          - cell "Não definido" [ref=f9e284]
+          - cell "Nordeste Emergências" [ref=f9e285]
+          - cell "Admin de Teste" [ref=f9e286]
+          - cell "Sem pendência" [ref=f9e287]
+          - cell "Não definido" [ref=f9e288]
+          - cell " Sem registro" [ref=f9e289]:
+            - generic [ref=f9e290]: 
+            - text: Sem registro
+          - cell [ref=f9e291]:
+            - generic [ref=f9e292]:
+              - link "Editar equipamento" [ref=f9e293] [cursor=pointer]:
+                - /url: /equipamento/c840a62c-5555-4e44-83b0-34752fcea19b
+                - generic [ref=f9e294]: 
+              - link "Transferir equipamento" [ref=f9e295] [cursor=pointer]:
+                - /url: /bipar/c840a62c-5555-4e44-83b0-34752fcea19b
+                - generic [ref=f9e296]: 
+        - row [ref=f9e297]:
+          - cell "CARGA-TRACKIT-2026103..." [ref=f9e298]
+          - cell "Não definido" [ref=f9e299]
+          - cell "Não definido" [ref=f9e300]
+          - cell "Nordeste Emergências" [ref=f9e301]
+          - cell "Admin de Teste" [ref=f9e302]
+          - cell "Sem pendência" [ref=f9e303]
+          - cell "Não definido" [ref=f9e304]
+          - cell " Sem registro" [ref=f9e305]:
+            - generic [ref=f9e306]: 
+            - text: Sem registro
+          - cell [ref=f9e307]:
+            - generic [ref=f9e308]:
+              - link "Editar equipamento" [ref=f9e309] [cursor=pointer]:
+                - /url: /equipamento/471d87e9-a343-41a4-a7b6-31632546eff6
+                - generic [ref=f9e310]: 
+              - link "Transferir equipamento" [ref=f9e311] [cursor=pointer]:
+                - /url: /bipar/471d87e9-a343-41a4-a7b6-31632546eff6
+                - generic [ref=f9e312]: 
+        - text:                        
+    - generic [ref=f9e313]:
+      - generic [ref=f9e314]: Exibir
+      - combobox "Quantidade de equipamentos por página" [ref=f9e315]:
+        - option "15 por página" [selected]
+        - option "30 por página"
+        - option "60 por página"
+      - button "Anterior" [disabled] [ref=f9e316]
+      - generic [ref=f9e317]: Página 1 de 2
+      - button "Próxima" [ref=f9e318]

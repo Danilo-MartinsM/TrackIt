@@ -1,0 +1,277 @@
+- generic [active] [ref=f4e1]:
+  - banner [ref=f4e2]:
+    - generic [ref=f4e3]:
+      - link "Voltar ao painel" [ref=f4e4] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f4e5]: 
+      - generic [ref=f4e6]:
+        - paragraph [ref=f4e7]: TrackIT
+        - heading "Relatórios" [level=1] [ref=f4e8]
+      - navigation [ref=f4e9]:
+        - link "Imprimir QR codes" [ref=f4e10] [cursor=pointer]:
+          - /url: /admin/qrcodes
+        - link "Cadastros" [ref=f4e11] [cursor=pointer]:
+          - /url: /admin/cadastros
+  - main [ref=f4e12]:
+    - generic [ref=f4e13]:
+      - paragraph [ref=f4e14]: Inventário e exportação
+      - heading "Relatório de equipamentos" [level=2] [ref=f4e16]
+      - paragraph [ref=f4e17]: Filtre os registros e baixe uma planilha formatada ou um arquivo CSV. A tabela mostra tudo por padrão; você pode limitar a quantidade exibida.
+    - generic [ref=f4e18]:
+      - generic [ref=f4e19]:
+        - text: Buscar equipamento
+        - textbox "Buscar equipamento" [ref=f4e20]:
+          - /placeholder: Nome, patrimônio ou série
+      - generic [ref=f4e21]:
+        - text: Unidade
+        - listbox "Unidade" [ref=f4e22]:
+          - option "Nordeste Emergências" [ref=f4e23]
+          - option "Nova Metrópole" [ref=f4e24]
+          - option "Policlinica Fco Sá" [ref=f4e25]
+          - option "Policlinica Potira" [ref=f4e26]
+          - option "Quality Fortaleza" [ref=f4e27]
+          - option "Quality Maracanaú" [ref=f4e28]
+          - option "Quality Pecém" [ref=f4e29]
+      - generic [ref=f4e30]:
+        - text: Responsável
+        - listbox "Responsável" [ref=f4e31]:
+          - option "Admin de Teste" [ref=f4e32]
+          - option "Ana Amor" [ref=f4e33]
+          - option "Ana Paula" [ref=f4e34]
+          - option "Danilo Gente" [ref=f4e35]
+          - option "Danilo Martins" [ref=f4e36]
+          - option "Ewerton Lopes" [ref=f4e37]
+          - option "danilo2" [ref=f4e38]
+      - generic [ref=f4e39]:
+        - text: Setor
+        - listbox "Setor" [ref=f4e40]:
+          - option "Contratos" [ref=f4e41]
+          - option "Credenciamento" [ref=f4e42]
+          - option "Enfermagem" [ref=f4e43]
+          - option "Protocolo" [ref=f4e44]
+          - option "Recepção" [ref=f4e45]
+          - option "Supervisão" [ref=f4e46]
+          - option "TI" [ref=f4e47]
+      - generic [ref=f4e48]:
+        - text: Situação
+        - combobox "Situação" [ref=f4e49]:
+          - option "Ativos" [selected]
+          - option "Inativos"
+          - option "Todos"
+      - generic [ref=f4e50]:
+        - text: Exibir na página
+        - combobox "Exibir na página" [ref=f4e51]:
+          - option "Todos (padrão)" [selected]
+          - option "25 por página"
+          - option "50 por página"
+          - option "100 por página"
+      - generic [ref=f4e52]:
+        - button " Aplicar filtros" [ref=f4e53]:
+          - generic [ref=f4e54]: 
+          - text: Aplicar filtros
+        - button " Baixar Excel" [ref=f4e55]:
+          - generic [ref=f4e56]: 
+          - text: Baixar Excel
+        - button " Baixar CSV" [ref=f4e57]:
+          - generic [ref=f4e58]: 
+          - text: Baixar CSV
+        - generic [ref=f4e59]: 23 equipamento(s) encontrado(s)
+    - generic [ref=f4e60]:
+      - generic [ref=f4e61]:
+        - heading "Prévia do inventário" [level=3] [ref=f4e62]
+        - generic [ref=f4e63]: 1–23 de 23
+      - table [ref=f4e65]:
+        - rowgroup [ref=f4e66]:
+          - row [ref=f4e67]:
+            - columnheader "Equipamento" [ref=f4e68]
+            - columnheader "Patrimônio" [ref=f4e69]
+            - columnheader "Unidade" [ref=f4e70]
+            - columnheader "Setor" [ref=f4e71]
+            - columnheader "Responsável" [ref=f4e72]
+            - columnheader "Situação" [ref=f4e73]
+            - columnheader "Transferência" [ref=f4e74]
+        - rowgroup [ref=f4e75]:
+          - row [ref=f4e76]:
+            - cell "CARGA-TRACKIT-20261031T205808Z-2-1" [ref=f4e77]
+            - cell "—" [ref=f4e78]
+            - cell "Nordeste Emergências" [ref=f4e79]
+            - cell "—" [ref=f4e80]
+            - cell "Admin de Teste" [ref=f4e81]
+            - cell "Ativo" [ref=f4e82]
+            - cell "Sem pendência" [ref=f4e83]
+          - row [ref=f4e84]:
+            - cell "CARGA-TRACKIT-20261031T205808Z-4-1" [ref=f4e85]
+            - cell "—" [ref=f4e86]
+            - cell "Nordeste Emergências" [ref=f4e87]
+            - cell "—" [ref=f4e88]
+            - cell "Admin de Teste" [ref=f4e89]
+            - cell "Ativo" [ref=f4e90]
+            - cell "Sem pendência" [ref=f4e91]
+          - row [ref=f4e92]:
+            - cell "CARGA-TRACKIT-20261031T205808Z-4-2" [ref=f4e93]
+            - cell "—" [ref=f4e94]
+            - cell "Nordeste Emergências" [ref=f4e95]
+            - cell "—" [ref=f4e96]
+            - cell "Admin de Teste" [ref=f4e97]
+            - cell "Ativo" [ref=f4e98]
+            - cell "Sem pendência" [ref=f4e99]
+          - row [ref=f4e100]:
+            - cell "CARGA-TRACKIT-20261031T205808Z-4-3" [ref=f4e101]
+            - cell "—" [ref=f4e102]
+            - cell "Nordeste Emergências" [ref=f4e103]
+            - cell "—" [ref=f4e104]
+            - cell "Admin de Teste" [ref=f4e105]
+            - cell "Ativo" [ref=f4e106]
+            - cell "Sem pendência" [ref=f4e107]
+          - row [ref=f4e108]:
+            - cell "CARGA-TRACKIT-20261031T205808Z-4-4" [ref=f4e109]
+            - cell "—" [ref=f4e110]
+            - cell "Nordeste Emergências" [ref=f4e111]
+            - cell "—" [ref=f4e112]
+            - cell "Admin de Teste" [ref=f4e113]
+            - cell "Ativo" [ref=f4e114]
+            - cell "Sem pendência" [ref=f4e115]
+          - row [ref=f4e116]:
+            - cell "CARGA-TRACKIT-20261031T205808Z-8-1" [ref=f4e117]
+            - cell "—" [ref=f4e118]
+            - cell "Nordeste Emergências" [ref=f4e119]
+            - cell "—" [ref=f4e120]
+            - cell "Admin de Teste" [ref=f4e121]
+            - cell "Ativo" [ref=f4e122]
+            - cell "Sem pendência" [ref=f4e123]
+          - row [ref=f4e124]:
+            - cell "CARGA-TRACKIT-20261031T205808Z-8-2" [ref=f4e125]
+            - cell "—" [ref=f4e126]
+            - cell "Nordeste Emergências" [ref=f4e127]
+            - cell "—" [ref=f4e128]
+            - cell "Admin de Teste" [ref=f4e129]
+            - cell "Ativo" [ref=f4e130]
+            - cell "Sem pendência" [ref=f4e131]
+          - row [ref=f4e132]:
+            - cell "CARGA-TRACKIT-20261031T205808Z-8-3" [ref=f4e133]
+            - cell "—" [ref=f4e134]
+            - cell "Nordeste Emergências" [ref=f4e135]
+            - cell "—" [ref=f4e136]
+            - cell "Admin de Teste" [ref=f4e137]
+            - cell "Ativo" [ref=f4e138]
+            - cell "Sem pendência" [ref=f4e139]
+          - row [ref=f4e140]:
+            - cell "CARGA-TRACKIT-20261031T205808Z-8-4" [ref=f4e141]
+            - cell "—" [ref=f4e142]
+            - cell "Nordeste Emergências" [ref=f4e143]
+            - cell "—" [ref=f4e144]
+            - cell "Admin de Teste" [ref=f4e145]
+            - cell "Ativo" [ref=f4e146]
+            - cell "Sem pendência" [ref=f4e147]
+          - row [ref=f4e148]:
+            - cell "CARGA-TRACKIT-20261031T205808Z-8-5" [ref=f4e149]
+            - cell "—" [ref=f4e150]
+            - cell "Nordeste Emergências" [ref=f4e151]
+            - cell "—" [ref=f4e152]
+            - cell "Admin de Teste" [ref=f4e153]
+            - cell "Ativo" [ref=f4e154]
+            - cell "Sem pendência" [ref=f4e155]
+          - row [ref=f4e156]:
+            - cell "CARGA-TRACKIT-20261031T205808Z-8-6" [ref=f4e157]
+            - cell "—" [ref=f4e158]
+            - cell "Nordeste Emergências" [ref=f4e159]
+            - cell "—" [ref=f4e160]
+            - cell "Admin de Teste" [ref=f4e161]
+            - cell "Ativo" [ref=f4e162]
+            - cell "Sem pendência" [ref=f4e163]
+          - row [ref=f4e164]:
+            - cell "CARGA-TRACKIT-20261031T205808Z-8-7" [ref=f4e165]
+            - cell "—" [ref=f4e166]
+            - cell "Nordeste Emergências" [ref=f4e167]
+            - cell "—" [ref=f4e168]
+            - cell "Admin de Teste" [ref=f4e169]
+            - cell "Ativo" [ref=f4e170]
+            - cell "Sem pendência" [ref=f4e171]
+          - row [ref=f4e172]:
+            - cell "CARGA-TRACKIT-20261031T205808Z-8-8" [ref=f4e173]
+            - cell "—" [ref=f4e174]
+            - cell "Nordeste Emergências" [ref=f4e175]
+            - cell "—" [ref=f4e176]
+            - cell "Admin de Teste" [ref=f4e177]
+            - cell "Ativo" [ref=f4e178]
+            - cell "Sem pendência" [ref=f4e179]
+          - row [ref=f4e180]:
+            - cell "CARGA-TRACKIT-20261101T142318Z-1-1" [ref=f4e181]
+            - cell "—" [ref=f4e182]
+            - cell "Nordeste Emergências" [ref=f4e183]
+            - cell "—" [ref=f4e184]
+            - cell "Admin de Teste" [ref=f4e185]
+            - cell "Ativo" [ref=f4e186]
+            - cell "Sem pendência" [ref=f4e187]
+          - row [ref=f4e188]:
+            - cell "CARGA-TRACKIT-20261101T142318Z-2-1" [ref=f4e189]
+            - cell "—" [ref=f4e190]
+            - cell "Nordeste Emergências" [ref=f4e191]
+            - cell "—" [ref=f4e192]
+            - cell "Admin de Teste" [ref=f4e193]
+            - cell "Ativo" [ref=f4e194]
+            - cell "Sem pendência" [ref=f4e195]
+          - row [ref=f4e196]:
+            - cell "CARGA-TRACKIT-20261101T142318Z-2-2" [ref=f4e197]
+            - cell "—" [ref=f4e198]
+            - cell "Nordeste Emergências" [ref=f4e199]
+            - cell "—" [ref=f4e200]
+            - cell "Admin de Teste" [ref=f4e201]
+            - cell "Ativo" [ref=f4e202]
+            - cell "Sem pendência" [ref=f4e203]
+          - row [ref=f4e204]:
+            - cell "CARGA-TRACKIT-20261101T142318Z-4-1" [ref=f4e205]
+            - cell "—" [ref=f4e206]
+            - cell "Nordeste Emergências" [ref=f4e207]
+            - cell "—" [ref=f4e208]
+            - cell "Admin de Teste" [ref=f4e209]
+            - cell "Ativo" [ref=f4e210]
+            - cell "Sem pendência" [ref=f4e211]
+          - row [ref=f4e212]:
+            - cell "CARGA-TRACKIT-20261101T142318Z-4-4" [ref=f4e213]
+            - cell "—" [ref=f4e214]
+            - cell "Nordeste Emergências" [ref=f4e215]
+            - cell "—" [ref=f4e216]
+            - cell "Admin de Teste" [ref=f4e217]
+            - cell "Ativo" [ref=f4e218]
+            - cell "Sem pendência" [ref=f4e219]
+          - row [ref=f4e220]:
+            - cell "Desktop JAB" [ref=f4e221]
+            - cell "000321" [ref=f4e222]
+            - cell "Quality Fortaleza" [ref=f4e223]
+            - cell "Credenciamento" [ref=f4e224]
+            - cell "Danilo Gente" [ref=f4e225]
+            - cell "Ativo" [ref=f4e226]
+            - cell "Sem pendência" [ref=f4e227]
+          - row [ref=f4e228]:
+            - cell "Microondas" [ref=f4e229]
+            - cell "010123" [ref=f4e230]
+            - cell "Quality Pecém" [ref=f4e231]
+            - cell "TI" [ref=f4e232]
+            - cell "Danilo Martins" [ref=f4e233]
+            - cell "Ativo" [ref=f4e234]
+            - cell "Sem pendência" [ref=f4e235]
+          - row [ref=f4e236]:
+            - cell "Notebook LENOVO" [ref=f4e237]
+            - cell "000213(QLT)" [ref=f4e238]
+            - cell "Quality Fortaleza" [ref=f4e239]
+            - cell "Recepção" [ref=f4e240]
+            - cell "Danilo Gente" [ref=f4e241]
+            - cell "Ativo" [ref=f4e242]
+            - cell "Sem pendência" [ref=f4e243]
+          - row [ref=f4e244]:
+            - cell "Projetor kdsjndk" [ref=f4e245]
+            - cell "013810" [ref=f4e246]
+            - cell "Quality Pecém" [ref=f4e247]
+            - cell "TI" [ref=f4e248]
+            - cell "Danilo Gente" [ref=f4e249]
+            - cell "Ativo" [ref=f4e250]
+            - cell "Sem pendência" [ref=f4e251]
+          - row [ref=f4e252]:
+            - cell "dsda" [ref=f4e253]
+            - cell "adsd" [ref=f4e254]
+            - cell "Quality Pecém" [ref=f4e255]
+            - cell "Enfermagem" [ref=f4e256]
+            - cell "Admin de Teste" [ref=f4e257]
+            - cell "Ativo" [ref=f4e258]
+            - cell "Sem pendência" [ref=f4e259]

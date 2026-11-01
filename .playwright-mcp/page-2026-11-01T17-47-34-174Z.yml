@@ -1,0 +1,474 @@
+- generic [active] [ref=f11e1]:
+  - banner [ref=f11e2]:
+    - generic [ref=f11e3]:
+      - button "Abrir menu" [ref=f11e4]:
+        - generic [ref=f11e5]: 
+      - heading "TrackIT · Painel de ativos" [level=1] [ref=f11e6]
+      - link " Área" [ref=f11e8] [cursor=pointer]:
+        - /url: /minha-area
+        - generic [ref=f11e9]: 
+        - text: Área
+  - complementary "Menu administrativo" [ref=f11e10]:
+    - generic [ref=f11e11]:
+      - generic [ref=f11e12]:
+        - paragraph [ref=f11e13]: TrackIT
+        - heading "Menu administrativo" [level=2] [ref=f11e14]
+      - button "Fechar menu" [ref=f11e15]:
+        - generic [ref=f11e16]: 
+    - navigation [ref=f11e17]:
+      - link " Painel de ativos" [ref=f11e18] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f11e19]: 
+        - text: Painel de ativos
+      - link " Minha área" [ref=f11e20] [cursor=pointer]:
+        - /url: /minha-area
+        - generic [ref=f11e21]: 
+        - text: Minha área
+      - link " Cadastros" [ref=f11e22] [cursor=pointer]:
+        - /url: /admin/cadastros
+        - generic [ref=f11e23]: 
+        - text: Cadastros
+      - link " Administrar registros" [ref=f11e24] [cursor=pointer]:
+        - /url: /admin/administracao?aba=usuarios
+        - generic [ref=f11e25]: 
+        - text: Administrar registros
+      - link " Relatórios" [ref=f11e26] [cursor=pointer]:
+        - /url: /admin/relatorios
+        - generic [ref=f11e27]: 
+        - text: Relatórios
+      - link " Imprimir QR codes" [ref=f11e28] [cursor=pointer]:
+        - /url: /admin/qrcodes
+        - generic [ref=f11e29]: 
+        - text: Imprimir QR codes
+      - link " Auditoria" [ref=f11e30] [cursor=pointer]:
+        - /url: /admin/auditoria
+        - generic [ref=f11e31]: 
+        - text: Auditoria
+      - link " Backup e restauração" [ref=f11e32] [cursor=pointer]:
+        - /url: /admin/backup
+        - generic [ref=f11e33]: 
+        - text: Backup e restauração
+    - generic [ref=f11e34]:
+      - paragraph [ref=f11e35]: Admin de Teste
+      - button " Sair" [ref=f11e37]:
+        - generic [ref=f11e38]: 
+        - text: Sair
+  - main [ref=f11e39]:
+    - generic [ref=f11e40]:
+      - generic [ref=f11e41]:
+        - generic: 
+        - textbox "Buscar equipamento..." [ref=f11e42]
+      - generic [ref=f11e43]:
+        - combobox "Todos os locais..." [ref=f11e44]
+        - generic: 
+        - combobox [ref=f11e45]:
+          - option "Todos os locais..." [selected]
+          - option "Quality Pecém"
+          - option "Quality Fortaleza"
+          - option "Quality Maracanaú"
+          - option "Policlinica Potira"
+          - option "Policlinica Fco Sá"
+          - option "Nordeste Emergências"
+          - option "Nova Metrópole"
+      - generic [ref=f11e46]:
+        - combobox "Todos os responsáveis..." [ref=f11e47]
+        - generic: 
+        - combobox [ref=f11e48]:
+          - option "Todos os responsáveis..." [selected]
+          - option "Danilo Martins"
+          - option "Danilo Gente"
+          - option "Admin de Teste"
+          - option "Ewerton Lopes"
+          - option "Ana Amor"
+          - option "Ana Paula"
+          - option "danilo2"
+      - generic [ref=f11e49]:
+        - combobox "Todos os setores..." [ref=f11e50]
+        - generic: 
+        - combobox [ref=f11e51]:
+          - option "Todos os setores..." [selected]
+          - option "TI"
+          - option "Enfermagem"
+          - option "Recepção"
+          - option "Protocolo"
+          - option "Credenciamento"
+          - option "Contratos"
+          - option "Supervisão"
+      - combobox "Filtrar por situação do equipamento" [ref=f11e52]:
+        - option "Equipamentos ativos" [selected]
+        - option "Equipamentos inativos"
+        - option "Todos os equipamentos"
+      - button "Filtrar" [ref=f11e53]
+    - generic [ref=f11e54]:
+      - generic [ref=f11e55]:
+        - generic [ref=f11e56]: 
+        - searchbox "Buscar nesta lista..." [ref=f11e57]
+      - paragraph [ref=f11e58]: 23 equipamento(s) · 1–15 exibidos
+    - table [ref=f11e60]:
+      - rowgroup [ref=f11e61]:
+        - row [ref=f11e62]:
+          - columnheader "Nome" [ref=f11e63]
+          - columnheader "Patrimônio" [ref=f11e64]
+          - columnheader "Nº de Série" [ref=f11e65]
+          - columnheader "Local" [ref=f11e66]
+          - columnheader "Responsável" [ref=f11e67]
+          - columnheader "Transferência" [ref=f11e68]
+          - columnheader "Setor" [ref=f11e69]
+          - columnheader "Última movimentação" [ref=f11e70]
+          - columnheader "Ações" [ref=f11e71]
+      - rowgroup [ref=f11e72]:
+        - row [ref=f11e73]:
+          - cell "Nome Notebook LENOVO" [ref=f11e74]
+          - cell "Patrimônio 000213(QLT)" [ref=f11e75]
+          - cell "Nº de série 92834JSA" [ref=f11e76]
+          - cell "Unidade Quality Fortaleza" [ref=f11e77]
+          - cell "Responsável Danilo Gente" [ref=f11e78]
+          - cell "Transferência Sem pendência" [ref=f11e79]:
+            - text: Transferência
+            - generic [ref=f11e80]: Sem pendência
+          - cell "Setor Recepção" [ref=f11e81]
+          - cell "Última movimentação  01/11/2026 11:38:59" [ref=f11e82]:
+            - text: Última movimentação
+            - generic [ref=f11e83]: 
+            - text: 01/11/2026 11:38:59
+          - cell [ref=f11e84]:
+            - text: Ações
+            - generic [ref=f11e85]:
+              - link "Editar equipamento" [ref=f11e86] [cursor=pointer]:
+                - /url: /equipamento/dc4b65c4-b5f2-4514-af24-abf53d2f6c97
+                - generic [ref=f11e87]: 
+              - link "Transferir equipamento" [ref=f11e88] [cursor=pointer]:
+                - /url: /bipar/dc4b65c4-b5f2-4514-af24-abf53d2f6c97
+                - generic [ref=f11e89]: 
+        - row [ref=f11e90]:
+          - cell "Nome Desktop JAB" [ref=f11e91]
+          - cell "Patrimônio 000321" [ref=f11e92]
+          - cell "Nº de série Não definido" [ref=f11e93]
+          - cell "Unidade Quality Fortaleza" [ref=f11e94]
+          - cell "Responsável Danilo Gente" [ref=f11e95]
+          - cell "Transferência Sem pendência" [ref=f11e96]:
+            - text: Transferência
+            - generic [ref=f11e97]: Sem pendência
+          - cell "Setor Credenciamento" [ref=f11e98]
+          - cell "Última movimentação  29/10/2026 14:16:07" [ref=f11e99]:
+            - text: Última movimentação
+            - generic [ref=f11e100]: 
+            - text: 29/10/2026 14:16:07
+          - cell [ref=f11e101]:
+            - text: Ações
+            - generic [ref=f11e102]:
+              - link "Editar equipamento" [ref=f11e103] [cursor=pointer]:
+                - /url: /equipamento/2ffbd91f-48cd-4004-a441-bf6450472c11
+                - generic [ref=f11e104]: 
+              - link "Transferir equipamento" [ref=f11e105] [cursor=pointer]:
+                - /url: /bipar/2ffbd91f-48cd-4004-a441-bf6450472c11
+                - generic [ref=f11e106]: 
+        - row [ref=f11e107]:
+          - cell "Nome Microondas" [ref=f11e108]
+          - cell "Patrimônio 010123" [ref=f11e109]
+          - cell "Nº de série 9u432ff" [ref=f11e110]
+          - cell "Unidade Quality Pecém" [ref=f11e111]
+          - cell "Responsável Danilo Martins" [ref=f11e112]
+          - cell "Transferência Sem pendência" [ref=f11e113]:
+            - text: Transferência
+            - generic [ref=f11e114]: Sem pendência
+          - cell "Setor TI" [ref=f11e115]
+          - cell "Última movimentação  Sem registro" [ref=f11e116]:
+            - text: Última movimentação
+            - generic [ref=f11e117]: 
+            - text: Sem registro
+          - cell [ref=f11e118]:
+            - text: Ações
+            - generic [ref=f11e119]:
+              - link "Editar equipamento" [ref=f11e120] [cursor=pointer]:
+                - /url: /equipamento/dc9f5921-2f79-417a-ac0a-9cb3ebb4e5a7
+                - generic [ref=f11e121]: 
+              - link "Transferir equipamento" [ref=f11e122] [cursor=pointer]:
+                - /url: /bipar/dc9f5921-2f79-417a-ac0a-9cb3ebb4e5a7
+                - generic [ref=f11e123]: 
+        - row [ref=f11e124]:
+          - cell "Nome Projetor kdsjndk" [ref=f11e125]
+          - cell "Patrimônio 013810" [ref=f11e126]
+          - cell "Nº de série ewiueh3903" [ref=f11e127]
+          - cell "Unidade Quality Pecém" [ref=f11e128]
+          - cell "Responsável Danilo Gente" [ref=f11e129]
+          - cell "Transferência Sem pendência" [ref=f11e130]:
+            - text: Transferência
+            - generic [ref=f11e131]: Sem pendência
+          - cell "Setor TI" [ref=f11e132]
+          - cell "Última movimentação  29/10/2026 06:49:47" [ref=f11e133]:
+            - text: Última movimentação
+            - generic [ref=f11e134]: 
+            - text: 29/10/2026 06:49:47
+          - cell [ref=f11e135]:
+            - text: Ações
+            - generic [ref=f11e136]:
+              - link "Editar equipamento" [ref=f11e137] [cursor=pointer]:
+                - /url: /equipamento/782bf618-2a0a-492c-afcc-aa10a54683c3
+                - generic [ref=f11e138]: 
+              - link "Transferir equipamento" [ref=f11e139] [cursor=pointer]:
+                - /url: /bipar/782bf618-2a0a-492c-afcc-aa10a54683c3
+                - generic [ref=f11e140]: 
+        - row [ref=f11e141]:
+          - cell "Nome dsda" [ref=f11e142]
+          - cell "Patrimônio adsd" [ref=f11e143]
+          - cell "Nº de série asdsd" [ref=f11e144]
+          - cell "Unidade Quality Pecém" [ref=f11e145]
+          - cell "Responsável Admin de Teste" [ref=f11e146]
+          - cell "Transferência Sem pendência" [ref=f11e147]:
+            - text: Transferência
+            - generic [ref=f11e148]: Sem pendência
+          - cell "Setor Enfermagem" [ref=f11e149]
+          - cell "Última movimentação  Sem registro" [ref=f11e150]:
+            - text: Última movimentação
+            - generic [ref=f11e151]: 
+            - text: Sem registro
+          - cell [ref=f11e152]:
+            - text: Ações
+            - generic [ref=f11e153]:
+              - link "Editar equipamento" [ref=f11e154] [cursor=pointer]:
+                - /url: /equipamento/43c69526-a7a0-4a4f-aa4c-ebab3fa02b82
+                - generic [ref=f11e155]: 
+              - link "Transferir equipamento" [ref=f11e156] [cursor=pointer]:
+                - /url: /bipar/43c69526-a7a0-4a4f-aa4c-ebab3fa02b82
+                - generic [ref=f11e157]: 
+        - row [ref=f11e158]:
+          - cell "Nome CARGA-TRACKIT-2026103..." [ref=f11e159]
+          - cell "Patrimônio Não definido" [ref=f11e160]
+          - cell "Nº de série Não definido" [ref=f11e161]
+          - cell "Unidade Nordeste Emergências" [ref=f11e162]
+          - cell "Responsável Admin de Teste" [ref=f11e163]
+          - cell "Transferência Sem pendência" [ref=f11e164]:
+            - text: Transferência
+            - generic [ref=f11e165]: Sem pendência
+          - cell "Setor Não definido" [ref=f11e166]
+          - cell "Última movimentação  Sem registro" [ref=f11e167]:
+            - text: Última movimentação
+            - generic [ref=f11e168]: 
+            - text: Sem registro
+          - cell [ref=f11e169]:
+            - text: Ações
+            - generic [ref=f11e170]:
+              - link "Editar equipamento" [ref=f11e171] [cursor=pointer]:
+                - /url: /equipamento/fc3f61e3-1fb0-4ac1-a4fc-9a8dc7651ce4
+                - generic [ref=f11e172]: 
+              - link "Transferir equipamento" [ref=f11e173] [cursor=pointer]:
+                - /url: /bipar/fc3f61e3-1fb0-4ac1-a4fc-9a8dc7651ce4
+                - generic [ref=f11e174]: 
+        - row [ref=f11e175]:
+          - cell "Nome CARGA-TRACKIT-2026103..." [ref=f11e176]
+          - cell "Patrimônio Não definido" [ref=f11e177]
+          - cell "Nº de série Não definido" [ref=f11e178]
+          - cell "Unidade Nordeste Emergências" [ref=f11e179]
+          - cell "Responsável Admin de Teste" [ref=f11e180]
+          - cell "Transferência Sem pendência" [ref=f11e181]:
+            - text: Transferência
+            - generic [ref=f11e182]: Sem pendência
+          - cell "Setor Não definido" [ref=f11e183]
+          - cell "Última movimentação  Sem registro" [ref=f11e184]:
+            - text: Última movimentação
+            - generic [ref=f11e185]: 
+            - text: Sem registro
+          - cell [ref=f11e186]:
+            - text: Ações
+            - generic [ref=f11e187]:
+              - link "Editar equipamento" [ref=f11e188] [cursor=pointer]:
+                - /url: /equipamento/a9259aa8-f791-4499-bf91-9ab02928ef01
+                - generic [ref=f11e189]: 
+              - link "Transferir equipamento" [ref=f11e190] [cursor=pointer]:
+                - /url: /bipar/a9259aa8-f791-4499-bf91-9ab02928ef01
+                - generic [ref=f11e191]: 
+        - row [ref=f11e192]:
+          - cell "Nome CARGA-TRACKIT-2026103..." [ref=f11e193]
+          - cell "Patrimônio Não definido" [ref=f11e194]
+          - cell "Nº de série Não definido" [ref=f11e195]
+          - cell "Unidade Nordeste Emergências" [ref=f11e196]
+          - cell "Responsável Admin de Teste" [ref=f11e197]
+          - cell "Transferência Sem pendência" [ref=f11e198]:
+            - text: Transferência
+            - generic [ref=f11e199]: Sem pendência
+          - cell "Setor Não definido" [ref=f11e200]
+          - cell "Última movimentação  Sem registro" [ref=f11e201]:
+            - text: Última movimentação
+            - generic [ref=f11e202]: 
+            - text: Sem registro
+          - cell [ref=f11e203]:
+            - text: Ações
+            - generic [ref=f11e204]:
+              - link "Editar equipamento" [ref=f11e205] [cursor=pointer]:
+                - /url: /equipamento/749aa597-09ba-47a6-ae64-b96c80539807
+                - generic [ref=f11e206]: 
+              - link "Transferir equipamento" [ref=f11e207] [cursor=pointer]:
+                - /url: /bipar/749aa597-09ba-47a6-ae64-b96c80539807
+                - generic [ref=f11e208]: 
+        - row [ref=f11e209]:
+          - cell "Nome CARGA-TRACKIT-2026103..." [ref=f11e210]
+          - cell "Patrimônio Não definido" [ref=f11e211]
+          - cell "Nº de série Não definido" [ref=f11e212]
+          - cell "Unidade Nordeste Emergências" [ref=f11e213]
+          - cell "Responsável Admin de Teste" [ref=f11e214]
+          - cell "Transferência Sem pendência" [ref=f11e215]:
+            - text: Transferência
+            - generic [ref=f11e216]: Sem pendência
+          - cell "Setor Não definido" [ref=f11e217]
+          - cell "Última movimentação  Sem registro" [ref=f11e218]:
+            - text: Última movimentação
+            - generic [ref=f11e219]: 
+            - text: Sem registro
+          - cell [ref=f11e220]:
+            - text: Ações
+            - generic [ref=f11e221]:
+              - link "Editar equipamento" [ref=f11e222] [cursor=pointer]:
+                - /url: /equipamento/0e40febb-0582-42a0-a3bd-b1c871220d23
+                - generic [ref=f11e223]: 
+              - link "Transferir equipamento" [ref=f11e224] [cursor=pointer]:
+                - /url: /bipar/0e40febb-0582-42a0-a3bd-b1c871220d23
+                - generic [ref=f11e225]: 
+        - row [ref=f11e226]:
+          - cell "Nome CARGA-TRACKIT-2026103..." [ref=f11e227]
+          - cell "Patrimônio Não definido" [ref=f11e228]
+          - cell "Nº de série Não definido" [ref=f11e229]
+          - cell "Unidade Nordeste Emergências" [ref=f11e230]
+          - cell "Responsável Admin de Teste" [ref=f11e231]
+          - cell "Transferência Sem pendência" [ref=f11e232]:
+            - text: Transferência
+            - generic [ref=f11e233]: Sem pendência
+          - cell "Setor Não definido" [ref=f11e234]
+          - cell "Última movimentação  Sem registro" [ref=f11e235]:
+            - text: Última movimentação
+            - generic [ref=f11e236]: 
+            - text: Sem registro
+          - cell [ref=f11e237]:
+            - text: Ações
+            - generic [ref=f11e238]:
+              - link "Editar equipamento" [ref=f11e239] [cursor=pointer]:
+                - /url: /equipamento/a1880ece-251e-4c56-928e-25138b545b3f
+                - generic [ref=f11e240]: 
+              - link "Transferir equipamento" [ref=f11e241] [cursor=pointer]:
+                - /url: /bipar/a1880ece-251e-4c56-928e-25138b545b3f
+                - generic [ref=f11e242]: 
+        - row [ref=f11e243]:
+          - cell "Nome CARGA-TRACKIT-2026103..." [ref=f11e244]
+          - cell "Patrimônio Não definido" [ref=f11e245]
+          - cell "Nº de série Não definido" [ref=f11e246]
+          - cell "Unidade Nordeste Emergências" [ref=f11e247]
+          - cell "Responsável Admin de Teste" [ref=f11e248]
+          - cell "Transferência Sem pendência" [ref=f11e249]:
+            - text: Transferência
+            - generic [ref=f11e250]: Sem pendência
+          - cell "Setor Não definido" [ref=f11e251]
+          - cell "Última movimentação  Sem registro" [ref=f11e252]:
+            - text: Última movimentação
+            - generic [ref=f11e253]: 
+            - text: Sem registro
+          - cell [ref=f11e254]:
+            - text: Ações
+            - generic [ref=f11e255]:
+              - link "Editar equipamento" [ref=f11e256] [cursor=pointer]:
+                - /url: /equipamento/50a43023-6cbc-456f-9e51-39dcbea1370d
+                - generic [ref=f11e257]: 
+              - link "Transferir equipamento" [ref=f11e258] [cursor=pointer]:
+                - /url: /bipar/50a43023-6cbc-456f-9e51-39dcbea1370d
+                - generic [ref=f11e259]: 
+        - row [ref=f11e260]:
+          - cell "Nome CARGA-TRACKIT-2026103..." [ref=f11e261]
+          - cell "Patrimônio Não definido" [ref=f11e262]
+          - cell "Nº de série Não definido" [ref=f11e263]
+          - cell "Unidade Nordeste Emergências" [ref=f11e264]
+          - cell "Responsável Admin de Teste" [ref=f11e265]
+          - cell "Transferência Sem pendência" [ref=f11e266]:
+            - text: Transferência
+            - generic [ref=f11e267]: Sem pendência
+          - cell "Setor Não definido" [ref=f11e268]
+          - cell "Última movimentação  Sem registro" [ref=f11e269]:
+            - text: Última movimentação
+            - generic [ref=f11e270]: 
+            - text: Sem registro
+          - cell [ref=f11e271]:
+            - text: Ações
+            - generic [ref=f11e272]:
+              - link "Editar equipamento" [ref=f11e273] [cursor=pointer]:
+                - /url: /equipamento/3fdd6ba7-0834-4455-a7ec-faff5443f403
+                - generic [ref=f11e274]: 
+              - link "Transferir equipamento" [ref=f11e275] [cursor=pointer]:
+                - /url: /bipar/3fdd6ba7-0834-4455-a7ec-faff5443f403
+                - generic [ref=f11e276]: 
+        - row [ref=f11e277]:
+          - cell "Nome CARGA-TRACKIT-2026103..." [ref=f11e278]
+          - cell "Patrimônio Não definido" [ref=f11e279]
+          - cell "Nº de série Não definido" [ref=f11e280]
+          - cell "Unidade Nordeste Emergências" [ref=f11e281]
+          - cell "Responsável Admin de Teste" [ref=f11e282]
+          - cell "Transferência Sem pendência" [ref=f11e283]:
+            - text: Transferência
+            - generic [ref=f11e284]: Sem pendência
+          - cell "Setor Não definido" [ref=f11e285]
+          - cell "Última movimentação  Sem registro" [ref=f11e286]:
+            - text: Última movimentação
+            - generic [ref=f11e287]: 
+            - text: Sem registro
+          - cell [ref=f11e288]:
+            - text: Ações
+            - generic [ref=f11e289]:
+              - link "Editar equipamento" [ref=f11e290] [cursor=pointer]:
+                - /url: /equipamento/d63aee37-41d9-428b-9b93-2481a3a914e9
+                - generic [ref=f11e291]: 
+              - link "Transferir equipamento" [ref=f11e292] [cursor=pointer]:
+                - /url: /bipar/d63aee37-41d9-428b-9b93-2481a3a914e9
+                - generic [ref=f11e293]: 
+        - row [ref=f11e294]:
+          - cell "Nome CARGA-TRACKIT-2026103..." [ref=f11e295]
+          - cell "Patrimônio Não definido" [ref=f11e296]
+          - cell "Nº de série Não definido" [ref=f11e297]
+          - cell "Unidade Nordeste Emergências" [ref=f11e298]
+          - cell "Responsável Admin de Teste" [ref=f11e299]
+          - cell "Transferência Sem pendência" [ref=f11e300]:
+            - text: Transferência
+            - generic [ref=f11e301]: Sem pendência
+          - cell "Setor Não definido" [ref=f11e302]
+          - cell "Última movimentação  Sem registro" [ref=f11e303]:
+            - text: Última movimentação
+            - generic [ref=f11e304]: 
+            - text: Sem registro
+          - cell [ref=f11e305]:
+            - text: Ações
+            - generic [ref=f11e306]:
+              - link "Editar equipamento" [ref=f11e307] [cursor=pointer]:
+                - /url: /equipamento/c840a62c-5555-4e44-83b0-34752fcea19b
+                - generic [ref=f11e308]: 
+              - link "Transferir equipamento" [ref=f11e309] [cursor=pointer]:
+                - /url: /bipar/c840a62c-5555-4e44-83b0-34752fcea19b
+                - generic [ref=f11e310]: 
+        - row [ref=f11e311]:
+          - cell "Nome CARGA-TRACKIT-2026103..." [ref=f11e312]
+          - cell "Patrimônio Não definido" [ref=f11e313]
+          - cell "Nº de série Não definido" [ref=f11e314]
+          - cell "Unidade Nordeste Emergências" [ref=f11e315]
+          - cell "Responsável Admin de Teste" [ref=f11e316]
+          - cell "Transferência Sem pendência" [ref=f11e317]:
+            - text: Transferência
+            - generic [ref=f11e318]: Sem pendência
+          - cell "Setor Não definido" [ref=f11e319]
+          - cell "Última movimentação  Sem registro" [ref=f11e320]:
+            - text: Última movimentação
+            - generic [ref=f11e321]: 
+            - text: Sem registro
+          - cell [ref=f11e322]:
+            - text: Ações
+            - generic [ref=f11e323]:
+              - link "Editar equipamento" [ref=f11e324] [cursor=pointer]:
+                - /url: /equipamento/471d87e9-a343-41a4-a7b6-31632546eff6
+                - generic [ref=f11e325]: 
+              - link "Transferir equipamento" [ref=f11e326] [cursor=pointer]:
+                - /url: /bipar/471d87e9-a343-41a4-a7b6-31632546eff6
+                - generic [ref=f11e327]: 
+        - text: Nome Patrimônio Nº de série Unidade Responsável Transferência Setor Última movimentação  Ações   Nome Patrimônio Nº de série Unidade Responsável Transferência Setor Última movimentação  Ações   Nome Patrimônio Nº de série Unidade Responsável Transferência Setor Última movimentação  Ações   Nome Patrimônio Nº de série Unidade Responsável Transferência Setor Última movimentação  Ações   Nome Patrimônio Nº de série Unidade Responsável Transferência Setor Última movimentação  Ações   Nome Patrimônio Nº de série Unidade Responsável Transferência Setor Última movimentação  Ações   Nome Patrimônio Nº de série Unidade Responsável Transferência Setor Última movimentação  Ações   Nome Patrimônio Nº de série Unidade Responsável Transferência Setor Última movimentação  Ações  
+    - generic [ref=f11e328]:
+      - generic [ref=f11e329]: Exibir
+      - combobox "Quantidade de equipamentos por página" [ref=f11e330]:
+        - option "15 por página" [selected]
+        - option "30 por página"
+        - option "60 por página"
+      - button "Anterior" [disabled] [ref=f11e331]
+      - generic [ref=f11e332]: Página 1 de 2
+      - button "Próxima" [ref=f11e333]

@@ -1,0 +1,174 @@
+- generic [active] [ref=f8e1]:
+  - banner [ref=f8e2]:
+    - generic [ref=f8e3]:
+      - generic [ref=f8e4]:
+        - paragraph [ref=f8e5]: TrackIT
+        - paragraph [ref=f8e7]: Olá,
+        - heading "Admin de Teste" [level=1] [ref=f8e8]
+      - generic [ref=f8e9]:
+        - link " Dashboard admin" [ref=f8e10] [cursor=pointer]:
+          - /url: /dashboard
+          - generic [ref=f8e11]: 
+          - text: Dashboard admin
+        - button "Sair" [ref=f8e13]:
+          - generic [ref=f8e14]: 
+  - main [ref=f8e15]:
+    - generic [ref=f8e16]:
+      - heading "Sob minha guarda" [level=2] [ref=f8e17]
+      - generic [ref=f8e18]: 19 itens
+    - generic [ref=f8e19]:
+      - generic [ref=f8e20]:
+        - generic [ref=f8e21]:
+          - heading "dsda" [level=3] [ref=f8e22]
+          - paragraph [ref=f8e23]:
+            - generic [ref=f8e24]: 
+            - text: Quality Pecém
+          - paragraph [ref=f8e25]:
+            - generic [ref=f8e26]: 
+            - text: adsd
+        - link "" [ref=f8e27] [cursor=pointer]:
+          - /url: /bipar/43c69526-a7a0-4a4f-aa4c-ebab3fa02b82
+      - generic [ref=f8e29]:
+        - generic [ref=f8e30]:
+          - heading "CARGA-TRACKIT-20261031T205808Z-2-1" [level=3] [ref=f8e31]
+          - paragraph [ref=f8e32]:
+            - generic [ref=f8e33]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e34] [cursor=pointer]:
+          - /url: /bipar/fc3f61e3-1fb0-4ac1-a4fc-9a8dc7651ce4
+      - generic [ref=f8e36]:
+        - generic [ref=f8e37]:
+          - heading "CARGA-TRACKIT-20261031T205808Z-4-2" [level=3] [ref=f8e38]
+          - paragraph [ref=f8e39]:
+            - generic [ref=f8e40]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e41] [cursor=pointer]:
+          - /url: /bipar/a9259aa8-f791-4499-bf91-9ab02928ef01
+      - generic [ref=f8e43]:
+        - generic [ref=f8e44]:
+          - heading "CARGA-TRACKIT-20261031T205808Z-4-4" [level=3] [ref=f8e45]
+          - paragraph [ref=f8e46]:
+            - generic [ref=f8e47]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e48] [cursor=pointer]:
+          - /url: /bipar/749aa597-09ba-47a6-ae64-b96c80539807
+      - generic [ref=f8e50]:
+        - generic [ref=f8e51]:
+          - heading "CARGA-TRACKIT-20261031T205808Z-4-3" [level=3] [ref=f8e52]
+          - paragraph [ref=f8e53]:
+            - generic [ref=f8e54]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e55] [cursor=pointer]:
+          - /url: /bipar/0e40febb-0582-42a0-a3bd-b1c871220d23
+      - generic [ref=f8e57]:
+        - generic [ref=f8e58]:
+          - heading "CARGA-TRACKIT-20261031T205808Z-4-1" [level=3] [ref=f8e59]
+          - paragraph [ref=f8e60]:
+            - generic [ref=f8e61]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e62] [cursor=pointer]:
+          - /url: /bipar/a1880ece-251e-4c56-928e-25138b545b3f
+      - generic [ref=f8e64]:
+        - generic [ref=f8e65]:
+          - heading "CARGA-TRACKIT-20261031T205808Z-8-4" [level=3] [ref=f8e66]
+          - paragraph [ref=f8e67]:
+            - generic [ref=f8e68]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e69] [cursor=pointer]:
+          - /url: /bipar/50a43023-6cbc-456f-9e51-39dcbea1370d
+      - generic [ref=f8e71]:
+        - generic [ref=f8e72]:
+          - heading "CARGA-TRACKIT-20261031T205808Z-8-1" [level=3] [ref=f8e73]
+          - paragraph [ref=f8e74]:
+            - generic [ref=f8e75]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e76] [cursor=pointer]:
+          - /url: /bipar/3fdd6ba7-0834-4455-a7ec-faff5443f403
+      - generic [ref=f8e78]:
+        - generic [ref=f8e79]:
+          - heading "CARGA-TRACKIT-20261031T205808Z-8-6" [level=3] [ref=f8e80]
+          - paragraph [ref=f8e81]:
+            - generic [ref=f8e82]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e83] [cursor=pointer]:
+          - /url: /bipar/d63aee37-41d9-428b-9b93-2481a3a914e9
+      - generic [ref=f8e85]:
+        - generic [ref=f8e86]:
+          - heading "CARGA-TRACKIT-20261031T205808Z-8-8" [level=3] [ref=f8e87]
+          - paragraph [ref=f8e88]:
+            - generic [ref=f8e89]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e90] [cursor=pointer]:
+          - /url: /bipar/c840a62c-5555-4e44-83b0-34752fcea19b
+      - generic [ref=f8e92]:
+        - generic [ref=f8e93]:
+          - heading "CARGA-TRACKIT-20261031T205808Z-8-2" [level=3] [ref=f8e94]
+          - paragraph [ref=f8e95]:
+            - generic [ref=f8e96]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e97] [cursor=pointer]:
+          - /url: /bipar/471d87e9-a343-41a4-a7b6-31632546eff6
+      - generic [ref=f8e99]:
+        - generic [ref=f8e100]:
+          - heading "CARGA-TRACKIT-20261031T205808Z-8-3" [level=3] [ref=f8e101]
+          - paragraph [ref=f8e102]:
+            - generic [ref=f8e103]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e104] [cursor=pointer]:
+          - /url: /bipar/af5e3cd5-e1dc-4cef-b7a7-342c408451cb
+      - generic [ref=f8e106]:
+        - generic [ref=f8e107]:
+          - heading "CARGA-TRACKIT-20261031T205808Z-8-7" [level=3] [ref=f8e108]
+          - paragraph [ref=f8e109]:
+            - generic [ref=f8e110]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e111] [cursor=pointer]:
+          - /url: /bipar/f5d4334f-7ae3-4ff1-9c69-aa9cb9c9cdd3
+      - generic [ref=f8e113]:
+        - generic [ref=f8e114]:
+          - heading "CARGA-TRACKIT-20261031T205808Z-8-5" [level=3] [ref=f8e115]
+          - paragraph [ref=f8e116]:
+            - generic [ref=f8e117]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e118] [cursor=pointer]:
+          - /url: /bipar/0d1505bc-89fb-4794-9ad3-353b60380654
+      - generic [ref=f8e120]:
+        - generic [ref=f8e121]:
+          - heading "CARGA-TRACKIT-20261101T142318Z-1-1" [level=3] [ref=f8e122]
+          - paragraph [ref=f8e123]:
+            - generic [ref=f8e124]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e125] [cursor=pointer]:
+          - /url: /bipar/5620a97c-aa6f-4929-901e-17f89c860dff
+      - generic [ref=f8e127]:
+        - generic [ref=f8e128]:
+          - heading "CARGA-TRACKIT-20261101T142318Z-2-1" [level=3] [ref=f8e129]
+          - paragraph [ref=f8e130]:
+            - generic [ref=f8e131]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e132] [cursor=pointer]:
+          - /url: /bipar/8178ada4-44a9-4ba9-affd-373d52412d76
+      - generic [ref=f8e134]:
+        - generic [ref=f8e135]:
+          - heading "CARGA-TRACKIT-20261101T142318Z-2-2" [level=3] [ref=f8e136]
+          - paragraph [ref=f8e137]:
+            - generic [ref=f8e138]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e139] [cursor=pointer]:
+          - /url: /bipar/f2968a7d-0562-4ad5-aee4-9e96939e1903
+      - generic [ref=f8e141]:
+        - generic [ref=f8e142]:
+          - heading "CARGA-TRACKIT-20261101T142318Z-4-4" [level=3] [ref=f8e143]
+          - paragraph [ref=f8e144]:
+            - generic [ref=f8e145]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e146] [cursor=pointer]:
+          - /url: /bipar/d93a56cd-2de1-45ad-b4c7-a0dd26e6b618
+      - generic [ref=f8e148]:
+        - generic [ref=f8e149]:
+          - heading "CARGA-TRACKIT-20261101T142318Z-4-1" [level=3] [ref=f8e150]
+          - paragraph [ref=f8e151]:
+            - generic [ref=f8e152]: 
+            - text: Nordeste Emergências
+        - link "" [ref=f8e153] [cursor=pointer]:
+          - /url: /bipar/cdfffc35-4994-4537-b612-aac421d661a5

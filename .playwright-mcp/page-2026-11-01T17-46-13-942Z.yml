@@ -1,0 +1,423 @@
+- generic [active] [ref=f3e1]:
+  - banner [ref=f3e2]:
+    - generic [ref=f3e3]:
+      - button "Abrir menu" [ref=f3e4]:
+        - generic [ref=f3e5]: 
+      - generic [ref=f3e6]:
+        - paragraph [ref=f3e7]: Administração
+        - heading "Gerenciar cadastros" [level=1] [ref=f3e8]
+      - link " Voltar ao painel" [ref=f3e9] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f3e10]: 
+        - text: Voltar ao painel
+  - complementary "Menu administrativo" [ref=f3e11]:
+    - generic [ref=f3e12]:
+      - generic [ref=f3e13]:
+        - paragraph [ref=f3e14]: TrackIT
+        - heading "Menu administrativo" [level=2] [ref=f3e16]
+      - button "Fechar menu" [ref=f3e17]:
+        - generic [ref=f3e18]: 
+    - navigation [ref=f3e19]:
+      - link " Painel de ativos" [ref=f3e20] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f3e21]: 
+        - text: Painel de ativos
+      - link " Cadastros" [ref=f3e22] [cursor=pointer]:
+        - /url: /admin/cadastros
+        - generic [ref=f3e23]: 
+        - text: Cadastros
+      - link " Administrar registros" [ref=f3e24] [cursor=pointer]:
+        - /url: /admin/administracao?aba=usuarios
+        - generic [ref=f3e25]: 
+        - text: Administrar registros
+      - link " Relatórios" [ref=f3e26] [cursor=pointer]:
+        - /url: /admin/relatorios
+        - generic [ref=f3e27]: 
+        - text: Relatórios
+      - link " Imprimir QR codes" [ref=f3e28] [cursor=pointer]:
+        - /url: /admin/qrcodes
+        - generic [ref=f3e29]: 
+        - text: Imprimir QR codes
+      - link " Auditoria" [ref=f3e30] [cursor=pointer]:
+        - /url: /admin/auditoria
+        - generic [ref=f3e31]: 
+        - text: Auditoria
+      - link " Backup e restauração" [ref=f3e32] [cursor=pointer]:
+        - /url: /admin/backup
+        - generic [ref=f3e33]: 
+        - text: Backup e restauração
+    - generic [ref=f3e34]:
+      - paragraph [ref=f3e35]: Admin de Teste
+      - button " Sair" [ref=f3e37]:
+        - generic [ref=f3e38]: 
+        - text: Sair
+  - main [ref=f3e39]:
+    - generic [ref=f3e40]:
+      - paragraph [ref=f3e41]: Manutenção de registros
+      - heading "Administrar cadastros" [level=2] [ref=f3e42]
+      - paragraph [ref=f3e43]: Atualize dados e permissões. Desativar preserva os vínculos e o histórico do sistema.
+    - navigation "Tipos de registro" [ref=f3e44]:
+      - button "Usuários" [ref=f3e45]
+      - button "Setores" [ref=f3e46]
+      - button "Unidades" [ref=f3e47]
+    - generic [ref=f3e48]:
+      - generic [ref=f3e49]:
+        - generic [ref=f3e50]:
+          - generic [ref=f3e51]: 
+          - searchbox "Buscar registro" [ref=f3e52]
+        - paragraph [ref=f3e53]: 7 registro(s) · 1–7 exibidos
+      - article [ref=f3e54]:
+        - generic [ref=f3e55]:
+          - generic [ref=f3e56]:
+            - heading "Admin de Teste" [level=3] [ref=f3e57]
+            - paragraph [ref=f3e58]: Administrador · Ativo
+          - generic [ref=f3e59]: Ativo
+        - generic [ref=f3e60]:
+          - generic [ref=f3e61]:
+            - text: Nome
+            - textbox "Nome" [ref=f3e62]: Admin de Teste
+          - generic [ref=f3e63]:
+            - text: Nome de usuário
+            - textbox "Nome de usuário" [ref=f3e64]: admin.teste
+          - generic [ref=f3e65]:
+            - text: Unidade
+            - generic [ref=f3e66]:
+              - combobox "Unidade  Policlinica Potira" [ref=f3e67]: Policlinica Potira
+              - generic: 
+              - combobox [ref=f3e68]:
+                - option "Nordeste Emergências"
+                - option "Nova Metrópole"
+                - option "Policlinica Fco Sá"
+                - option "Policlinica Potira" [selected]
+                - option "Quality Fortaleza"
+                - option "Quality Maracanaú"
+                - option "Quality Pecém"
+          - generic [ref=f3e69]:
+            - text: Setor
+            - generic [ref=f3e70]:
+              - combobox "Setor  TI" [ref=f3e71]: TI
+              - generic: 
+              - combobox [ref=f3e72]:
+                - option "Sem setor"
+                - option "Contratos"
+                - option "Credenciamento"
+                - option "Enfermagem"
+                - option "Protocolo"
+                - option "Recepção"
+                - option "Supervisão"
+                - option "TI" [selected]
+          - generic [ref=f3e73]:
+            - checkbox "Permissão administrativa" [checked] [ref=f3e74]
+            - text: Permissão administrativa
+          - group [ref=f3e75]:
+            - generic "Redefinir credenciais (opcional)" [ref=f3e76] [cursor=pointer]
+          - generic [ref=f3e77]:
+            - button " Salvar alterações" [ref=f3e78]:
+              - generic [ref=f3e79]: 
+              - text: Salvar alterações
+            - button "Desativar usuário" [ref=f3e80]
+      - article [ref=f3e81]:
+        - generic [ref=f3e82]:
+          - generic [ref=f3e83]:
+            - heading "Ana Amor" [level=3] [ref=f3e84]
+            - paragraph [ref=f3e85]: Administrador · Ativo
+          - generic [ref=f3e86]: Ativo
+        - generic [ref=f3e87]:
+          - generic [ref=f3e88]:
+            - text: Nome
+            - textbox "Nome" [ref=f3e89]: Ana Amor
+          - generic [ref=f3e90]:
+            - text: Nome de usuário
+            - textbox "Nome de usuário" [ref=f3e91]: ana.amorzinho
+          - generic [ref=f3e92]:
+            - text: Unidade
+            - generic [ref=f3e93]:
+              - combobox "Unidade  Quality Fortaleza" [ref=f3e94]: Quality Fortaleza
+              - generic: 
+              - combobox [ref=f3e95]:
+                - option "Nordeste Emergências"
+                - option "Nova Metrópole"
+                - option "Policlinica Fco Sá"
+                - option "Policlinica Potira"
+                - option "Quality Fortaleza" [selected]
+                - option "Quality Maracanaú"
+                - option "Quality Pecém"
+          - generic [ref=f3e96]:
+            - text: Setor
+            - generic [ref=f3e97]:
+              - combobox "Setor  Contratos" [ref=f3e98]: Contratos
+              - generic: 
+              - combobox [ref=f3e99]:
+                - option "Sem setor"
+                - option "Contratos" [selected]
+                - option "Credenciamento"
+                - option "Enfermagem"
+                - option "Protocolo"
+                - option "Recepção"
+                - option "Supervisão"
+                - option "TI"
+          - generic [ref=f3e100]:
+            - checkbox "Permissão administrativa" [checked] [ref=f3e101]
+            - text: Permissão administrativa
+          - group [ref=f3e102]:
+            - generic "Redefinir credenciais (opcional)" [ref=f3e103] [cursor=pointer]
+          - generic [ref=f3e104]:
+            - button " Salvar alterações" [ref=f3e105]:
+              - generic [ref=f3e106]: 
+              - text: Salvar alterações
+            - button "Desativar usuário" [ref=f3e107]
+      - article [ref=f3e108]:
+        - generic [ref=f3e109]:
+          - generic [ref=f3e110]:
+            - heading "Ana Paula" [level=3] [ref=f3e111]
+            - paragraph [ref=f3e112]: Administrador · Ativo
+          - generic [ref=f3e113]: Ativo
+        - generic [ref=f3e114]:
+          - generic [ref=f3e115]:
+            - text: Nome
+            - textbox "Nome" [ref=f3e116]: Ana Paula
+          - generic [ref=f3e117]:
+            - text: Nome de usuário
+            - textbox "Nome de usuário" [ref=f3e118]: Ana.machado
+          - generic [ref=f3e119]:
+            - text: Unidade
+            - generic [ref=f3e120]:
+              - combobox "Unidade  Nova Metrópole" [ref=f3e121]: Nova Metrópole
+              - generic: 
+              - combobox [ref=f3e122]:
+                - option "Nordeste Emergências"
+                - option "Nova Metrópole" [selected]
+                - option "Policlinica Fco Sá"
+                - option "Policlinica Potira"
+                - option "Quality Fortaleza"
+                - option "Quality Maracanaú"
+                - option "Quality Pecém"
+          - generic [ref=f3e123]:
+            - text: Setor
+            - generic [ref=f3e124]:
+              - combobox "Setor  Supervisão" [ref=f3e125]: Supervisão
+              - generic: 
+              - combobox [ref=f3e126]:
+                - option "Sem setor"
+                - option "Contratos"
+                - option "Credenciamento"
+                - option "Enfermagem"
+                - option "Protocolo"
+                - option "Recepção"
+                - option "Supervisão" [selected]
+                - option "TI"
+          - generic [ref=f3e127]:
+            - checkbox "Permissão administrativa" [checked] [ref=f3e128]
+            - text: Permissão administrativa
+          - group [ref=f3e129]:
+            - generic "Redefinir credenciais (opcional)" [ref=f3e130] [cursor=pointer]
+          - generic [ref=f3e131]:
+            - button " Salvar alterações" [ref=f3e132]:
+              - generic [ref=f3e133]: 
+              - text: Salvar alterações
+            - button "Desativar usuário" [ref=f3e134]
+      - article [ref=f3e135]:
+        - generic [ref=f3e136]:
+          - generic [ref=f3e137]:
+            - heading "Danilo Gente" [level=3] [ref=f3e138]
+            - paragraph [ref=f3e139]: Funcionário · Ativo
+          - generic [ref=f3e140]: Ativo
+        - generic [ref=f3e141]:
+          - generic [ref=f3e142]:
+            - text: Nome
+            - textbox "Nome" [ref=f3e143]: Danilo Gente
+          - generic [ref=f3e144]:
+            - text: Nome de usuário
+            - textbox "Nome de usuário" [ref=f3e145]: danilo.gente
+          - generic [ref=f3e146]:
+            - text: Unidade
+            - generic [ref=f3e147]:
+              - combobox "Unidade  Nordeste Emergências" [ref=f3e148]: Nordeste Emergências
+              - generic: 
+              - combobox [ref=f3e149]:
+                - option "Nordeste Emergências" [selected]
+                - option "Nova Metrópole"
+                - option "Policlinica Fco Sá"
+                - option "Policlinica Potira"
+                - option "Quality Fortaleza"
+                - option "Quality Maracanaú"
+                - option "Quality Pecém"
+          - generic [ref=f3e150]:
+            - text: Setor
+            - generic [ref=f3e151]:
+              - combobox "Setor  Supervisão" [ref=f3e152]: Supervisão
+              - generic: 
+              - combobox [ref=f3e153]:
+                - option "Sem setor"
+                - option "Contratos"
+                - option "Credenciamento"
+                - option "Enfermagem"
+                - option "Protocolo"
+                - option "Recepção"
+                - option "Supervisão" [selected]
+                - option "TI"
+          - generic [ref=f3e154]:
+            - checkbox "Permissão administrativa" [ref=f3e155]
+            - text: Permissão administrativa
+          - group [ref=f3e156]:
+            - generic "Redefinir credenciais (opcional)" [ref=f3e157] [cursor=pointer]
+          - generic [ref=f3e158]:
+            - button " Salvar alterações" [ref=f3e159]:
+              - generic [ref=f3e160]: 
+              - text: Salvar alterações
+            - button "Desativar usuário" [ref=f3e161]
+      - article [ref=f3e162]:
+        - generic [ref=f3e163]:
+          - generic [ref=f3e164]:
+            - heading "Danilo Martins" [level=3] [ref=f3e165]
+            - paragraph [ref=f3e166]: Administrador · Ativo
+          - generic [ref=f3e167]: Ativo
+        - generic [ref=f3e168]:
+          - generic [ref=f3e169]:
+            - text: Nome
+            - textbox "Nome" [ref=f3e170]: Danilo Martins
+          - generic [ref=f3e171]:
+            - text: Nome de usuário
+            - textbox "Nome de usuário" [ref=f3e172]: danilo.moreira
+          - generic [ref=f3e173]:
+            - text: Unidade
+            - generic [ref=f3e174]:
+              - combobox "Unidade  Quality Pecém" [ref=f3e175]: Quality Pecém
+              - generic: 
+              - combobox [ref=f3e176]:
+                - option "Nordeste Emergências"
+                - option "Nova Metrópole"
+                - option "Policlinica Fco Sá"
+                - option "Policlinica Potira"
+                - option "Quality Fortaleza"
+                - option "Quality Maracanaú"
+                - option "Quality Pecém" [selected]
+          - generic [ref=f3e177]:
+            - text: Setor
+            - generic [ref=f3e178]:
+              - combobox "Setor  TI" [ref=f3e179]: TI
+              - generic: 
+              - combobox [ref=f3e180]:
+                - option "Sem setor"
+                - option "Contratos"
+                - option "Credenciamento"
+                - option "Enfermagem"
+                - option "Protocolo"
+                - option "Recepção"
+                - option "Supervisão"
+                - option "TI" [selected]
+          - generic [ref=f3e181]:
+            - checkbox "Permissão administrativa" [checked] [ref=f3e182]
+            - text: Permissão administrativa
+          - group [ref=f3e183]:
+            - generic "Redefinir credenciais (opcional)" [ref=f3e184] [cursor=pointer]
+          - generic [ref=f3e185]:
+            - button " Salvar alterações" [ref=f3e186]:
+              - generic [ref=f3e187]: 
+              - text: Salvar alterações
+            - button "Desativar usuário" [ref=f3e188]
+      - article [ref=f3e189]:
+        - generic [ref=f3e190]:
+          - generic [ref=f3e191]:
+            - heading "Ewerton Lopes" [level=3] [ref=f3e192]
+            - paragraph [ref=f3e193]: Administrador · Ativo
+          - generic [ref=f3e194]: Ativo
+        - generic [ref=f3e195]:
+          - generic [ref=f3e196]:
+            - text: Nome
+            - textbox "Nome" [ref=f3e197]: Ewerton Lopes
+          - generic [ref=f3e198]:
+            - text: Nome de usuário
+            - textbox "Nome de usuário" [ref=f3e199]: ewerton.lopes
+          - generic [ref=f3e200]:
+            - text: Unidade
+            - generic [ref=f3e201]:
+              - combobox "Unidade  Quality Pecém" [ref=f3e202]: Quality Pecém
+              - generic: 
+              - combobox [ref=f3e203]:
+                - option "Nordeste Emergências"
+                - option "Nova Metrópole"
+                - option "Policlinica Fco Sá"
+                - option "Policlinica Potira"
+                - option "Quality Fortaleza"
+                - option "Quality Maracanaú"
+                - option "Quality Pecém" [selected]
+          - generic [ref=f3e204]:
+            - text: Setor
+            - generic [ref=f3e205]:
+              - combobox "Setor  TI" [ref=f3e206]: TI
+              - generic: 
+              - combobox [ref=f3e207]:
+                - option "Sem setor"
+                - option "Contratos"
+                - option "Credenciamento"
+                - option "Enfermagem"
+                - option "Protocolo"
+                - option "Recepção"
+                - option "Supervisão"
+                - option "TI" [selected]
+          - generic [ref=f3e208]:
+            - checkbox "Permissão administrativa" [checked] [ref=f3e209]
+            - text: Permissão administrativa
+          - group [ref=f3e210]:
+            - generic "Redefinir credenciais (opcional)" [ref=f3e211] [cursor=pointer]
+          - generic [ref=f3e212]:
+            - button " Salvar alterações" [ref=f3e213]:
+              - generic [ref=f3e214]: 
+              - text: Salvar alterações
+            - button "Desativar usuário" [ref=f3e215]
+      - article [ref=f3e216]:
+        - generic [ref=f3e217]:
+          - generic [ref=f3e218]:
+            - heading "danilo2" [level=3] [ref=f3e219]
+            - paragraph [ref=f3e220]: Funcionário · Ativo
+          - generic [ref=f3e221]: Ativo
+        - generic [ref=f3e222]:
+          - generic [ref=f3e223]:
+            - text: Nome
+            - textbox "Nome" [ref=f3e224]: danilo2
+          - generic [ref=f3e225]:
+            - text: Nome de usuário
+            - textbox "Nome de usuário" [ref=f3e226]: danilo2.moreira
+          - generic [ref=f3e227]:
+            - text: Unidade
+            - generic [ref=f3e228]:
+              - combobox "Unidade  Nova Metrópole" [ref=f3e229]: Nova Metrópole
+              - generic: 
+              - combobox [ref=f3e230]:
+                - option "Nordeste Emergências"
+                - option "Nova Metrópole" [selected]
+                - option "Policlinica Fco Sá"
+                - option "Policlinica Potira"
+                - option "Quality Fortaleza"
+                - option "Quality Maracanaú"
+                - option "Quality Pecém"
+          - generic [ref=f3e231]:
+            - text: Setor
+            - generic [ref=f3e232]:
+              - combobox "Setor  Credenciamento" [ref=f3e233]: Credenciamento
+              - generic: 
+              - combobox [ref=f3e234]:
+                - option "Sem setor"
+                - option "Contratos"
+                - option "Credenciamento" [selected]
+                - option "Enfermagem"
+                - option "Protocolo"
+                - option "Recepção"
+                - option "Supervisão"
+                - option "TI"
+          - generic [ref=f3e235]:
+            - checkbox "Permissão administrativa" [ref=f3e236]
+            - text: Permissão administrativa
+          - group [ref=f3e237]:
+            - generic "Redefinir credenciais (opcional)" [ref=f3e238] [cursor=pointer]
+          - generic [ref=f3e239]:
+            - button " Salvar alterações" [ref=f3e240]:
+              - generic [ref=f3e241]: 
+              - text: Salvar alterações
+            - button "Desativar usuário" [ref=f3e242]
+      - generic [ref=f3e243]:
+        - button "Anterior" [disabled] [ref=f3e244]
+        - generic [ref=f3e245]: Página 1 de 1
+        - button "Próxima" [disabled] [ref=f3e246]
+    - text:                

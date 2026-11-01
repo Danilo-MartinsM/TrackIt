@@ -1,0 +1,17 @@
+- main [ref=e2]:
+  - link "TrackIT" [ref=e3] [cursor=pointer]:
+    - /url: /login
+  - region [ref=e5]:
+    - paragraph [ref=e6]: Área pessoal
+    - heading "Entrar com PIN" [level=1] [ref=e7]
+    - paragraph [ref=e8]: Informe seu PIN para acessar seus equipamentos e transferências.
+    - generic [ref=e9]:
+      - generic [ref=e10]:
+        - generic [ref=e11]: PIN pessoal
+        - textbox "PIN pessoal" [ref=e12]:
+          - /placeholder: ••••
+      - button "Entrar" [ref=e13]
+    - paragraph [ref=e14]:
+      - text: É administrador?
+      - link "Entrar no painel administrativo" [ref=e15] [cursor=pointer]:
+        - /url: /login-ti

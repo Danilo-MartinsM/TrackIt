@@ -1,0 +1,119 @@
+- generic [active] [ref=f2e1]:
+  - banner [ref=f2e2]:
+    - generic [ref=f2e3]:
+      - button "Abrir menu" [ref=f2e4]:
+        - generic [ref=f2e5]: 
+      - generic [ref=f2e6]:
+        - paragraph [ref=f2e7]: Administração
+        - heading "Cadastros" [level=1] [ref=f2e8]
+      - link " Voltar ao painel" [ref=f2e9] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f2e10]: 
+        - text: Voltar ao painel
+  - complementary "Menu administrativo" [ref=f2e11]:
+    - generic [ref=f2e12]:
+      - generic [ref=f2e13]:
+        - paragraph [ref=f2e14]: TrackIT
+        - heading "Menu administrativo" [level=2] [ref=f2e16]
+      - button "Fechar menu" [ref=f2e17]:
+        - generic [ref=f2e18]: 
+    - navigation [ref=f2e19]:
+      - link " Painel de ativos" [ref=f2e20] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f2e21]: 
+        - text: Painel de ativos
+      - link " Cadastros" [ref=f2e22] [cursor=pointer]:
+        - /url: /admin/cadastros
+        - generic [ref=f2e23]: 
+        - text: Cadastros
+      - link " Administrar registros" [ref=f2e24] [cursor=pointer]:
+        - /url: /admin/administracao?aba=usuarios
+        - generic [ref=f2e25]: 
+        - text: Administrar registros
+      - link " Relatórios" [ref=f2e26] [cursor=pointer]:
+        - /url: /admin/relatorios
+        - generic [ref=f2e27]: 
+        - text: Relatórios
+      - link " Imprimir QR codes" [ref=f2e28] [cursor=pointer]:
+        - /url: /admin/qrcodes
+        - generic [ref=f2e29]: 
+        - text: Imprimir QR codes
+      - link " Auditoria" [ref=f2e30] [cursor=pointer]:
+        - /url: /admin/auditoria
+        - generic [ref=f2e31]: 
+        - text: Auditoria
+      - link " Backup e restauração" [ref=f2e32] [cursor=pointer]:
+        - /url: /admin/backup
+        - generic [ref=f2e33]: 
+        - text: Backup e restauração
+    - generic [ref=f2e34]:
+      - paragraph [ref=f2e35]: Admin de Teste
+      - button " Sair" [ref=f2e37]:
+        - generic [ref=f2e38]: 
+        - text: Sair
+  - main [ref=f2e39]:
+    - generic [ref=f2e40]:
+      - paragraph [ref=f2e41]: Configuração do patrimônio
+      - heading "Cadastrar registro" [level=2] [ref=f2e42]
+      - paragraph [ref=f2e43]: Inclua pessoas, equipamentos, setores e unidades no controle de custódia.
+    - navigation "Tipos de cadastro" [ref=f2e44]:
+      - button "Usuários" [ref=f2e45]
+      - button "Equipamentos" [ref=f2e46]
+      - button "Setores" [ref=f2e47]
+      - button "Unidades" [ref=f2e48]
+    - generic [ref=f2e49]:
+      - generic [ref=f2e51]:
+        - paragraph [ref=f2e52]: Acesso e responsabilidade
+        - heading "Cadastrar usuário" [level=3] [ref=f2e53]
+        - paragraph [ref=f2e54]: Defina o PIN pessoal. Administradores também usam usuário e senha para entrar no painel.
+      - generic [ref=f2e55]:
+        - generic [ref=f2e56]:
+          - generic [ref=f2e57]:
+            - text: Nome completo
+            - textbox "Nome completo" [ref=f2e58]:
+              - /placeholder: "Ex.: Ana Silva"
+          - generic [ref=f2e59]:
+            - text: Nome de usuário
+            - textbox "Nome de usuário" [ref=f2e60]:
+              - /placeholder: "Ex.: ana.silva"
+          - generic [ref=f2e61]:
+            - text: PIN pessoal
+            - textbox "PIN pessoal" [ref=f2e62]:
+              - /placeholder: 4 números
+          - generic [ref=f2e63]:
+            - text: Unidade
+            - generic [ref=f2e64]:
+              - combobox "Unidade  Selecione uma unidade" [ref=f2e65]
+              - generic: 
+              - combobox [ref=f2e66]:
+                - option "Selecione uma unidade" [selected]
+                - option "Nordeste Emergências"
+                - option "Nova Metrópole"
+                - option "Policlinica Fco Sá"
+                - option "Policlinica Potira"
+                - option "Quality Fortaleza"
+                - option "Quality Maracanaú"
+                - option "Quality Pecém"
+          - generic [ref=f2e67]:
+            - text: Setor
+            - generic [ref=f2e68]:
+              - combobox "Setor  Sem setor" [ref=f2e69]
+              - generic: 
+              - combobox [ref=f2e70]:
+                - option "Sem setor" [selected]
+                - option "Contratos"
+                - option "Credenciamento"
+                - option "Enfermagem"
+                - option "Protocolo"
+                - option "Recepção"
+                - option "Supervisão"
+                - option "TI"
+        - generic [ref=f2e71] [cursor=pointer]:
+          - checkbox "Conta administradora Permite acessar o painel com usuário e senha." [ref=f2e72]
+          - generic [ref=f2e73]:
+            - generic [ref=f2e74]: Conta administradora
+            - generic [ref=f2e75]: Permite acessar o painel com usuário e senha.
+        - button " Salvar usuário" [ref=f2e76]:
+          - generic [ref=f2e77]: 
+          - text: Salvar usuário
+    - text:      

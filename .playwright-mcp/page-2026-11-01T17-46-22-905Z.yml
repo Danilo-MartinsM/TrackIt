@@ -1,0 +1,213 @@
+- generic [active] [ref=f6e1]:
+  - banner [ref=f6e2]:
+    - generic [ref=f6e3]:
+      - link "Voltar ao painel" [ref=f6e4] [cursor=pointer]:
+        - /url: /dashboard
+        - generic [ref=f6e5]: 
+      - generic [ref=f6e6]:
+        - paragraph [ref=f6e7]: TrackIT
+        - heading "Imprimir QR codes" [level=1] [ref=f6e8]
+      - navigation [ref=f6e9]:
+        - link "Relatórios" [ref=f6e10] [cursor=pointer]:
+          - /url: /admin/relatorios
+        - link "Cadastros" [ref=f6e11] [cursor=pointer]:
+          - /url: /admin/cadastros
+  - main [ref=f6e12]:
+    - generic [ref=f6e13]:
+      - paragraph [ref=f6e14]: Etiquetas dos equipamentos
+      - heading "Monte sua seleção" [level=2] [ref=f6e16]
+      - paragraph [ref=f6e17]: Pesquise os equipamentos e adicione ao carrinho. A seleção fica salva neste navegador enquanto você navega e pode ser impressa toda de uma vez.
+    - generic [ref=f6e18]:
+      - generic [ref=f6e19]:
+        - generic [ref=f6e20]:
+          - generic [ref=f6e21]:
+            - text: Pesquisar
+            - textbox "Pesquisar" [ref=f6e22]:
+              - /placeholder: Nome, patrimônio ou série
+          - generic [ref=f6e23]:
+            - text: Situação
+            - combobox "Situação" [ref=f6e24]:
+              - option "Ativos" [selected]
+              - option "Inativos"
+              - option "Todos"
+          - button " Buscar" [ref=f6e25]:
+            - generic [ref=f6e26]: 
+            - text: Buscar
+        - generic [ref=f6e27]:
+          - paragraph [ref=f6e28]: 23 resultado(s)
+          - button "Adicionar resultados" [ref=f6e29]
+        - list [ref=f6e30]:
+          - listitem [ref=f6e31]:
+            - generic [ref=f6e32]:
+              - paragraph [ref=f6e33]: CARGA-TRACKIT-20261031T205808Z-2-1
+              - paragraph [ref=f6e34]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e35]:
+              - generic [ref=f6e36]: +
+              - text: Adicionar
+          - listitem [ref=f6e37]:
+            - generic [ref=f6e38]:
+              - paragraph [ref=f6e39]: CARGA-TRACKIT-20261031T205808Z-4-1
+              - paragraph [ref=f6e40]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e41]:
+              - generic [ref=f6e42]: +
+              - text: Adicionar
+          - listitem [ref=f6e43]:
+            - generic [ref=f6e44]:
+              - paragraph [ref=f6e45]: CARGA-TRACKIT-20261031T205808Z-4-2
+              - paragraph [ref=f6e46]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e47]:
+              - generic [ref=f6e48]: +
+              - text: Adicionar
+          - listitem [ref=f6e49]:
+            - generic [ref=f6e50]:
+              - paragraph [ref=f6e51]: CARGA-TRACKIT-20261031T205808Z-4-3
+              - paragraph [ref=f6e52]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e53]:
+              - generic [ref=f6e54]: +
+              - text: Adicionar
+          - listitem [ref=f6e55]:
+            - generic [ref=f6e56]:
+              - paragraph [ref=f6e57]: CARGA-TRACKIT-20261031T205808Z-4-4
+              - paragraph [ref=f6e58]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e59]:
+              - generic [ref=f6e60]: +
+              - text: Adicionar
+          - listitem [ref=f6e61]:
+            - generic [ref=f6e62]:
+              - paragraph [ref=f6e63]: CARGA-TRACKIT-20261031T205808Z-8-1
+              - paragraph [ref=f6e64]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e65]:
+              - generic [ref=f6e66]: +
+              - text: Adicionar
+          - listitem [ref=f6e67]:
+            - generic [ref=f6e68]:
+              - paragraph [ref=f6e69]: CARGA-TRACKIT-20261031T205808Z-8-2
+              - paragraph [ref=f6e70]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e71]:
+              - generic [ref=f6e72]: +
+              - text: Adicionar
+          - listitem [ref=f6e73]:
+            - generic [ref=f6e74]:
+              - paragraph [ref=f6e75]: CARGA-TRACKIT-20261031T205808Z-8-3
+              - paragraph [ref=f6e76]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e77]:
+              - generic [ref=f6e78]: +
+              - text: Adicionar
+          - listitem [ref=f6e79]:
+            - generic [ref=f6e80]:
+              - paragraph [ref=f6e81]: CARGA-TRACKIT-20261031T205808Z-8-4
+              - paragraph [ref=f6e82]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e83]:
+              - generic [ref=f6e84]: +
+              - text: Adicionar
+          - listitem [ref=f6e85]:
+            - generic [ref=f6e86]:
+              - paragraph [ref=f6e87]: CARGA-TRACKIT-20261031T205808Z-8-5
+              - paragraph [ref=f6e88]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e89]:
+              - generic [ref=f6e90]: +
+              - text: Adicionar
+          - listitem [ref=f6e91]:
+            - generic [ref=f6e92]:
+              - paragraph [ref=f6e93]: CARGA-TRACKIT-20261031T205808Z-8-6
+              - paragraph [ref=f6e94]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e95]:
+              - generic [ref=f6e96]: +
+              - text: Adicionar
+          - listitem [ref=f6e97]:
+            - generic [ref=f6e98]:
+              - paragraph [ref=f6e99]: CARGA-TRACKIT-20261031T205808Z-8-7
+              - paragraph [ref=f6e100]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e101]:
+              - generic [ref=f6e102]: +
+              - text: Adicionar
+          - listitem [ref=f6e103]:
+            - generic [ref=f6e104]:
+              - paragraph [ref=f6e105]: CARGA-TRACKIT-20261031T205808Z-8-8
+              - paragraph [ref=f6e106]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e107]:
+              - generic [ref=f6e108]: +
+              - text: Adicionar
+          - listitem [ref=f6e109]:
+            - generic [ref=f6e110]:
+              - paragraph [ref=f6e111]: CARGA-TRACKIT-20261101T142318Z-1-1
+              - paragraph [ref=f6e112]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e113]:
+              - generic [ref=f6e114]: +
+              - text: Adicionar
+          - listitem [ref=f6e115]:
+            - generic [ref=f6e116]:
+              - paragraph [ref=f6e117]: CARGA-TRACKIT-20261101T142318Z-2-1
+              - paragraph [ref=f6e118]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e119]:
+              - generic [ref=f6e120]: +
+              - text: Adicionar
+          - listitem [ref=f6e121]:
+            - generic [ref=f6e122]:
+              - paragraph [ref=f6e123]: CARGA-TRACKIT-20261101T142318Z-2-2
+              - paragraph [ref=f6e124]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e125]:
+              - generic [ref=f6e126]: +
+              - text: Adicionar
+          - listitem [ref=f6e127]:
+            - generic [ref=f6e128]:
+              - paragraph [ref=f6e129]: CARGA-TRACKIT-20261101T142318Z-4-1
+              - paragraph [ref=f6e130]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e131]:
+              - generic [ref=f6e132]: +
+              - text: Adicionar
+          - listitem [ref=f6e133]:
+            - generic [ref=f6e134]:
+              - paragraph [ref=f6e135]: CARGA-TRACKIT-20261101T142318Z-4-4
+              - paragraph [ref=f6e136]: Sem patrimônio
+            - button "+ Adicionar" [ref=f6e137]:
+              - generic [ref=f6e138]: +
+              - text: Adicionar
+          - listitem [ref=f6e139]:
+            - generic [ref=f6e140]:
+              - paragraph [ref=f6e141]: Desktop JAB
+              - paragraph [ref=f6e142]: "000321"
+            - button "+ Adicionar" [ref=f6e143]:
+              - generic [ref=f6e144]: +
+              - text: Adicionar
+          - listitem [ref=f6e145]:
+            - generic [ref=f6e146]:
+              - paragraph [ref=f6e147]: Microondas
+              - paragraph [ref=f6e148]: "010123"
+            - button "+ Adicionar" [ref=f6e149]:
+              - generic [ref=f6e150]: +
+              - text: Adicionar
+          - listitem [ref=f6e151]:
+            - generic [ref=f6e152]:
+              - paragraph [ref=f6e153]: Notebook LENOVO
+              - paragraph [ref=f6e154]: 000213(QLT)
+            - button "+ Adicionar" [ref=f6e155]:
+              - generic [ref=f6e156]: +
+              - text: Adicionar
+          - listitem [ref=f6e157]:
+            - generic [ref=f6e158]:
+              - paragraph [ref=f6e159]: Projetor kdsjndk
+              - paragraph [ref=f6e160]: "013810"
+            - button "+ Adicionar" [ref=f6e161]:
+              - generic [ref=f6e162]: +
+              - text: Adicionar
+          - listitem [ref=f6e163]:
+            - generic [ref=f6e164]:
+              - paragraph [ref=f6e165]: dsda
+              - paragraph [ref=f6e166]: adsd
+            - button "+ Adicionar" [ref=f6e167]:
+              - generic [ref=f6e168]: +
+              - text: Adicionar
+      - complementary [ref=f6e169]:
+        - generic [ref=f6e170]:
+          - generic [ref=f6e171]:
+            - paragraph [ref=f6e172]: Seleção salva
+            - heading "Carrinho de impressão" [level=3] [ref=f6e173]
+          - generic [ref=f6e174]: "0"
+        - paragraph [ref=f6e175]: Adicione equipamentos para preparar as etiquetas.
+        - list
+        - generic [ref=f6e176]:
+          - button " Imprimir selecionados" [disabled] [ref=f6e177]:
+            - generic [ref=f6e178]: 
+            - text: Imprimir selecionados
+          - button "Limpar seleção" [ref=f6e179]
