@@ -68,6 +68,7 @@
     {# Interromper o envio nativo até o administrador confirmar a ação destrutiva. #}
     <script>
         document.getElementById("formRestauracao").addEventListener("submit", async evento => {
+            const formulario = evento.currentTarget;
             evento.preventDefault();
             if (!document.getElementById("arquivoBackup").files.length) return;
             const confirmado = await uiFeedback.confirmar({
@@ -76,7 +77,7 @@
                 confirmarTexto: "Restaurar banco",
                 destrutiva: true,
             });
-            if (confirmado) evento.currentTarget.submit();
+            if (confirmado) formulario.submit();
         });
     </script>
 </body>
