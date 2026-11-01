@@ -17,7 +17,9 @@ mais de uma rota devem ficar em `security.py` ou `services.py`.
 
 Para publicar a aplicação em uma VM Oracle com Docker, siga o roteiro em
 [DEPLOY_ORACLE.md](DEPLOY_ORACLE.md). Ele configura HTTPS, SQLite persistente,
-importação inicial do banco e cópias de segurança.
+importação inicial do banco e cópias de segurança. Depois da instalação, use
+[OPERACAO_VM_ORACLE.md](OPERACAO_VM_ORACLE.md) como referência de comandos para
+manutenção, atualização e diagnóstico da VM.
 
 ### Estilos com Tailwind CSS
 
