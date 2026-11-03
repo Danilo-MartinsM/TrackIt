@@ -72,10 +72,10 @@
             <button data-tab="unidades" onclick="selecionarAba('unidades')" class="tab-botao px-3 py-3 text-sm font-semibold transition">Unidades</button>
         </nav>
 
-        {# Credenciais pessoais e administrativas são campos separados; senha admin só é exigida quando a caixa está marcada. #}
+        {# O perfil supervisor usa a unidade do cadastro como escopo; administrador e supervisor são perfis exclusivos. #}
         <section data-panel="usuarios" class="painel-cadastro rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-8">
             <div class="mb-6 flex items-start gap-4">
-                <div><p class="eyebrow">Acesso e responsabilidade</p><h3 class="mt-1 text-xl font-bold">Cadastrar usuário</h3><p class="text-sm text-gray-500">Defina o PIN pessoal. Administradores também usam usuário e senha para entrar no painel.</p></div>
+                <div><p class="eyebrow">Acesso e responsabilidade</p><h3 class="mt-1 text-xl font-bold">Cadastrar usuário</h3><p class="text-sm text-gray-500">Escolha entre usuário, supervisor da unidade selecionada ou administrador. O PIN dá acesso à área pessoal.</p></div>
             </div>
             <form data-endpoint="/usuarios" data-label="Usuário" class="form-cadastro space-y-5">
                 <div class="grid gap-5 sm:grid-cols-2">
@@ -88,6 +88,10 @@
                 <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 p-4">
                     <input id="usuarioAdmin" name="admin" type="checkbox" onchange="alternarSenhaAdmin()" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-600">
                     <span><span class="block text-sm font-semibold text-gray-800">Conta administradora</span><span class="block text-xs text-gray-500">Permite acessar o painel com usuário e senha.</span></span>
+                </label>
+                <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 p-4">
+                    <input id="usuarioSupervisor" name="supervisor" type="checkbox" onchange="alternarSupervisor()" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-600">
+                    <span><span class="block text-sm font-semibold text-gray-800">Supervisor da unidade selecionada</span><span class="block text-xs text-gray-500">Pode consultar os equipamentos da unidade e os que estão sob sua custódia.</span></span>
                 </label>
                 <div id="campoSenhaAdmin" class="hidden max-w-xl">
                     <label class="text-sm font-semibold text-gray-700">Senha administrativa<input name="senha_admin" type="password" minlength="8" class="campo-form" autocomplete="new-password" placeholder="Mínimo de 8 caracteres"></label>
@@ -169,11 +173,19 @@
 
         function alternarSenhaAdmin() {
             const habilitado = document.getElementById("usuarioAdmin").checked;
+            if (habilitado) document.getElementById("usuarioSupervisor").checked = false;
             const blocoSenha = document.getElementById("campoSenhaAdmin");
             const campoSenha = blocoSenha.querySelector("input");
             blocoSenha.classList.toggle("hidden", !habilitado);
             campoSenha.required = habilitado;
             if (!habilitado) campoSenha.value = "";
+        }
+
+        function alternarSupervisor() {
+            if (document.getElementById("usuarioSupervisor").checked) {
+                document.getElementById("usuarioAdmin").checked = false;
+                alternarSenhaAdmin();
+            }
         }
 
         document.querySelectorAll(".form-cadastro").forEach(formulario => {
@@ -185,6 +197,7 @@
 
                 if (formulario.dataset.endpoint === "/usuarios") {
                     dados.admin = document.getElementById("usuarioAdmin").checked;
+                    dados.supervisor = document.getElementById("usuarioSupervisor").checked;
                     dados.local_id = Number(dados.local_id);
                     dados.setor_id = dados.setor_id ? Number(dados.setor_id) : null;
                 } else if (formulario.dataset.endpoint === "/equipamentos") {

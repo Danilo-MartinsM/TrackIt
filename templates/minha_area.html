@@ -28,6 +28,8 @@
             <div class="area-actions flex items-center gap-3">
                 {% if is_admin %}
                 <a href="/dashboard" class="rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold transition hover:bg-white/25"><i class="fa-solid fa-chart-line mr-2"></i><span class="hidden sm:inline">Dashboard admin</span><span class="sm:hidden">Admin</span></a>
+                {% elif is_supervisor %}
+                <a href="/dashboard" class="rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold transition hover:bg-white/25"><i class="fa-solid fa-building-user mr-2"></i><span class="hidden sm:inline">Painel da unidade</span><span class="sm:hidden">Unidade</span></a>
                 {% elif conta_admin %}
                 <a href="/login-ti?proxima=/dashboard" class="rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold transition hover:bg-white/25"><i class="fa-solid fa-lock mr-2"></i><span class="hidden sm:inline">Entrar no painel admin</span><span class="sm:hidden">Admin</span></a>
                 {% endif %}

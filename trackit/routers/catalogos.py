@@ -26,6 +26,8 @@ router = APIRouter()
 def criar_usuario(pacote: schemas.UsuarioCriar, request: Request, db: Session = Depends(get_db)):
     """Cria usuário e armazena credenciais como hashes separados."""
     exigir_admin(request, db)
+    if pacote.admin and pacote.supervisor:
+        raise HTTPException(status_code=400, detail="Escolha apenas um perfil: administrador ou supervisor.")
     if pacote.admin and not pacote.senha_admin:
         raise HTTPException(status_code=400, detail="Informe uma senha administrativa para a conta admin.")
     if pacote.senha_admin and len(pacote.senha_admin) < 8:
@@ -49,7 +51,8 @@ def criar_usuario(pacote: schemas.UsuarioCriar, request: Request, db: Session = 
         registrar_auditoria(
             db, request, "Cadastro", "Usuário", novo_usuario.id,
             f"Cadastrou {novo_usuario.nome} ({novo_usuario.username}).",
-            {"administrador": novo_usuario.admin, "unidade_id": novo_usuario.local_id, "setor_id": novo_usuario.setor_id},
+            {"administrador": novo_usuario.admin, "supervisor": novo_usuario.supervisor,
+             "unidade_id": novo_usuario.local_id, "setor_id": novo_usuario.setor_id},
         )
         db.commit()
     except IntegrityError as erro:
@@ -61,6 +64,7 @@ def criar_usuario(pacote: schemas.UsuarioCriar, request: Request, db: Session = 
         "nome": novo_usuario.nome,
         "username": novo_usuario.username,
         "admin": novo_usuario.admin,
+        "supervisor": novo_usuario.supervisor,
     }
 
 @router.post("/locais")
@@ -202,6 +206,8 @@ def atualizar_usuario_admin(
     ).first()
     if duplicado:
         raise HTTPException(status_code=409, detail="Este nome de usuário já está em uso.")
+    if pacote.admin and pacote.supervisor:
+        raise HTTPException(status_code=400, detail="Escolha apenas um perfil: administrador ou supervisor.")
     if pacote.admin and not usuario.admin and not pacote.senha_admin:
         raise HTTPException(status_code=400, detail="Informe uma senha administrativa para promover este usuário.")
     if usuario_id == request.session.get("usuario_id") and usuario.admin and not pacote.admin:
@@ -231,6 +237,7 @@ def atualizar_usuario_admin(
         ("unidade_id", pacote.local_id),
         ("setor_id", pacote.setor_id),
         ("administrador", pacote.admin),
+        ("supervisor", pacote.supervisor),
     ):
         campo_modelo = "local_id" if campo == "unidade_id" else "setor_id" if campo == "setor_id" else "admin" if campo == "administrador" else campo
         valor_antigo = getattr(usuario, campo_modelo)
@@ -246,6 +253,7 @@ def atualizar_usuario_admin(
     usuario.local_id = pacote.local_id
     usuario.setor_id = pacote.setor_id
     usuario.admin = pacote.admin
+    usuario.supervisor = pacote.supervisor
     if pacote.pin:
         validar_pin_disponivel(pacote.pin, db, usuario_id=usuario_id)
         if pacote.admin and verificar_senha(pacote.pin, usuario.senha_admin or ""):

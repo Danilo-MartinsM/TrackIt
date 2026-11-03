@@ -21,6 +21,7 @@ class UsuarioCriar(BaseModel):
     local_id : int
     setor_id : int | None = None
     admin : bool = False
+    supervisor: bool = False
 
 class LocalCriar(BaseModel):
     """Contrato mínimo para incluir unidade que poderá receber equipamentos."""
@@ -65,6 +66,7 @@ class UsuarioAdminEditar(BaseModel):
     local_id: int
     setor_id: int | None = None
     admin: bool = False
+    supervisor: bool = False
     pin: str | None = Field(default=None, pattern=r"^[0-9]{4}$")
     senha_admin: str | None = None
 

@@ -51,6 +51,8 @@ def validar_login(
     request.session["usuario_nome"] = usuario_autenticado.nome
     request.session["admin"] = usuario_autenticado.admin
     request.session["admin_autenticado"] = False
+    if usuario_autenticado.supervisor:
+        return RedirectResponse(url="/dashboard", status_code=303)
     if proxima and proxima.startswith("/") and not proxima.startswith("//") and "\\" not in proxima:
         return RedirectResponse(url=proxima, status_code=303)
     return RedirectResponse(url="/minha-area", status_code=303)

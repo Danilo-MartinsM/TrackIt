@@ -24,7 +24,7 @@
             <button type="button" onclick="abrirMenu()" aria-label="Abrir menu" class="p-2 rounded-lg text-gray-600 hover:bg-gray-100 hover:text-blue-700 transition">
                 <i class="fa-solid fa-bars text-xl"></i>
             </button>
-            <h1 class="min-w-0 flex-1 text-base font-bold leading-tight text-gray-800 sm:text-xl"><img class="brand-mark brand-mark--large mr-1 sm:mr-2" src="/favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">TrackIT <span class="font-medium text-gray-500">· Painel de ativos</span></h1>
+            <h1 class="min-w-0 flex-1 text-base font-bold leading-tight text-gray-800 sm:text-xl"><img class="brand-mark brand-mark--large mr-1 sm:mr-2" src="/favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">TrackIT <span class="font-medium text-gray-500">· {{ 'Painel do supervisor' if is_supervisor and not is_admin else 'Painel de ativos' }}</span></h1>
             <a href="/minha-area" class="ml-auto rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"><i class="fa-regular fa-user mr-2"></i><span class="hidden sm:inline">Minha área</span><span class="sm:hidden">Área</span></a>
         </div>
     </header>
@@ -34,19 +34,21 @@
         <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100">
             <div>
                 <p class="text-xs uppercase tracking-wider font-bold text-blue-600">TrackIT</p>
-                <h2 class="font-bold text-gray-900">Menu administrativo</h2>
+                <h2 class="font-bold text-gray-900">{{ 'Painel do supervisor' if is_supervisor and not is_admin else 'Menu administrativo' }}</h2>
             </div>
             <button type="button" onclick="fecharMenu()" aria-label="Fechar menu" class="p-2 rounded-lg text-gray-500 hover:bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <nav class="p-3 space-y-1">
-            <a href="/dashboard" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-blue-50 text-blue-700 font-semibold"><i class="fa-solid fa-chart-line w-5"></i>Painel de ativos</a>
+            <a href="/dashboard" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-blue-50 text-blue-700 font-semibold"><i class="fa-solid fa-chart-line w-5"></i>{{ 'Painel da unidade' if is_supervisor and not is_admin else 'Painel de ativos' }}</a>
             <a href="/minha-area" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-regular fa-user w-5"></i>Minha área</a>
+            {% if is_admin %}
             <a href="/admin/cadastros" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-square-plus w-5"></i>Cadastros</a>
             <a href="/admin/administracao?aba=usuarios" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-sliders w-5"></i>Administrar registros</a>
             <a href="/admin/relatorios" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-file-excel w-5"></i>Relatórios</a>
             <a href="/admin/qrcodes" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-qrcode w-5"></i>Imprimir QR codes</a>
             <a href="/admin/auditoria" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-clipboard-list w-5"></i>Auditoria</a>
             <a href="/admin/backup" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-database w-5"></i>Backup e restauração</a>
+            {% endif %}
         </nav>
         <div class="absolute bottom-0 left-0 right-0 border-t border-gray-100 p-4">
             <p class="text-sm text-gray-500 px-2 mb-3">{{ request.session.get('usuario_nome', 'Administrador') }}</p>
@@ -56,16 +58,24 @@
 
     <main class="w-full min-w-0 px-3 pb-12 sm:px-4">
         
-        {# Filtros GET representam o conjunto usado também para exportar CSV/Excel; busca_lista fica no navegador. #}
+        {% if is_supervisor and not is_admin %}
+        <section class="mb-6 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-6">
+            <p class="eyebrow">Acompanhamento da unidade</p>
+            <h2 class="mt-1 text-lg font-bold">{{ unidade_supervisor }}</h2>
+            <p class="mt-1 text-sm text-gray-500">A lista inclui itens desta unidade e equipamentos atualmente sob sua custódia.</p>
+        </section>
+        {% endif %}
+        {# A consulta só carrega equipamentos após envio explícito; a página inicial fica leve. #}
         <form class="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:gap-4 sm:p-6" action="/dashboard" method="GET">
-            
+            <input type="hidden" name="consulta" value="1">
             <div class="relative w-full min-w-0 flex-1 sm:min-w-[250px]">
                 <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                     <i class="fa-solid fa-magnifying-glass text-gray-400"></i>
                 </div>
-                <input class="block w-full min-w-0 rounded-lg border-0 bg-gray-50 py-2.5 pl-10 pr-3 text-gray-900 ring-1 ring-inset ring-gray-300 transition focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm" type="text" name="busca" value="{{ busca if busca else '' }}" placeholder="Buscar equipamento...">
+                <input class="block w-full min-w-0 rounded-lg border-0 bg-gray-50 py-2.5 pl-10 pr-3 text-gray-900 ring-1 ring-inset ring-gray-300 transition focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm" type="search" name="busca" value="{{ busca if busca else '' }}" placeholder="Buscar por nome, patrimônio, responsável...">
             </div>
 
+            {% if is_admin %}
             <select data-busca class="w-full max-w-full rounded-lg border-0 bg-gray-50 px-3 py-2.5 text-gray-900 ring-1 ring-inset ring-gray-300 transition focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:w-auto sm:text-sm" name="filtro_local" id="local_id">
                 <option value="">Todos os locais...</option>
                 {% for local in locais %}
@@ -92,20 +102,17 @@
                 <option value="inativos" {{ 'selected' if status_equipamento == 'inativos' else '' }}>Equipamentos inativos</option>
                 <option value="todos" {{ 'selected' if status_equipamento == 'todos' else '' }}>Todos os equipamentos</option>
             </select>
+            {% else %}
+            <input type="hidden" name="status_equipamento" value="ativos">
+            {% endif %}
 
             <button class="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-2.5 font-medium text-white shadow-sm transition hover:bg-blue-700 sm:w-auto">
                 Filtrar
             </button>
         </form>
 
-        {# Cada linha é renderizada pelo servidor; a busca local e a paginação apenas ocultam linhas já carregadas. #}
-        <div class="flex flex-col gap-3 rounded-t-2xl border border-gray-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div class="relative w-full sm:max-w-sm">
-                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                <input id="buscaNaTabela" type="search" placeholder="Buscar nesta lista..." class="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
-            </div>
-            <p id="resumoPaginacao" class="text-sm text-gray-500" aria-live="polite"></p>
-        </div>
+        {% if consulta_realizada %}
+        <p class="mb-3 text-sm text-gray-500" aria-live="polite">{{ total }} equipamento(s) encontrado(s) · página {{ pagina }} de {{ total_paginas }}</p>
         <div class="overflow-x-auto rounded-b-2xl border-x border-b border-gray-100 bg-white shadow-sm">
                 <table class="tabela-mobile-cards w-full table-fixed border-collapse text-left">
                     <thead class="bg-gray-50 border-b border-gray-200">
@@ -118,7 +125,7 @@
                             <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Transferência</th>
                             <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Setor</th>
                             <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Última movimentação</th>
-                            <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Ações</th>
+                            {% if is_admin %}<th data-acao scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Ações</th>{% endif %}
                         </tr>
                     </thead>
                     <tbody id="linhasEquipamentos" class="divide-y divide-gray-100">
@@ -131,7 +138,7 @@
                             <td data-label="Patrimônio" class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.patrimonio|truncate(16, True, "...") if equipamento.patrimonio else 'Não definido'}}</td>
                             <td data-label="Nº de série" class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.numero_serie|truncate(16, True, "...") if equipamento.numero_serie else 'Não definido'}}</td>
                             <td data-label="Unidade" class="px-3 py-4 text-sm text-gray-700 break-words">{{ equipamento.local.nome|truncate(16, True, "...") }}</td>
-                            <td data-label="Responsável" class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.responsavel.nome|truncate(16, True, "...") if equipamento.responsavel else 'Não definido'}}</td>
+                            <td data-label="Responsável" class="px-3 py-4 text-sm text-gray-600 break-words">{% if equipamento.responsavel %}{{ equipamento.responsavel.nome|truncate(16, True, "...") }}{% elif equipamento.recebedor_externo %}{{ equipamento.recebedor_externo|truncate(16, True, "...") }}{% else %}Não definido{% endif %}</td>
                             <td data-label="Transferência" class="px-3 py-4 text-sm break-words">
                                 {% if equipamento.transferencia_pendente %}
                                     <span class="text-amber-700 font-medium">Pendente de {{ equipamento.transferencia_pendente.entregador.nome }} para {{ equipamento.transferencia_pendente.recebedor.nome }}</span>
@@ -140,7 +147,8 @@
                                 {% endif %}
                             </td>
                             <td data-label="Setor" class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.setor.nome|truncate(16, True, "...") if equipamento.setor else 'Não definido'}}</td>
-                            <td data-label="Última movimentação" class="px-3 py-4 text-sm text-gray-500 break-words"><i class="fa-regular fa-calendar mr-1"></i>{{ equipamento.data_ultima_movimentacao }}</td>
+                            <td data-label="Última movimentação" class="px-3 py-4 text-sm text-gray-500 break-words"><i class="fa-regular fa-calendar mr-1"></i>{{ ultima_movimentacao.get(equipamento.id, 'Sem registro') }}</td>
+                            {% if is_admin %}
                             <td data-label="Ações" class="px-2 py-4 text-sm font-medium">
                                 <div class="flex gap-1 justify-center">
                                     <a href="/equipamento/{{ equipamento.id }}" aria-label="Editar equipamento" class="text-gray-600 hover:text-blue-700 bg-gray-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-md transition border border-transparent hover:border-blue-100">
@@ -157,25 +165,33 @@
                                     {% endif %}
                                 </div>
                             </td>
+                            {% endif %}
                         </tr>
                         {% endfor %}
+                        {% if not equipamentos %}<tr><td colspan="{{ 9 if is_admin else 8 }}" class="px-4 py-10 text-center text-sm text-gray-500">Nenhum equipamento corresponde à busca.</td></tr>{% endif %}
                     </tbody>
                 </table>
         </div>
         <div class="flex flex-wrap items-center justify-end gap-3 border-x border-b border-gray-100 bg-white px-4 py-3">
-            <label for="tamanhoPagina" class="mr-auto text-sm text-gray-500">Exibir</label>
+            <label for="tamanhoPagina" class="mr-auto text-sm text-gray-500">Exibir por página</label>
             <select id="tamanhoPagina" class="rounded-lg border border-gray-300 bg-white px-2 py-2 text-sm text-gray-700" aria-label="Quantidade de equipamentos por página">
-                <option value="15">15 por página</option>
-                <option value="30">30 por página</option>
-                <option value="60">60 por página</option>
+                <option value="25" {{ 'selected' if tamanho_pagina == 25 else '' }}>25</option>
+                <option value="50" {{ 'selected' if tamanho_pagina == 50 else '' }}>50</option>
+                <option value="100" {{ 'selected' if tamanho_pagina == 100 else '' }}>100</option>
             </select>
-            <button id="paginaAnterior" type="button" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">Anterior</button>
-            <span id="paginaAtual" class="min-w-16 text-center text-sm font-semibold text-gray-600"></span>
-            <button id="proximaPagina" type="button" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">Próxima</button>
+            {% if pagina > 1 %}<a href="/dashboard?{{ filtros_query }}&pagina={{ pagina - 1 }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Anterior</a>{% else %}<span class="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-400">Anterior</span>{% endif %}
+            <span class="min-w-16 text-center text-sm font-semibold text-gray-600">Página {{ pagina }} de {{ total_paginas }}</span>
+            {% if pagina < total_paginas %}<a href="/dashboard?{{ filtros_query }}&pagina={{ pagina + 1 }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Próxima</a>{% else %}<span class="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-400">Próxima</span>{% endif %}
         </div>
+        {% else %}
+        <div class="rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-12 text-center">
+            <p class="text-base font-semibold text-gray-700">Pesquise para carregar os equipamentos</p>
+            <p class="mt-2 text-sm text-gray-500">Use os filtros acima para consultar o inventário. Os resultados serão exibidos em páginas.</p>
+        </div>
+        {% endif %}
 
     </main>
-    {# A lógica da tabela conserva a busca local e paginação sem pedir outra consulta ao servidor. #}
+    {# A busca e a paginação rodam no servidor; a ordenação afeta somente a página atual. #}
     <script>
         function abrirMenu() {
             document.getElementById("menuAdmin").classList.remove("-translate-x-full");
@@ -187,24 +203,14 @@
             document.getElementById("menuFundo").classList.add("hidden");
         }
 
-        const linhasEquipamentos = [...document.querySelectorAll("#linhasEquipamentos tr")];
-        const buscaNaTabela = document.getElementById("buscaNaTabela");
+        const linhasEquipamentos = [...document.querySelectorAll("#linhasEquipamentos tr:not(:has(td[colspan]))")];
         const seletorTamanhoPagina = document.getElementById("tamanhoPagina");
-        const chaveBuscaSalva = "trackit.dashboard.buscaEquipamentos";
-        let tamanhoPagina = Number(seletorTamanhoPagina.value);
-        let pagina = 1;
         let colunaOrdenada = -1;
         let direcaoOrdenacao = 1;
 
-        try {
-            buscaNaTabela.value = sessionStorage.getItem(chaveBuscaSalva) || "";
-        } catch (erro) {
-            // Persistência da busca é opcional: falha de privacidade do navegador não deve interromper a navegação da tabela.
-        }
-
-        const cabecalhosOrdenaveis = [...document.querySelectorAll("#linhasEquipamentos")][0]
-            ?.closest("table")?.querySelectorAll("thead th") || [];
-        [...cabecalhosOrdenaveis].slice(0, -1).forEach((cabecalho, indice) => {
+        const cabecalhosOrdenaveis = [...(document.querySelector("#linhasEquipamentos")
+            ?.closest("table")?.querySelectorAll("thead th") || [])].filter(item => !item.hasAttribute("data-acao"));
+        cabecalhosOrdenaveis.forEach((cabecalho, indice) => {
             // No celular, os cabeçalhos ficam visualmente ocultos e cada registro mostra seus próprios rótulos.
             if (window.matchMedia("(max-width: 640px)").matches) return;
             cabecalho.tabIndex = 0;
@@ -232,22 +238,6 @@
             });
             const corpo = document.getElementById("linhasEquipamentos");
             linhasEquipamentos.forEach(linha => corpo.append(linha));
-            pagina = 1;
-            atualizarTabela();
-        }
-
-        function atualizarTabela() {
-            const termo = buscaNaTabela.value.trim().toLocaleLowerCase("pt-BR");
-            const filtradas = linhasEquipamentos.filter(linha => `${linha.innerText} ${linha.dataset.search || ""}`.toLocaleLowerCase("pt-BR").includes(termo));
-            const paginas = Math.max(1, Math.ceil(filtradas.length / tamanhoPagina));
-            pagina = Math.min(pagina, paginas);
-            const inicio = (pagina - 1) * tamanhoPagina;
-            linhasEquipamentos.forEach(linha => linha.classList.add("hidden"));
-            filtradas.slice(inicio, inicio + tamanhoPagina).forEach(linha => linha.classList.remove("hidden"));
-            document.getElementById("resumoPaginacao").textContent = `${filtradas.length} equipamento(s) · ${filtradas.length ? inicio + 1 : 0}–${Math.min(inicio + tamanhoPagina, filtradas.length)} exibidos`;
-            document.getElementById("paginaAtual").textContent = `Página ${pagina} de ${paginas}`;
-            document.getElementById("paginaAnterior").disabled = pagina <= 1;
-            document.getElementById("proximaPagina").disabled = pagina >= paginas;
         }
 
         async function reativarEquipamento(id, botao) {
@@ -268,23 +258,12 @@
             }
         }
 
-        buscaNaTabela.addEventListener("input", () => {
-            pagina = 1;
-            try {
-                sessionStorage.setItem(chaveBuscaSalva, buscaNaTabela.value);
-            } catch (erro) {
-                // O armazenamento pode estar desativado; a busca continua ativa apenas enquanto esta página estiver aberta.
-            }
-            atualizarTabela();
+        seletorTamanhoPagina?.addEventListener("change", () => {
+            const parametros = new URLSearchParams(window.location.search);
+            parametros.set("tamanho_pagina", seletorTamanhoPagina.value);
+            parametros.set("pagina", "1");
+            window.location.search = parametros.toString();
         });
-        seletorTamanhoPagina.addEventListener("change", () => {
-            tamanhoPagina = Number(seletorTamanhoPagina.value);
-            pagina = 1;
-            atualizarTabela();
-        });
-        document.getElementById("paginaAnterior").addEventListener("click", () => { pagina--; atualizarTabela(); });
-        document.getElementById("proximaPagina").addEventListener("click", () => { pagina++; atualizarTabela(); });
-        atualizarTabela();
     </script>
     <script src="/static/select-busca.js"></script>
     <script src="/static/feedback-ui.js?v=20261029-4"></script>

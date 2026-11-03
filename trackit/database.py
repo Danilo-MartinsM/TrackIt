@@ -33,6 +33,7 @@ def preparar_banco() -> None:
             "senha_admin": "ALTER TABLE usuarios ADD COLUMN senha_admin VARCHAR",
             "pin_fingerprint": "ALTER TABLE usuarios ADD COLUMN pin_fingerprint VARCHAR",
             "ativo": "ALTER TABLE usuarios ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT 1",
+            "supervisor": "ALTER TABLE usuarios ADD COLUMN supervisor BOOLEAN NOT NULL DEFAULT 0",
         },
         "locais": {"ativo": "ALTER TABLE locais ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT 1"},
         "setores": {"ativo": "ALTER TABLE setores ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT 1"},

@@ -98,6 +98,16 @@ def usuario_admin_ativo(request: Request, db: Session) -> bool:
     return bool(request.session.get("admin_autenticado") is True and conta_admin_ativa(request, db))
 
 
+def supervisor_ativo(request: Request, db: Session) -> bool:
+    """Confirma no banco que a conta ativa possui perfil de supervisor."""
+    usuario_id = request.session.get("usuario_id")
+    return bool(usuario_id and db.query(models.Usuario).filter(
+        models.Usuario.id == usuario_id,
+        models.Usuario.supervisor.is_(True),
+        models.Usuario.ativo.is_(True),
+    ).first())
+
+
 def url_login_admin(destino: str) -> str:
     """Monta retorno local após login e troca destino externo por dashboard."""
     from urllib.parse import urlencode

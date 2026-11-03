@@ -37,6 +37,7 @@ class Usuario(Base):
     pin_fingerprint = Column(String, nullable=True, unique=True, index=True)
     senha_admin = Column(String, nullable=True)
     ativo = Column(Boolean, nullable=False, default=True)
+    supervisor = Column(Boolean, nullable=False, default=False)
     local_id = Column(Integer, ForeignKey("locais.id"), nullable=False)
     setor_id = Column(Integer, ForeignKey("setores.id"), nullable=True)
     admin = Column(Boolean, default=False)

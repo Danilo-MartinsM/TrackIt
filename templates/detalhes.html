@@ -88,7 +88,7 @@
                     </div>
                     <div>
                         <span class="block text-xs font-bold text-gray-400 uppercase mb-1">Sob Guarda De</span>
-                        <span class="text-gray-800 font-medium"><i class="fa-regular fa-user mr-1 text-gray-400"></i> {{ equipamento.responsavel.nome if equipamento.responsavel else 'Não definido' }}</span>
+                        <span class="text-gray-800 font-medium"><i class="fa-regular fa-user mr-1 text-gray-400"></i> {{ equipamento.responsavel.nome if equipamento.responsavel else equipamento.recebedor_externo or 'Não definido' }}</span>
                     </div>
                 </div>
             </div>

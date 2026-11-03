@@ -74,6 +74,11 @@ def tela_minha_area(request: Request, db: Session = Depends(get_db)):
             "nome_usuario": request.session.get("usuario_nome"),
             "is_admin": usuario_admin_ativo(request, db),
             "conta_admin": conta_admin_ativa(request, db),
+            "is_supervisor": bool(db.query(models.Usuario).filter(
+                models.Usuario.id == usuario_id,
+                models.Usuario.supervisor.is_(True),
+                models.Usuario.ativo.is_(True),
+            ).first()),
         }
     )
 
