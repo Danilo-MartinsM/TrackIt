@@ -1,21 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "_head.html" %}
     <title>TrackIT · Dashboard de equipamentos</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="/static/select-busca.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/tailwind.css?v=20261030-1">
-    <link rel="icon" href="/favicon_io/favicon.ico" sizes="any">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon_io/favicon-16x16.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon_io/favicon-32x32.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="/favicon_io/apple-touch-icon.png">
-    <link rel="manifest" href="/favicon_io/site.webmanifest">
-    <meta name="theme-color" content="#f5f7fa">
 </head>
 <body class="bg-gray-50 font-sans antialiased text-gray-900">
     
@@ -66,38 +53,38 @@
         </section>
         {% endif %}
         {# A consulta só carrega equipamentos após envio explícito; a página inicial fica leve. #}
-        <form class="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:gap-4 sm:p-6" action="/dashboard" method="GET">
+        <form class="filtros mb-6 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-6" action="/dashboard" method="GET">
             <input type="hidden" name="consulta" value="1">
-            <div class="relative w-full min-w-0 flex-1 sm:min-w-[250px]">
+            <div class="filtros-busca relative">
                 <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                     <i class="fa-solid fa-magnifying-glass text-gray-400"></i>
                 </div>
-                <input class="block w-full min-w-0 rounded-lg border-0 bg-gray-50 py-2.5 pl-10 pr-3 text-gray-900 ring-1 ring-inset ring-gray-300 transition focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm" type="search" name="busca" value="{{ busca if busca else '' }}" placeholder="Buscar por nome, patrimônio, responsável...">
+                <input class="campo-pesquisa campo-com-icone" type="search" name="busca" value="{{ busca if busca else '' }}" placeholder="Buscar por nome, patrimônio, responsável...">
             </div>
 
             {% if is_admin %}
-            <select data-busca class="w-full max-w-full rounded-lg border-0 bg-gray-50 px-3 py-2.5 text-gray-900 ring-1 ring-inset ring-gray-300 transition focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:w-auto sm:text-sm" name="filtro_local" id="local_id">
+            <select data-busca class="campo-pesquisa" name="filtro_local" id="local_id">
                 <option value="">Todos os locais...</option>
                 {% for local in locais %}
                     <option value="{{ local.id }}" {{ 'selected' if local.id|string == filtro_local else '' }}>{{ local.nome }}</option>
                 {% endfor %}
             </select>
 
-            <select data-busca class="w-full max-w-full rounded-lg border-0 bg-gray-50 px-3 py-2.5 text-gray-900 ring-1 ring-inset ring-gray-300 transition focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:w-auto sm:text-sm" name="filtro_usuario" id="usuario_id">
+            <select data-busca class="campo-pesquisa" name="filtro_usuario" id="usuario_id">
                 <option value="">Todos os responsáveis...</option>
                 {% for usuario in usuarios %}
                     <option value="{{ usuario.id }}" {{ 'selected' if usuario.id|string == filtro_usuario else '' }}>{{ usuario.nome }}</option>
                 {% endfor %}
             </select>
 
-            <select data-busca class="w-full max-w-full rounded-lg border-0 bg-gray-50 px-3 py-2.5 text-gray-900 ring-1 ring-inset ring-gray-300 transition focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:w-auto sm:text-sm" name="filtro_setor" id="setor_id">
+            <select data-busca class="campo-pesquisa" name="filtro_setor" id="setor_id">
                 <option value="">Todos os setores...</option>
                 {% for setor in setores %}
                     <option value="{{ setor.id }}" {{ 'selected' if setor.id|string == filtro_setor else '' }}>{{ setor.nome }}</option>
                 {% endfor %}
             </select>
 
-            <select class="w-full max-w-full rounded-lg border-0 bg-gray-50 px-3 py-2.5 text-gray-900 ring-1 ring-inset ring-gray-300 transition focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:w-auto sm:text-sm" name="status_equipamento" aria-label="Filtrar por situação do equipamento">
+            <select class="campo-pesquisa" name="status_equipamento" aria-label="Filtrar por situação do equipamento">
                 <option value="ativos" {{ 'selected' if status_equipamento == 'ativos' else '' }}>Equipamentos ativos</option>
                 <option value="inativos" {{ 'selected' if status_equipamento == 'inativos' else '' }}>Equipamentos inativos</option>
                 <option value="todos" {{ 'selected' if status_equipamento == 'todos' else '' }}>Todos os equipamentos</option>
@@ -106,7 +93,7 @@
             <input type="hidden" name="status_equipamento" value="ativos">
             {% endif %}
 
-            <button class="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-2.5 font-medium text-white shadow-sm transition hover:bg-blue-700 sm:w-auto">
+            <button class="rounded-lg bg-blue-600 px-6 font-medium text-white transition hover:bg-blue-700">
                 Filtrar
             </button>
         </form>
@@ -143,7 +130,7 @@
                                     <span class="text-green-700">Sem pendência</span>
                                 {% endif %}
                             </td>
-                            <td data-label="Última movimentação" class="px-3 py-4 text-sm text-gray-500 break-words"><i class="fa-regular fa-calendar mr-1"></i>{{ ultima_movimentacao.get(equipamento.id, 'Sem registro') }}</td>
+                            <td data-label="Última movimentação" class="px-3 py-4 text-sm text-gray-500 break-words"><span><i class="fa-regular fa-calendar mr-1"></i>{{ ultima_movimentacao.get(equipamento.id, 'Sem registro') }}</span></td>
                             {% if is_admin %}
                             <td data-label="Ações" class="px-2 py-4 text-sm font-medium">
                                 <div class="flex gap-1 justify-center">
@@ -170,7 +157,7 @@
         </div>
         <div class="flex flex-wrap items-center justify-end gap-3 border-x border-b border-gray-100 bg-white px-4 py-3">
             <label for="tamanhoPagina" class="mr-auto text-sm text-gray-500">Exibir por página</label>
-            <select id="tamanhoPagina" class="rounded-lg border border-gray-300 bg-white px-2 py-2 text-sm text-gray-700" aria-label="Quantidade de equipamentos por página">
+            <select id="tamanhoPagina" class="campo-pesquisa campo-compacto" aria-label="Quantidade de equipamentos por página">
                 <option value="25" {{ 'selected' if tamanho_pagina == 25 else '' }}>25</option>
                 <option value="50" {{ 'selected' if tamanho_pagina == 50 else '' }}>50</option>
                 <option value="100" {{ 'selected' if tamanho_pagina == 100 else '' }}>100</option>
@@ -261,7 +248,7 @@
             window.location.search = parametros.toString();
         });
     </script>
-    <script src="/static/select-busca.js"></script>
-    <script src="/static/feedback-ui.js?v=20261029-4"></script>
+    <script src="{{ estatico('select-busca.js') }}"></script>
+    <script src="{{ estatico('feedback-ui.js') }}"></script>
 </body>
 </html>

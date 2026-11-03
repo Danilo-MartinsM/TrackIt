@@ -27,7 +27,13 @@ O Tailwind é instalado localmente como dependência de desenvolvimento e gera
 `static/tailwind.css`, já minificado e servido pelo próprio TrackIT. Os
 templates não carregam o CDN nem precisam de JavaScript do Tailwind no navegador.
 O arquivo compilado inclui as classes usadas pelos templates e a camada visual
-do sistema (`site-theme.css`).
+do sistema (`site-theme.css`). Ícones e fonte também são servidos pelo próprio
+sistema: `npm run build:css` gera `static/icones.css` só com os ícones `fa-*`
+usados nas telas, e a fonte Inter fica em `static/fonts/`.
+
+Campos seguem um único padrão: use `campo-form` ou `campo-pesquisa` e, em listas
+longas, `data-busca` (ou `data-busca-multipla`) no `<select>`. Novas telas incluem
+`{% include "_head.html" %}` e referenciam arquivos com `estatico('nome')`.
 
 Após alterar classes HTML ou estilos, gere novamente o arquivo compilado:
 

@@ -14,7 +14,7 @@
         select.classList.add("select-original-escondido");
 
         const recipiente = document.createElement("div");
-        recipiente.className = "select-busca relative mt-2";
+        recipiente.className = "select-busca relative";
         const entrada = document.createElement("input");
         entrada.type = "search";
         entrada.autocomplete = "off";
@@ -157,6 +157,6 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-        document.querySelectorAll("select[data-busca]").forEach(aprimorarSelect);
+        document.querySelectorAll("select[data-busca], select[data-busca-multipla]").forEach(aprimorarSelect);
     });
 })();

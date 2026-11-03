@@ -10,6 +10,7 @@ from starlette.middleware.sessions import SessionMiddleware
 import models
 import schemas
 from database import SessionLocal, engine
+from trackit.cabecalhos import aplicar_cabecalhos
 from trackit.database import get_db, preparar_banco
 from trackit.erros import registrar_tratadores_erro
 from trackit.templates import templates
@@ -40,7 +41,8 @@ from trackit.services import (
 
 def criar_aplicacao() -> FastAPI:
     """Monta middlewares, arquivos estáticos e módulos de rotas do sistema."""
-    aplicacao = FastAPI()
+    # Sem documentação automática: ela expõe todas as rotas a quem não fez login.
+    aplicacao = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     aplicacao.mount("/qrcodes", StaticFiles(directory="qrcodes"), name="qrcodes")
     aplicacao.mount("/static", StaticFiles(directory="static"), name="static")
     aplicacao.mount("/favicon_io", StaticFiles(directory="favicon_io"), name="favicon")
@@ -67,6 +69,8 @@ def criar_aplicacao() -> FastAPI:
                     or urlsplit(fonte).netloc.casefold() != (request.headers.get("host") or "").casefold()):
                 return JSONResponse(status_code=403, content={"detail": "Origem da solicitação não permitida."})
         return await call_next(request)
+
+    aplicacao.middleware("http")(aplicar_cabecalhos)
 
     # Atualiza as etiquetas salvas para usar a URL pública configurada.
     db_etiquetas = SessionLocal()

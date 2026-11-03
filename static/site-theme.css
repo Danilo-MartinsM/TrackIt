@@ -16,6 +16,9 @@
     --danger: #a64b42;
     --warning: #8b6428;
     --font-sans: Inter, "Segoe UI", sans-serif;
+    --campo-altura: 44px;
+    --campo-raio: 9px;
+    --campo-borda: #cfd6e0;
 }
 
 html {
@@ -125,7 +128,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 input:not([type="checkbox"]):not([type="radio"]), textarea, select {
     color: var(--ink);
 }
-input::placeholder, textarea::placeholder { color: #93978f; }
+input::placeholder, textarea::placeholder { color: #6b7585; opacity: 1; }
 
 /* As abas de cadastro e administração são navegação dentro de uma única tela;
    a borda inferior identifica a opção selecionada sem parecer outro cartão. */
@@ -163,16 +166,67 @@ main > section.bg-white[class*="rounded"] {
 .painel-admin > article { border-bottom: 1px solid var(--line) !important; }
 .painel-admin > article + article { margin-top: .7rem; }
 
-.campo-form, .campo-pesquisa, input[class*="ring-inset"], textarea[class*="ring-inset"] {
-    background-color: var(--surface-raised) !important;
-    border-color: var(--line) !important;
-    border-radius: 9px !important;
-    box-shadow: none;
-    min-height: 42px;
+/* Único padrão de campo do sistema: texto, select nativo e combobox pesquisável
+   têm a mesma altura, borda e foco. Selects de lista longa usam data-busca. */
+.campo-form, .campo-pesquisa, .select-busca-entrada {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: var(--campo-altura);
+    border: 1px solid var(--campo-borda);
+    border-radius: var(--campo-raio);
+    background-color: var(--surface);
+    padding: .55rem .85rem;
+    color: var(--ink);
+    font-size: .9rem;
+    font-weight: 400;
+    line-height: 1.4;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
 }
-.campo-form:focus, .campo-pesquisa:focus, input[class*="ring-inset"]:focus, textarea[class*="ring-inset"]:focus {
-    border-color: var(--accent) !important;
-    box-shadow: 0 0 0 3px rgb(55 109 168 / 12%) !important;
+.campo-form:focus, .campo-pesquisa:focus, .select-busca-entrada:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgb(55 109 168 / 14%);
+}
+select.campo-form, select.campo-pesquisa {
+    appearance: none;
+    padding-right: 2.6rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath fill='%23596579' d='M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right .9rem center;
+    background-size: .75rem;
+    cursor: pointer;
+}
+.select-busca-entrada { padding-right: 2.6rem; text-overflow: ellipsis; }
+.campo-com-icone { padding-left: 2.4rem; }
+.campo-compacto { display: inline-block; width: auto; min-height: 38px; padding-block: .3rem; }
+label > .campo-form, label > .campo-pesquisa, label > .select-busca,
+label + .campo-form, label + .campo-pesquisa, label + .select-busca { margin-top: .4rem; }
+
+/* Filtros em colunas iguais: a busca ocupa a linha inteira e o resto se distribui. */
+.filtros {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    align-items: start;
+    gap: .75rem;
+}
+.filtros-busca { grid-column: 1 / -1; }
+.filtros > button { grid-column: -2 / -1; width: 100%; }
+
+/* Botões de ação com o mesmo tamanho e cantos em todas as telas. Fica em camada
+   para utilitários como hidden, flex e w-full continuarem valendo. */
+@layer components {
+    :is(a, button)[class~="bg-blue-600"][class~="text-white"],
+    :is(a, button)[class~="px-4"][class~="font-semibold"]:is([class~="border-gray-300"], [class~="bg-gray-100"]) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: var(--campo-altura);
+        border-radius: var(--campo-raio) !important;
+        box-shadow: none !important;
+        font-weight: 600 !important;
+        cursor: pointer;
+    }
 }
 
 /* Ajustes da tabela do inventário: divisores discretos, hover para acompanhar
@@ -186,27 +240,9 @@ table td { line-height: 1.45; }
 /* O menu lateral aparece sobre uma camada escurecida; item ativo usa o mesmo
    tom de ação do restante do painel para indicar a seção aberta. */
 #menuAdmin { background: var(--surface) !important; box-shadow: 12px 0 32px rgb(30 50 80 / 8%) !important; }
+#menuAdmin[class~="-translate-x-full"] { box-shadow: none !important; }
 #menuFundo { background: rgb(20 32 50 / 30%) !important; }
 #menuAdmin nav a[class*="bg-blue-50"] { background: var(--accent-soft) !important; }
-
-/* Aplica os tokens do tema ao controle gerado por select-busca.js, mantendo a
-   indicação de foco e o destaque de opção compatíveis com os outros campos. */
-.select-busca-entrada {
-    background: var(--surface-raised) !important;
-    border-color: var(--line) !important;
-    border-radius: 9px !important;
-    box-shadow: none !important;
-    box-sizing: border-box;
-}
-.select-busca-entrada:focus {
-    border-color: var(--accent) !important;
-    box-shadow: 0 0 0 3px rgb(55 109 168 / 12%) !important;
-}
-.select-busca-lista { border-color: var(--line) !important; box-shadow: 0 12px 24px rgb(30 50 80 / 10%) !important; }
-.select-busca-opcao:hover, .select-busca-opcao[aria-selected="true"] {
-    background: var(--accent-soft) !important;
-    color: var(--accent-strong) !important;
-}
 
 /* Os dois logins compartilham um cartão estreito; estes seletores evitam que
    grades e estilos do dashboard alterem campos de autenticação. */
@@ -274,7 +310,6 @@ table td { line-height: 1.45; }
 .equipment-row { background: var(--surface) !important; border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; box-shadow: none !important; }
 .eyebrow { color: var(--accent); font-size: .78rem; font-weight: 600; letter-spacing: .01em; }
 .page-intro { padding: .85rem 0 1.1rem; border-bottom: 1px solid var(--line); }
-.campo-form:focus { box-shadow: 0 0 0 3px rgb(55 109 168 / 12%) !important; }
 
 /* Páginas de transferência e detalhes mantêm o formulário como coluna principal
    e a etiqueta QR como painel auxiliar, recolhido abaixo em telas estreitas. */

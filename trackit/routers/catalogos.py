@@ -12,7 +12,7 @@ from trackit.config import PUBLIC_BASE_URL
 from trackit.database import get_db
 from trackit.security import (conta_admin_ativa, exigir_admin, gerar_hash, gerar_impressao_pin,
                               url_login_admin, usuario_admin_ativo, validar_pin_disponivel,
-                              verificar_senha)
+                              validar_senha_admin, verificar_senha)
 from trackit.services import gerar_qrcode_equipamento, registrar_auditoria
 from trackit.templates import templates
 
@@ -30,8 +30,8 @@ def criar_usuario(pacote: schemas.UsuarioCriar, request: Request, db: Session = 
         raise HTTPException(status_code=400, detail="Escolha apenas um perfil: administrador ou supervisor.")
     if pacote.admin and not pacote.senha_admin:
         raise HTTPException(status_code=400, detail="Informe uma senha administrativa para a conta admin.")
-    if pacote.senha_admin and len(pacote.senha_admin) < 8:
-        raise HTTPException(status_code=400, detail="A senha administrativa deve ter pelo menos 8 caracteres.")
+    if pacote.senha_admin:
+        validar_senha_admin(pacote.senha_admin)
     if pacote.senha_admin and pacote.senha_admin == pacote.pin:
         raise HTTPException(status_code=400, detail="A senha administrativa deve ser diferente do PIN pessoal.")
     validar_pin_disponivel(pacote.pin, db)
@@ -212,8 +212,8 @@ def atualizar_usuario_admin(
         raise HTTPException(status_code=400, detail="Informe uma senha administrativa para promover este usuário.")
     if usuario_id == request.session.get("usuario_id") and usuario.admin and not pacote.admin:
         raise HTTPException(status_code=400, detail="Peça para outro administrador alterar sua permissão.")
-    if pacote.senha_admin and len(pacote.senha_admin) < 8:
-        raise HTTPException(status_code=400, detail="A senha administrativa deve ter pelo menos 8 caracteres.")
+    if pacote.senha_admin:
+        validar_senha_admin(pacote.senha_admin)
     if pacote.senha_admin and pacote.pin and pacote.senha_admin == pacote.pin:
         raise HTTPException(status_code=400, detail="A senha administrativa deve ser diferente do PIN pessoal.")
     if pacote.local_id and not db.query(models.Local).filter(models.Local.id == pacote.local_id).first():

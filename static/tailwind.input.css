@@ -1,6 +1,17 @@
 @import "tailwindcss" source(none);
+@import "./icones.css";
+@import "./select-busca.css";
 @import "./site-theme.css";
 
 /* A compilação precisa ler os utilitários dos templates e scripts do sistema. */
 @source "../templates";
-@source ".";
+@source "./*.js";
+
+/* Fonte hospedada pelo próprio sistema; só o subconjunto latino é baixado. */
+@font-face {
+    font-family: Inter;
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url("./fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+}

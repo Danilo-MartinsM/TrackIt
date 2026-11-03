@@ -1,20 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "_head.html" %}
     <title>TrackIT · Detalhes do equipamento</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/tailwind.css?v=20261030-1">
-    <link rel="icon" href="/favicon_io/favicon.ico" sizes="any">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon_io/favicon-16x16.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon_io/favicon-32x32.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="/favicon_io/apple-touch-icon.png">
-    <link rel="manifest" href="/favicon_io/site.webmanifest">
-    <meta name="theme-color" content="#f5f7fa">
 </head>
 <body class="bg-gray-50 font-sans antialiased text-gray-900">
     
@@ -38,22 +26,22 @@
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Nome do Equipamento</label>
-                            <input type="text" name="nome" value="{{ equipamento.nome }}" required minlength="1" maxlength="200" class="mt-1 block w-full bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 transition">
+                            <input type="text" name="nome" value="{{ equipamento.nome }}" required minlength="1" maxlength="200" class="campo-form">
                         </div>
 
                         <div>
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Patrimônio</label>
-                            <input type="text" name="patrimonio" value="{{ equipamento.patrimonio if equipamento.patrimonio else '' }}" class="mt-1 block w-full bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 transition">
+                            <input type="text" name="patrimonio" value="{{ equipamento.patrimonio if equipamento.patrimonio else '' }}" class="campo-form">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">N° de Série</label>
-                            <input type="text" name="numero_serie" value="{{ equipamento.numero_serie if equipamento.numero_serie else '' }}" class="mt-1 block w-full bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 transition">
+                            <input type="text" name="numero_serie" value="{{ equipamento.numero_serie if equipamento.numero_serie else '' }}" class="campo-form">
                         </div>
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide">Observações (Padrão)</label>
-                        <textarea name="observacao" rows="2" class="mt-1 block w-full bg-gray-50 rounded-lg border-0 py-2.5 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 transition">{{ equipamento.observacao if equipamento.observacao else '' }}</textarea>
+                        <textarea name="observacao" rows="2" class="campo-form">{{ equipamento.observacao if equipamento.observacao else '' }}</textarea>
                     </div>
 
                     <div class="mt-6 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-5 sm:gap-3 sm:pt-6">
@@ -191,6 +179,6 @@
             }
         }
     </script>
-    <script src="/static/feedback-ui.js?v=20261029-4"></script>
+    <script src="{{ estatico('feedback-ui.js') }}"></script>
 </body>
 </html>

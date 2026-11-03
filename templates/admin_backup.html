@@ -1,20 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "_head.html" %}
     <title>TrackIT · Backup e restauração</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/tailwind.css?v=20261030-1">
-    <link rel="icon" href="/favicon_io/favicon.ico" sizes="any">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon_io/favicon-16x16.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon_io/favicon-32x32.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="/favicon_io/apple-touch-icon.png">
-    <link rel="manifest" href="/favicon_io/site.webmanifest">
-    <meta name="theme-color" content="#f5f7fa">
 </head>
 <body class="min-h-screen bg-gray-50 font-sans text-gray-900">
     <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/95 px-4 py-4 shadow-sm backdrop-blur sm:px-8">
@@ -49,7 +37,7 @@
                 <form id="formRestauracao" action="/admin/backup/restaurar" method="post" enctype="multipart/form-data" class="space-y-3">
                     <label for="arquivoBackup" class="block text-sm font-semibold text-gray-700">Arquivo do TrackIT (.db, .sqlite ou .sqlite3)</label>
                     <input id="arquivoBackup" name="arquivo" type="file" accept=".db,.sqlite,.sqlite3" required class="block w-full min-w-0 max-w-full rounded-lg border border-gray-200 bg-gray-50 p-2 text-sm text-gray-700 file:mr-2 file:max-w-full file:rounded-md file:border-0 file:bg-blue-50 file:px-2 file:py-2 file:font-semibold file:text-blue-700 sm:file:mr-3 sm:file:px-3">
-                    <button type="submit" class="rounded-lg bg-gray-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-900 active:scale-[0.98]"><i class="fa-solid fa-arrow-rotate-left mr-2"></i>Restaurar banco</button>
+                    <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"><i class="fa-solid fa-arrow-rotate-left mr-2"></i>Restaurar banco</button>
                 </form>
             </section>
         </div>
@@ -64,7 +52,7 @@
             </ul>
         </section>
     </main>
-    <script src="/static/feedback-ui.js?v=20261029-4"></script>
+    <script src="{{ estatico('feedback-ui.js') }}"></script>
     {# Interromper o envio nativo até o administrador confirmar a ação destrutiva. #}
     <script>
         document.getElementById("formRestauracao").addEventListener("submit", async evento => {

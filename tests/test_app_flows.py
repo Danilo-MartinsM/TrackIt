@@ -1,6 +1,7 @@
 """Testes de integração HTTP em banco SQLite temporário e isolado."""
 
 import os
+import re
 import base64
 import atexit
 import json
@@ -223,6 +224,94 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         for numero in range(10):
             limitador.reservar(f"ip-{numero}")
         self.assertLessEqual(len(limitador._tentativas), 3)
+
+    def test_senha_longa_no_login_admin_nao_derruba_a_rota(self):
+        """bcrypt recusa mais de 72 bytes; para o login é só uma senha incorreta."""
+        resposta = self.client.post(
+            "/login-ti", data={"username": "admin", "senha": "a" * 100}, headers=HEADERS
+        )
+        self.assertEqual(resposta.status_code, 200)
+        self.assertIn("Credenciais inválidas", resposta.text)
+
+    def test_cadastro_e_edicao_recusam_senha_admin_longa(self):
+        """Senha acima do limite do bcrypt recebe mensagem, não erro interno."""
+        admin = self.cliente_admin()
+        corpo = {**self.dados_novo_usuario("7777"), "admin": True, "senha_admin": "a" * 100}
+        cadastro = admin.post("/usuarios", json=corpo, headers=HEADERS)
+        self.assertEqual(cadastro.status_code, 400, cadastro.text)
+        edicao = admin.put(
+            f"/admin/usuarios/{self.origem_id}",
+            json={"nome": "Origem", "username": "origem", "local_id": self.local_id,
+                  "admin": True, "senha_admin": "a" * 100},
+            headers=HEADERS,
+        )
+        self.assertEqual(edicao.status_code, 400, edicao.text)
+
+    def test_promover_a_admin_redefinindo_o_pin(self):
+        """Conta sem senha administrativa anterior pode ser promovida junto com novo PIN."""
+        admin = self.cliente_admin()
+        resposta = admin.put(
+            f"/admin/usuarios/{self.origem_id}",
+            json={"nome": "Origem", "username": "origem", "local_id": self.local_id,
+                  "admin": True, "pin": "7777", "senha_admin": "senha-nova-segura"},
+            headers=HEADERS,
+        )
+        self.assertEqual(resposta.status_code, 200, resposta.text)
+
+    def test_login_admin_compara_bcrypt_mesmo_sem_usuario(self):
+        """O tempo de resposta não revela se o nome de usuário existe."""
+        for corpo in ({"username": "nao-existe", "senha": "x"}, {"username": "origem", "senha": "x"}):
+            with mock.patch("bcrypt.checkpw", wraps=bcrypt.checkpw) as comparacoes:
+                self.client.post("/login-ti", data=corpo, headers=HEADERS)
+            self.assertEqual(comparacoes.call_count, 1, corpo)
+
+    def test_respostas_trazem_csp_sem_origens_externas(self):
+        """Todas as telas funcionam só com recursos do próprio sistema."""
+        politica = self.client.get("/login").headers["content-security-policy"]
+        self.assertIn("default-src 'self'", politica)
+        self.assertIn("frame-ancestors 'none'", politica)
+        self.assertNotIn("https:", politica)
+
+    def test_paginas_nao_ficam_em_cache_e_estaticos_versionados_ficam(self):
+        """Dados pessoais somem ao sair; CSS e JS versionados não são baixados de novo."""
+        pagina = self.cliente_com_pin("2345").get("/minha-area")
+        self.assertEqual(pagina.headers["cache-control"], "no-store")
+        endereco = re.search(r'href="(/static/tailwind\.css\?v=[0-9a-f]+)"', pagina.text).group(1)
+        estatico = self.client.get(endereco)
+        self.assertEqual(estatico.status_code, 200)
+        self.assertIn("immutable", estatico.headers["cache-control"])
+
+    def test_documentacao_da_api_nao_fica_publica(self):
+        """As telas interativas da API não ficam expostas a quem não fez login."""
+        for rota in ("/docs", "/redoc", "/openapi.json"):
+            self.assertEqual(self.client.get(rota).status_code, 404, rota)
+
+    def test_templates_usam_cabecalho_e_recursos_locais(self):
+        """Toda tela carrega o mesmo CSS, sem depender de CDNs."""
+        for arquivo in sorted((PROJECT_ROOT / "templates").glob("*.html")):
+            if arquivo.name.startswith("_"):
+                continue
+            with self.subTest(tela=arquivo.name):
+                html = arquivo.read_text(encoding="utf-8")
+                self.assertIn('{% include "_head.html" %}', html)
+                self.assertNotRegex(html, r'(?:src|href)="https?://')
+                self.assertNotIn("<style", html)
+
+    def test_selects_seguem_o_padrao_visual(self):
+        """Select nativo usa a classe de campo; lista longa usa o combobox pesquisável."""
+        for arquivo in sorted((PROJECT_ROOT / "templates").glob("*.html")):
+            for select in re.findall(r"<select\b[^>]*>", arquivo.read_text(encoding="utf-8")):
+                with self.subTest(tela=arquivo.name, select=select[:70]):
+                    self.assertRegex(select, r"data-busca|class=\"campo-pesquisa[\" ]")
+
+    def test_todos_os_icones_usados_estao_no_css_local(self):
+        """Ícone novo sem regenerar o CSS apareceria em branco."""
+        css = (PROJECT_ROOT / "static" / "tailwind.css").read_text(encoding="utf-8")
+        fontes = [*(PROJECT_ROOT / "templates").glob("*.html"), *(PROJECT_ROOT / "static").glob("*.js")]
+        for arquivo in fontes:
+            for estilo, nome in re.findall(r"fa-(solid|regular) fa-([a-z0-9-]+)", arquivo.read_text(encoding="utf-8")):
+                with self.subTest(icone=f"{estilo} {nome}"):
+                    self.assertRegex(css, rf"\.fa-{estilo}\.fa-{nome}\b|\.fa-{nome}\.fa-{estilo}\b")
 
     def test_navegador_recebe_pagina_de_erro_e_interface_recebe_json(self):
         """O fetch das telas continua lendo detail; quem navega vê uma página."""

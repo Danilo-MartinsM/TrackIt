@@ -1,23 +1,14 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "_head.html" %}
     <title>TrackIT · Impressão de QR codes</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="/static/tailwind.css?v=20261030-1">
-    <link rel="icon" href="/favicon_io/favicon.ico" sizes="any">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon_io/favicon-16x16.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon_io/favicon-32x32.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="/favicon_io/apple-touch-icon.png">
-    <link rel="manifest" href="/favicon_io/site.webmanifest">
-    <meta name="theme-color" content="#f5f7fa">
 </head>
 <body class="min-h-screen bg-gray-50 text-gray-900">
-    <header class="border-b border-gray-200 bg-white px-4 py-4 sm:px-8">
+    <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/95 px-4 py-4 shadow-sm backdrop-blur sm:px-8">
         <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-3">
             <a href="/dashboard" aria-label="Voltar ao painel" class="rounded-lg p-2 text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-arrow-left"></i></a>
-            <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-blue-600">TrackIT</p><h1 class="text-lg font-bold">Imprimir QR codes</h1></div>
+            <div class="min-w-0"><p class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600"><img class="brand-mark" src="/favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">TrackIT</p><h1 class="text-lg font-bold">Imprimir QR codes</h1></div>
             <nav class="ml-auto flex flex-wrap items-center gap-1 text-sm font-semibold"><a href="/admin/relatorios" class="rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Relatórios</a><a href="/admin/cadastros" class="rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Cadastros</a></nav>
         </div>
     </header>
@@ -26,8 +17,8 @@
         <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,.7fr)]">
             <section class="overflow-hidden rounded-2xl bg-white shadow-sm">
                 <form action="/admin/qrcodes" method="get" class="grid gap-3 border-b border-gray-100 p-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end">
-                    <label class="text-sm font-semibold text-gray-700">Pesquisar<input name="busca" value="{{ busca }}" placeholder="Nome, patrimônio ou série" class="campo-pesquisa mt-1 w-full"></label>
-                    <label class="text-sm font-semibold text-gray-700">Situação<select name="status_equipamento" class="campo-pesquisa mt-1 w-full"><option value="ativos" {% if status_equipamento == 'ativos' %}selected{% endif %}>Ativos</option><option value="inativos" {% if status_equipamento == 'inativos' %}selected{% endif %}>Inativos</option><option value="todos" {% if status_equipamento == 'todos' %}selected{% endif %}>Todos</option></select></label>
+                    <label class="text-sm font-semibold text-gray-700">Pesquisar<input name="busca" value="{{ busca }}" placeholder="Nome, patrimônio ou série" class="campo-pesquisa"></label>
+                    <label class="text-sm font-semibold text-gray-700">Situação<select name="status_equipamento" class="campo-pesquisa"><option value="ativos" {% if status_equipamento == 'ativos' %}selected{% endif %}>Ativos</option><option value="inativos" {% if status_equipamento == 'inativos' %}selected{% endif %}>Inativos</option><option value="todos" {% if status_equipamento == 'todos' %}selected{% endif %}>Todos</option></select></label>
                     <button class="min-h-11 rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700"><i class="fa-solid fa-magnifying-glass mr-2"></i>Buscar</button>
                 </form>
                 <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3"><p class="text-sm text-gray-500">{{ equipamentos|length }} resultado(s)</p><button id="selecionarVisiveis" type="button" class="text-sm font-semibold text-blue-700 hover:text-blue-800">Adicionar resultados</button></div>

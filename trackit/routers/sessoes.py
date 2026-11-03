@@ -9,7 +9,7 @@ from trackit.templates import templates
 from trackit.database import get_db
 from trackit.limite_tentativas import endereco_cliente, limitador_login_admin, mensagem_bloqueio
 from trackit.security import (conta_admin_ativa, usuario_admin_ativo, usuario_ativo,
-                              verificar_senha)
+                              verificar_senha_admin)
 
 
 router = APIRouter()
@@ -39,9 +39,7 @@ def validar_login_ti(
         models.Usuario.ativo.is_(True),
     ).first()
 
-    senha_valida = False
-    if usuario_banco:
-        senha_valida = bool(usuario_banco.senha_admin) and verificar_senha(senha, usuario_banco.senha_admin)
+    senha_valida = verificar_senha_admin(usuario_banco, senha)
 
     if usuario_banco is None or senha_valida is False or usuario_banco.admin is False:
         return templates.TemplateResponse(

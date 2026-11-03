@@ -23,10 +23,33 @@ def gerar_hash(senha_plana: str) -> str:
     return hash_bytes.decode('utf-8')
 
 def verificar_senha(senha_plana: str, senha_criptografada: str) -> bool:
-    """Compara credencial digitada com hash salvo usando a verificação bcrypt."""
+    """Compara credencial digitada com hash salvo usando a verificação bcrypt.
+
+    O bcrypt lança ValueError para senha acima do limite ou hash ausente; nos dois
+    casos a credencial simplesmente não confere.
+    """
     senha_bytes = senha_plana.encode('utf-8')
     hash_bytes = senha_criptografada.encode('utf-8')
-    return bcrypt.checkpw(senha_bytes, hash_bytes)
+    try:
+        return bcrypt.checkpw(senha_bytes, hash_bytes)
+    except ValueError:
+        return False
+
+
+def verificar_senha_admin(usuario: models.Usuario | None, senha: str) -> bool:
+    """Confere a senha administrativa com custo igual para conta existente ou não."""
+    if usuario is None or not usuario.senha_admin:
+        verificar_senha(senha, _HASH_PIN_AUSENTE)
+        return False
+    return verificar_senha(senha, usuario.senha_admin)
+
+
+def validar_senha_admin(senha: str) -> None:
+    """Aplica os limites da senha administrativa: mínimo próprio e máximo do bcrypt."""
+    if len(senha) < 8:
+        raise HTTPException(status_code=400, detail="A senha administrativa deve ter pelo menos 8 caracteres.")
+    if len(senha.encode("utf-8")) > 72:
+        raise HTTPException(status_code=400, detail="A senha administrativa deve ter no máximo 72 caracteres.")
 
 
 def gerar_impressao_pin(pin: str) -> str:
