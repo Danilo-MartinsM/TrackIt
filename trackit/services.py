@@ -6,10 +6,22 @@ from datetime import datetime
 import qrcode
 from fastapi import HTTPException, Request
 from sqlalchemy import or_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Query, Session, selectinload
 
 import models
 from trackit.config import PUBLIC_BASE_URL
+
+
+def carregar_relacoes_equipamento(consulta: Query) -> Query:
+    """Traz em lote o que as listagens exibem, evitando uma consulta por equipamento."""
+    pedido = selectinload(models.Equipamento.transferencia_pendente)
+    return consulta.options(
+        selectinload(models.Equipamento.local),
+        selectinload(models.Equipamento.responsavel),
+        selectinload(models.Equipamento.setor),
+        pedido.selectinload(models.TransferenciaPendente.entregador),
+        pedido.selectinload(models.TransferenciaPendente.recebedor),
+    )
 
 
 def gerar_qrcode_equipamento(equipamento_id: str) -> None:

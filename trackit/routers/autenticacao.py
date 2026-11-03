@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 import models
 from trackit.templates import templates
 from trackit.database import get_db
+from trackit.limite_tentativas import endereco_cliente, limitador_login_pin, mensagem_bloqueio
 from trackit.security import autenticar_pin
 
 
@@ -36,6 +37,16 @@ def validar_login(
     db: Session = Depends(get_db)
 ):
     """Localiza o usuário cujo PIN corresponde e cria a sessão autenticada."""
+    endereco = endereco_cliente(request)
+    espera = limitador_login_pin.reservar(endereco)
+    if espera is not None:
+        return templates.TemplateResponse(
+            request=request,
+            name="login.html",
+            context={"erro": mensagem_bloqueio(espera), "proxima": proxima},
+            status_code=429,
+            headers={"Retry-After": str(espera)},
+        )
     usuario_autenticado = autenticar_pin(pin, db)
     if usuario_autenticado is None:
         return templates.TemplateResponse(
@@ -46,6 +57,7 @@ def validar_login(
                 "proxima": proxima,
             },
         )
+    limitador_login_pin.liberar(endereco)
     request.session.clear()
     request.session["usuario_id"] = usuario_autenticado.id
     request.session["usuario_nome"] = usuario_autenticado.nome

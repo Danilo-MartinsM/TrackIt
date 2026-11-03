@@ -11,6 +11,7 @@ import models
 import schemas
 from database import SessionLocal, engine
 from trackit.database import get_db, preparar_banco
+from trackit.erros import registrar_tratadores_erro
 from trackit.templates import templates
 
 # O esquema era atualizado antes de carregar configurações de segredo ou rotas.
@@ -50,6 +51,7 @@ def criar_aplicacao() -> FastAPI:
         same_site="lax",
         https_only=AMBIENTE_PRODUCAO,
     )
+    registrar_tratadores_erro(aplicacao)
 
     @aplicacao.get("/")
     def raiz():

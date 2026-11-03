@@ -1,10 +1,20 @@
 """Migrações idempotentes e sessões do banco de dados."""
 
-from sqlalchemy import inspect, text
+from sqlalchemy import event, inspect, text
 from sqlalchemy.orm import Session
 
 import models
 from database import SessionLocal, engine
+
+
+@event.listens_for(engine, "connect")
+def _ativar_wal(conexao_dbapi, _registro) -> None:
+    """Permite leituras durante gravações, sem bloquear as telas em uso.
+
+    Roda a cada conexão porque restaurar um backup pode trazer outro modo. O
+    synchronous padrão é mantido: cada commit de custódia segue gravado em disco.
+    """
+    conexao_dbapi.execute("PRAGMA journal_mode=WAL")
 
 
 def preparar_banco() -> None:

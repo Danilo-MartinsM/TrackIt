@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrackIT · {{ titulo }}</title>
+    <link rel="stylesheet" href="/static/tailwind.css?v=20261030-1">
+    <link rel="icon" href="/favicon_io/favicon.ico" sizes="any">
+    <meta name="theme-color" content="#f5f7fa">
+</head>
+<body class="auth-page">
+    <main class="auth-shell">
+        <a class="auth-brand" href="/minha-area"><img class="brand-mark brand-mark--large" src="/favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">TrackIT</a>
+        <section class="auth-card" aria-labelledby="titulo-erro">
+            <p class="eyebrow">Erro {{ status_code }}</p>
+            <h1 id="titulo-erro">{{ titulo }}</h1>
+            <p class="auth-intro">{{ mensagem }}</p>
+            <p class="auth-switch"><a href="/minha-area">Voltar para o início</a></p>
+        </section>
+    </main>
+</body>
+</html>

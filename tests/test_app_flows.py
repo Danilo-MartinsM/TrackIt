@@ -8,11 +8,13 @@ import shutil
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
 
 import bcrypt
 from fastapi.testclient import TestClient
+from sqlalchemy import event, text
 from itsdangerous import TimestampSigner
 
 
@@ -27,6 +29,8 @@ os.chdir(TEST_ROOT)
 
 import main
 import models
+from trackit.limite_tentativas import (LIMITE_TENTATIVAS, LimitadorTentativas,
+                                       limitador_login_admin, limitador_login_pin)
 
 
 def limpar_ambiente_temporario():
@@ -51,6 +55,8 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
 
     def setUp(self):
         """Reconstrói fixtures com dois funcionários, admin e um ativo de teste."""
+        limitador_login_pin.limpar()
+        limitador_login_admin.limpar()
         with main.SessionLocal() as db:
             db.query(models.RegistroAuditoria).delete()
             db.query(models.HistoricoMovimentacao).delete()
@@ -113,6 +119,139 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
     def dados_novo_usuario(self, pin):
         """Monta o corpo mínimo do cadastro de usuário comum."""
         return {"nome": "Novo", "username": "novo", "pin": pin, "local_id": self.local_id}
+
+    @contextmanager
+    def contar_consultas(self):
+        """Conta os comandos SQL enviados ao banco dentro do bloco."""
+        contagem = {"total": 0}
+
+        def registrar(*_):
+            contagem["total"] += 1
+
+        event.listen(main.engine, "before_cursor_execute", registrar)
+        try:
+            yield contagem
+        finally:
+            event.remove(main.engine, "before_cursor_execute", registrar)
+
+    def criar_massa_equipamentos(self, quantidade=20):
+        """Dá ao usuário de origem vários equipamentos em unidades e setores diferentes."""
+        with main.SessionLocal() as db:
+            locais = [models.Local(nome=f"Unidade {i}", ativo=True) for i in range(5)]
+            setores = [models.Setor(nome=f"Setor {i}", ativo=True) for i in range(5)]
+            db.add_all(locais + setores)
+            db.flush()
+            for i in range(quantidade):
+                db.add(models.Equipamento(
+                    id=f"00000000-0000-0000-0000-{i:012d}", nome=f"Item {i}",
+                    local_atual_id=locais[i % 5].id, setor_atual_id=setores[i % 5].id,
+                    responsavel_atual_id=self.origem_id, ativo=True, status_transferencia="concluida",
+                ))
+            db.commit()
+
+    def test_listagens_nao_fazem_uma_consulta_por_equipamento(self):
+        """Relatórios e exportações carregam as relações em lote."""
+        self.criar_massa_equipamentos()
+        admin = self.cliente_admin()
+        for url in ("/admin/relatorios", "/admin/relatorios/equipamentos.csv", "/admin/relatorios/equipamentos.xlsx"):
+            with self.subTest(url=url), self.contar_consultas() as consultas:
+                resposta = admin.get(url)
+                self.assertEqual(resposta.status_code, 200)
+                self.assertLess(consultas["total"], 15)
+
+    def test_minha_area_nao_faz_uma_consulta_por_unidade(self):
+        """A área pessoal busca as unidades dos equipamentos de uma só vez."""
+        self.criar_massa_equipamentos()
+        origem = self.cliente_com_pin("2345")
+        with self.contar_consultas() as consultas:
+            pagina = origem.get("/minha-area")
+        self.assertEqual(pagina.status_code, 200)
+        self.assertIn("Unidade 4", pagina.text)
+        self.assertLess(consultas["total"], 9)
+
+    def test_banco_usa_modo_wal(self):
+        """Leituras não ficam bloqueadas por gravações em andamento."""
+        with main.engine.connect() as conexao:
+            self.assertEqual(conexao.execute(text("PRAGMA journal_mode")).scalar(), "wal")
+
+    def test_login_pin_bloqueia_apos_muitos_erros(self):
+        """O bloqueio vale até para o PIN certo e não gasta bcrypt."""
+        for _ in range(LIMITE_TENTATIVAS):
+            errado = self.client.post("/login", data={"pin": "0000"}, headers=HEADERS)
+            self.assertEqual(errado.status_code, 200)
+        with mock.patch("bcrypt.checkpw", wraps=bcrypt.checkpw) as comparacoes:
+            bloqueado = self.client.post("/login", data={"pin": "2345"}, headers=HEADERS)
+        self.assertEqual(bloqueado.status_code, 429)
+        self.assertIn("Muitas tentativas", bloqueado.text)
+        self.assertGreater(int(bloqueado.headers["retry-after"]), 0)
+        self.assertEqual(comparacoes.call_count, 0)
+
+        # A contagem do PIN é independente da usada pelo painel administrativo.
+        self.assertEqual(self.cliente_admin().get("/dashboard").status_code, 200)
+
+    def test_login_admin_bloqueia_apos_muitos_erros(self):
+        """Senha administrativa errada também esgota as tentativas."""
+        corpo = {"username": "admin", "senha": "senha-errada"}
+        for _ in range(LIMITE_TENTATIVAS):
+            self.assertEqual(self.client.post("/login-ti", data=corpo, headers=HEADERS).status_code, 200)
+        corpo["senha"] = "senha-segura-123"
+        bloqueado = self.client.post("/login-ti", data=corpo, headers=HEADERS)
+        self.assertEqual(bloqueado.status_code, 429)
+        self.assertIn("Muitas tentativas", bloqueado.text)
+
+    def test_login_correto_nao_consome_tentativas(self):
+        """Muitos acessos legítimos pelo mesmo IP não bloqueiam a rede."""
+        for _ in range(LIMITE_TENTATIVAS + 1):
+            self.cliente_com_pin("2345")
+
+    def test_limitador_libera_apos_a_janela(self):
+        """Cada tentativa expira sozinha ao fim da janela deslizante."""
+        agora = [100.0]
+        limitador = LimitadorTentativas(limite=2, janela_segundos=60, relogio=lambda: agora[0])
+        self.assertIsNone(limitador.reservar("ip"))
+        agora[0] = 130.0
+        self.assertIsNone(limitador.reservar("ip"))
+        self.assertEqual(limitador.reservar("ip"), 30)
+        self.assertIsNone(limitador.reservar("outro-ip"))
+        agora[0] = 160.0
+        self.assertIsNone(limitador.reservar("ip"))
+        self.assertEqual(limitador.reservar("ip"), 30)
+
+    def test_limitador_nao_cresce_sem_limite(self):
+        """Endereços novos não aumentam a memória além do máximo configurado."""
+        limitador = LimitadorTentativas(limite=1, janela_segundos=60, maximo_enderecos=3, relogio=lambda: 0.0)
+        for numero in range(10):
+            limitador.reservar(f"ip-{numero}")
+        self.assertLessEqual(len(limitador._tentativas), 3)
+
+    def test_navegador_recebe_pagina_de_erro_e_interface_recebe_json(self):
+        """O fetch das telas continua lendo detail; quem navega vê uma página."""
+        html = {"Accept": "text/html,application/xhtml+xml"}
+        pagina = self.client.get("/nao-existe", headers=html)
+        self.assertEqual(pagina.status_code, 404)
+        self.assertIn("text/html", pagina.headers["content-type"])
+        self.assertIn("Página não encontrada", pagina.text)
+
+        origem = self.cliente_com_pin("2345")
+        equipamento = origem.get("/bipar/nao-existe", headers=html)
+        self.assertEqual(equipamento.status_code, 404)
+        self.assertIn("Equipamento não encontrado!", equipamento.text)
+
+        chamada = origem.get("/bipar/nao-existe")
+        self.assertEqual(chamada.json(), {"detail": "Equipamento não encontrado!"})
+
+    def test_erro_interno_nao_expoe_detalhes(self):
+        """A falha inesperada vira página genérica, sem o texto da exceção."""
+        cliente = TestClient(main.app, follow_redirects=False, raise_server_exceptions=False)
+        self.assertEqual(cliente.post("/login", data={"pin": "2345"}, headers=HEADERS).status_code, 303)
+        with mock.patch("trackit.routers.sessoes.usuario_ativo", side_effect=RuntimeError("segredo-interno")):
+            pagina = cliente.get("/minha-area", headers={"Accept": "text/html"})
+            chamada = cliente.get("/minha-area")
+        self.assertEqual(pagina.status_code, 500)
+        self.assertIn("Algo deu errado", pagina.text)
+        self.assertNotIn("segredo-interno", pagina.text)
+        self.assertEqual(chamada.status_code, 500)
+        self.assertNotIn("segredo-interno", chamada.text)
 
     def test_cadastro_com_contas_migradas_nao_compara_bcrypt(self):
         """Contas com impressão resolvem a unicidade pelo índice, sem bcrypt por conta."""
@@ -292,7 +431,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
             json={"ativo": True}, headers=HEADERS,
         )
         self.assertEqual(reativar.status_code, 200, reativar.text)
-        self.assertIn("Notebook", admin.get("/dashboard").text)
+        self.assertIn("Notebook", admin.get("/dashboard?consulta=1").text)
 
     def test_nao_inativa_equipamento_com_transferencia_pendente(self):
         """Não permitir inativação enquanto o estado depende de aceite pendente."""
@@ -344,6 +483,36 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         arquivo = admin.post("/admin/backup/criar", headers=HEADERS)
         self.assertEqual(arquivo.status_code, 200)
         self.assertEqual(arquivo.content[:16], b"SQLite format 3\x00")
+
+    def test_restauracao_com_falha_recupera_os_dados_anteriores(self):
+        """Se a migração falhar, nada gravado no banco recebido sobrevive à reversão."""
+        admin = self.cliente_admin()
+        backup = admin.post("/admin/backup/criar", headers=HEADERS)
+        with main.SessionLocal() as db:
+            db.get(models.Equipamento, self.equipamento_id).nome = "Dado atual"
+            db.commit()
+
+        chamadas = []
+
+        def migrar_com_falha():
+            chamadas.append(1)
+            main.preparar_banco()
+            if len(chamadas) == 1:
+                with main.SessionLocal() as db:
+                    db.get(models.Equipamento, self.equipamento_id).nome = "Gravado antes da falha"
+                    db.commit()
+                raise RuntimeError("falha simulada na migração")
+
+        with mock.patch("trackit.routers.backups.preparar_banco", side_effect=migrar_com_falha):
+            resposta = admin.post(
+                "/admin/backup/restaurar",
+                files={"arquivo": ("trackit.db", backup.content, "application/octet-stream")},
+                headers=HEADERS,
+            )
+        self.assertEqual(resposta.status_code, 400, resposta.text)
+        self.assertEqual(len(chamadas), 2)
+        with main.SessionLocal() as db:
+            self.assertEqual(db.get(models.Equipamento, self.equipamento_id).nome, "Dado atual")
 
     def test_restauracao_retorna_os_dados_salvos_no_backup(self):
         """Arquivo inválido não troca dados; backup íntegro restaura o snapshot."""

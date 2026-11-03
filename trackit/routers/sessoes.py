@@ -2,11 +2,12 @@
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 import models
 from trackit.templates import templates
 from trackit.database import get_db
+from trackit.limite_tentativas import endereco_cliente, limitador_login_admin, mensagem_bloqueio
 from trackit.security import (conta_admin_ativa, usuario_admin_ativo, usuario_ativo,
                               verificar_senha)
 
@@ -23,6 +24,16 @@ def validar_login_ti(
     db: Session = Depends(get_db)
 ):
     """Autentica conta administrativa e envia usuários comuns à rota correta."""
+    endereco = endereco_cliente(request)
+    espera = limitador_login_admin.reservar(endereco)
+    if espera is not None:
+        return templates.TemplateResponse(
+            request=request,
+            name="login_ti.html",
+            context={"erro": mensagem_bloqueio(espera), "proxima": proxima},
+            status_code=429,
+            headers={"Retry-After": str(espera)},
+        )
     usuario_banco = db.query(models.Usuario).filter(
         models.Usuario.username == username,
         models.Usuario.ativo.is_(True),
@@ -39,6 +50,7 @@ def validar_login_ti(
             context={"erro": "Credenciais inválidas ou acesso negado!", "proxima": proxima}
         )
 
+    limitador_login_admin.liberar(endereco)
     request.session.clear()
     request.session["usuario_id"] = usuario_banco.id
     request.session["usuario_nome"] = usuario_banco.nome
@@ -57,11 +69,18 @@ def tela_minha_area(request: Request, db: Session = Depends(get_db)):
         request.session.clear()
         return RedirectResponse(url="/login", status_code=303)
         
-    meus_equipamentos = db.query(models.Equipamento).filter(
+    meus_equipamentos = db.query(models.Equipamento).options(
+        selectinload(models.Equipamento.local),
+    ).filter(
         models.Equipamento.ativo == True,
         models.Equipamento.responsavel_atual_id == usuario_id
     ).all()
-    transferencias_pendentes = db.query(models.TransferenciaPendente).filter(
+    transferencias_pendentes = db.query(models.TransferenciaPendente).options(
+        selectinload(models.TransferenciaPendente.equipamento),
+        selectinload(models.TransferenciaPendente.entregador),
+        selectinload(models.TransferenciaPendente.local),
+        selectinload(models.TransferenciaPendente.setor),
+    ).filter(
         models.TransferenciaPendente.responsavel_id == usuario_id
     ).all()
     

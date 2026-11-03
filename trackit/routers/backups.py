@@ -97,14 +97,18 @@ def _validar_backup(temporario: Path) -> None:
 
 def _instalar_backup(temporario: Path, banco: Path, backup_previo: Path) -> None:
     """Troca o banco, aplica migrações e restaura snapshot caso migração falhe."""
-    engine.dispose()
-    for sufixo in ("-wal", "-shm"):
-        Path(f"{banco}{sufixo}").unlink(missing_ok=True)
+    def remover_arquivos_wal() -> None:
+        # Um WAL antigo não pertence ao banco que vai entrar e poderia corrompê-lo.
+        engine.dispose()
+        for sufixo in ("-wal", "-shm"):
+            Path(f"{banco}{sufixo}").unlink(missing_ok=True)
+
+    remover_arquivos_wal()
     os.replace(temporario, banco)
     try:
         preparar_banco()
     except Exception as erro:
-        engine.dispose()
+        remover_arquivos_wal()
         restauracao_segura = banco.with_name(f"{banco.name}.rollback")
         shutil.copy2(backup_previo, restauracao_segura)
         os.replace(restauracao_segura, banco)

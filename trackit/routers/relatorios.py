@@ -9,17 +9,23 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy import or_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 import models
 from trackit.templates import templates
 from trackit.database import get_db
 from trackit.security import (conta_admin_ativa, exigir_admin, url_login_admin,
                               usuario_admin_ativo, usuario_ativo)
-from trackit.services import consultar_equipamentos, normalizar_ids_filtro
+from trackit.services import (carregar_relacoes_equipamento, consultar_equipamentos,
+                              normalizar_ids_filtro)
 
 
 router = APIRouter()
+
+
+def _carregar_para_exportacao(consulta):
+    """Inclui o histórico, de onde as planilhas tiram a última movimentação."""
+    return carregar_relacoes_equipamento(consulta).options(selectinload(models.Equipamento.movimentacoes))
 
 
 @router.get("/admin/relatorios")
@@ -39,9 +45,9 @@ def tela_relatorios_admin(
     locais_selecionados = normalizar_ids_filtro(filtro_local)
     usuarios_selecionados = normalizar_ids_filtro(filtro_usuario)
     setores_selecionados = normalizar_ids_filtro(filtro_setor)
-    consulta = consultar_equipamentos(
+    consulta = carregar_relacoes_equipamento(consultar_equipamentos(
         db, busca, locais_selecionados, usuarios_selecionados, setores_selecionados, status_equipamento
-    ).order_by(models.Equipamento.nome)
+    )).order_by(models.Equipamento.nome)
     total = consulta.count()
     tamanho_pagina = tamanho_pagina if tamanho_pagina in {0, 25, 50, 100} else 0
     total_paginas = max(1, (total + tamanho_pagina - 1) // tamanho_pagina) if tamanho_pagina else 1
@@ -140,7 +146,7 @@ def exportar_relatorio_equipamentos(
                 models.TransferenciaPendente.recebedor.has(models.Usuario.nome.contains(termo_lista)),
             )),
         ))
-    equipamentos = equipamentos.order_by(models.Equipamento.nome).all()
+    equipamentos = _carregar_para_exportacao(equipamentos).order_by(models.Equipamento.nome).all()
 
     def proteger_formula_planilha(valor) -> str:
         """Prefixa com apóstrofo texto que planilhas poderiam avaliar como fórmula."""
@@ -217,7 +223,7 @@ def exportar_excel_equipamentos(
                 models.TransferenciaPendente.recebedor.has(models.Usuario.nome.contains(termo_lista)),
             )),
         ))
-    equipamentos = consulta.order_by(models.Equipamento.nome).all()
+    equipamentos = _carregar_para_exportacao(consulta).order_by(models.Equipamento.nome).all()
 
     import xlsxwriter
 

@@ -12,7 +12,7 @@ from trackit.templates import templates
 from trackit.database import get_db
 from trackit.security import (conta_admin_ativa, url_login_admin, usuario_admin_ativo,
                               usuario_ativo, supervisor_ativo)
-from trackit.services import consultar_equipamentos
+from trackit.services import carregar_relacoes_equipamento, consultar_equipamentos
 
 
 router = APIRouter()
@@ -116,13 +116,7 @@ def tela_dashboard(
             consulta_equipamentos = consultar_equipamentos(
                 db, busca, filtro_local, filtro_usuario, filtro_setor, status_equipamento
             )
-        consulta_equipamentos = consulta_equipamentos.options(
-            selectinload(models.Equipamento.local),
-            selectinload(models.Equipamento.responsavel),
-            selectinload(models.Equipamento.setor),
-            selectinload(models.Equipamento.transferencia_pendente).selectinload(models.TransferenciaPendente.entregador),
-            selectinload(models.Equipamento.transferencia_pendente).selectinload(models.TransferenciaPendente.recebedor),
-        )
+        consulta_equipamentos = carregar_relacoes_equipamento(consulta_equipamentos)
         total = consulta_equipamentos.order_by(None).count()
         total_paginas = max(1, (total + tamanho_pagina - 1) // tamanho_pagina)
         pagina = min(pagina, total_paginas)
@@ -187,7 +181,12 @@ def notificacoes_transferencias(request: Request, db: Session = Depends(get_db))
     usuario_id = request.session.get("usuario_id")
     if not usuario_id or not usuario_ativo(request, db):
         raise HTTPException(status_code=401, detail="Entre novamente para consultar as notificações.")
-    pedidos = db.query(models.TransferenciaPendente).filter(
+    pedidos = db.query(models.TransferenciaPendente).options(
+        selectinload(models.TransferenciaPendente.equipamento),
+        selectinload(models.TransferenciaPendente.entregador),
+        selectinload(models.TransferenciaPendente.local),
+        selectinload(models.TransferenciaPendente.setor),
+    ).filter(
         models.TransferenciaPendente.responsavel_id == usuario_id
     ).order_by(models.TransferenciaPendente.id.desc()).all()
     return {

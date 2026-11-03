@@ -13,3 +13,5 @@ __pycache__/
 trackit-data/
 trackit_oracle.db
 caddy-local-root.crt
+# Registros de automação do navegador podem conter nomes e dados das telas.
+.playwright-mcp/

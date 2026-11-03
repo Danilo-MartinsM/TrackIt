@@ -226,6 +226,7 @@ o sistema e os containers usam `restart: unless-stopped`.
 - `sudo docker system prune -a --volumes`: pode remover volumes que o Docker considera sem uso.
 - `sudo rm -rf trackit-data`: apaga o SQLite e backups persistentes do TrackIT.
 - Nunca substitua `trackit-data/custodia.db` enquanto a aplicação estiver rodando.
+- Não copie só o `custodia.db` como backup: no modo WAL, parte dos dados recentes pode estar em `custodia.db-wal`. Use o script de backup ou a tela de backup.
 
 Para a rotina comum, use `git pull --ff-only` seguido de
 `sudo docker compose up -d --build`.
