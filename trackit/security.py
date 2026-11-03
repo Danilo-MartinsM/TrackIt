@@ -71,16 +71,18 @@ def autenticar_pin(pin: str, db: Session):
 def validar_pin_disponivel(pin: str, db: Session, usuario_id: int | None = None) -> None:
     """Rejeita PIN duplicado, incluindo contas legadas sem impressão HMAC.
 
-    Ao editar, usuario_id exclui o próprio registro da busca; a verificação por
-    bcrypt cobre dados antigos e a impressão acelera cadastros já migrados.
+    Ao editar, usuario_id exclui o próprio registro da busca. Contas migradas são
+    resolvidas pelo índice da impressão; bcrypt, deliberadamente lento, fica só
+    para contas legadas, cuja impressão ainda não existe para comparar.
     """
-    candidatos = db.query(models.Usuario).filter(models.Usuario.id != usuario_id).all()
+    outros_usuarios = db.query(models.Usuario).filter(models.Usuario.id != usuario_id)
     impressao = gerar_impressao_pin(pin)
-    for usuario in candidatos:
-        if usuario.pin_fingerprint == impressao:
-            raise HTTPException(status_code=409, detail="Este PIN já está em uso. Escolha outro PIN.")
-        if verificar_senha(pin, usuario.pin):
-            raise HTTPException(status_code=409, detail="Este PIN já está em uso. Escolha outro PIN.")
+    pin_em_uso = outros_usuarios.filter(models.Usuario.pin_fingerprint == impressao).first() is not None
+    if not pin_em_uso:
+        contas_legadas = outros_usuarios.filter(models.Usuario.pin_fingerprint.is_(None)).all()
+        pin_em_uso = any(verificar_senha(pin, usuario.pin) for usuario in contas_legadas)
+    if pin_em_uso:
+        raise HTTPException(status_code=409, detail="Este PIN já está em uso. Escolha outro PIN.")
 
 
 def conta_admin_ativa(request: Request, db: Session) -> bool:

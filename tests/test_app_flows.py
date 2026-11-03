@@ -9,7 +9,9 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
+import bcrypt
 from fastapi.testclient import TestClient
 from itsdangerous import TimestampSigner
 
@@ -98,6 +100,86 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         resposta = cliente.post("/login", data={"pin": pin}, headers=HEADERS)
         self.assertEqual(resposta.status_code, 303, resposta.text)
         return cliente
+
+    def cliente_admin(self):
+        """Abre uma sessão administrativa independente."""
+        cliente = TestClient(main.app, follow_redirects=False)
+        resposta = cliente.post(
+            "/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS
+        )
+        self.assertEqual(resposta.status_code, 303, resposta.text)
+        return cliente
+
+    def dados_novo_usuario(self, pin):
+        """Monta o corpo mínimo do cadastro de usuário comum."""
+        return {"nome": "Novo", "username": "novo", "pin": pin, "local_id": self.local_id}
+
+    def test_cadastro_com_contas_migradas_nao_compara_bcrypt(self):
+        """Contas com impressão resolvem a unicidade pelo índice, sem bcrypt por conta."""
+        admin = self.cliente_admin()
+        with mock.patch("bcrypt.checkpw", wraps=bcrypt.checkpw) as comparacoes:
+            resposta = admin.post("/usuarios", json=self.dados_novo_usuario("7777"), headers=HEADERS)
+        self.assertEqual(resposta.status_code, 200, resposta.text)
+        self.assertEqual(comparacoes.call_count, 0)
+
+    def test_redefinir_pin_com_contas_migradas_nao_compara_bcrypt(self):
+        """Redefinir PIN de usuário comum também dispensa bcrypt nas contas migradas."""
+        admin = self.cliente_admin()
+        corpo = {"nome": "Origem", "username": "origem", "local_id": self.local_id, "pin": "7777"}
+        with mock.patch("bcrypt.checkpw", wraps=bcrypt.checkpw) as comparacoes:
+            resposta = admin.put(f"/admin/usuarios/{self.origem_id}", json=corpo, headers=HEADERS)
+        self.assertEqual(resposta.status_code, 200, resposta.text)
+        self.assertEqual(comparacoes.call_count, 0)
+
+    def test_pin_repetido_continua_rejeitado(self):
+        """A otimização mantém a recusa de PIN em uso, inclusive em conta inativa."""
+        admin = self.cliente_admin()
+        with main.SessionLocal() as db:
+            db.get(models.Usuario, self.destino_id).ativo = False
+            db.commit()
+        for pin in ("2345", "3456"):
+            resposta = admin.post("/usuarios", json=self.dados_novo_usuario(pin), headers=HEADERS)
+            self.assertEqual(resposta.status_code, 409, resposta.text)
+
+    def test_pin_de_conta_legada_continua_rejeitado(self):
+        """Conta sem impressão só pode ser comparada por bcrypt, uma vez por conta."""
+        admin = self.cliente_admin()
+        with main.SessionLocal() as db:
+            db.get(models.Usuario, self.destino_id).pin_fingerprint = None
+            db.commit()
+        with mock.patch("bcrypt.checkpw", wraps=bcrypt.checkpw) as comparacoes:
+            repetido = admin.post("/usuarios", json=self.dados_novo_usuario("3456"), headers=HEADERS)
+            self.assertEqual(repetido.status_code, 409, repetido.text)
+            self.assertEqual(comparacoes.call_count, 1)
+            livre = admin.post("/usuarios", json=self.dados_novo_usuario("7777"), headers=HEADERS)
+        self.assertEqual(livre.status_code, 200, livre.text)
+        self.assertEqual(comparacoes.call_count, 2)
+
+    def test_editar_mantendo_o_proprio_pin_e_permitido(self):
+        """A busca de duplicidade ignora o próprio usuário em edição."""
+        admin = self.cliente_admin()
+        corpo = {"nome": "Origem", "username": "origem", "local_id": self.local_id, "pin": "2345"}
+        resposta = admin.put(f"/admin/usuarios/{self.origem_id}", json=corpo, headers=HEADERS)
+        self.assertEqual(resposta.status_code, 200, resposta.text)
+
+    def test_dashboard_nao_exibe_numero_de_serie_nem_setor(self):
+        """A tabela omite as duas colunas, mas a busca por número de série segue valendo."""
+        with main.SessionLocal() as db:
+            setor = models.Setor(nome="Setor oculto", ativo=True)
+            db.add(setor)
+            db.flush()
+            equipamento = db.get(models.Equipamento, self.equipamento_id)
+            equipamento.numero_serie = "SERIE-OCULTA"
+            equipamento.setor_atual_id = setor.id
+            db.commit()
+        admin = self.cliente_admin()
+        pagina = admin.get("/dashboard", params={"consulta": "1"})
+        self.assertEqual(pagina.status_code, 200)
+        self.assertIn("Notebook", pagina.text)
+        for trecho in ("Nº de Série", 'data-label="Nº de série"', 'data-label="Setor"', ">SERIE-OCULTA<"):
+            self.assertNotIn(trecho, pagina.text)
+        busca = admin.get("/dashboard", params={"busca": "SERIE-OCULTA"})
+        self.assertIn("Notebook", busca.text)
 
     def test_login_admin_rejeita_pin_e_aceita_senha_exclusiva(self):
         """PIN pessoal não abre o painel, mas a credencial administrativa abre."""

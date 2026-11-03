@@ -119,11 +119,9 @@
                         <tr>
                             <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Nome</th>
                             <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Patrimônio</th>
-                            <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Nº de Série</th>
                             <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Local</th>
                             <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Responsável</th>
                             <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Transferência</th>
-                            <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Setor</th>
                             <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Última movimentação</th>
                             {% if is_admin %}<th data-acao scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Ações</th>{% endif %}
                         </tr>
@@ -136,7 +134,6 @@
                                 {% if not equipamento.ativo %}<span class="ml-1 text-xs font-medium text-gray-500">· Inativo</span>{% endif %}
                             </td>
                             <td data-label="Patrimônio" class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.patrimonio|truncate(16, True, "...") if equipamento.patrimonio else 'Não definido'}}</td>
-                            <td data-label="Nº de série" class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.numero_serie|truncate(16, True, "...") if equipamento.numero_serie else 'Não definido'}}</td>
                             <td data-label="Unidade" class="px-3 py-4 text-sm text-gray-700 break-words">{{ equipamento.local.nome|truncate(16, True, "...") }}</td>
                             <td data-label="Responsável" class="px-3 py-4 text-sm text-gray-600 break-words">{% if equipamento.responsavel %}{{ equipamento.responsavel.nome|truncate(16, True, "...") }}{% elif equipamento.recebedor_externo %}{{ equipamento.recebedor_externo|truncate(16, True, "...") }}{% else %}Não definido{% endif %}</td>
                             <td data-label="Transferência" class="px-3 py-4 text-sm break-words">
@@ -146,7 +143,6 @@
                                     <span class="text-green-700">Sem pendência</span>
                                 {% endif %}
                             </td>
-                            <td data-label="Setor" class="px-3 py-4 text-sm text-gray-600 break-words">{{ equipamento.setor.nome|truncate(16, True, "...") if equipamento.setor else 'Não definido'}}</td>
                             <td data-label="Última movimentação" class="px-3 py-4 text-sm text-gray-500 break-words"><i class="fa-regular fa-calendar mr-1"></i>{{ ultima_movimentacao.get(equipamento.id, 'Sem registro') }}</td>
                             {% if is_admin %}
                             <td data-label="Ações" class="px-2 py-4 text-sm font-medium">
@@ -168,7 +164,7 @@
                             {% endif %}
                         </tr>
                         {% endfor %}
-                        {% if not equipamentos %}<tr><td colspan="{{ 9 if is_admin else 8 }}" class="px-4 py-10 text-center text-sm text-gray-500">Nenhum equipamento corresponde à busca.</td></tr>{% endif %}
+                        {% if not equipamentos %}<tr><td colspan="{{ 7 if is_admin else 6 }}" class="px-4 py-10 text-center text-sm text-gray-500">Nenhum equipamento corresponde à busca.</td></tr>{% endif %}
                     </tbody>
                 </table>
         </div>
