@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 import models
 from trackit.templates import templates
 from trackit.database import get_db
-from trackit.security import verificar_senha
+from trackit.security import autenticar_pin
 
 
 router = APIRouter()
@@ -36,11 +36,7 @@ def validar_login(
     db: Session = Depends(get_db)
 ):
     """Localiza o usuário cujo PIN corresponde e cria a sessão autenticada."""
-    usuarios = db.query(models.Usuario).filter(models.Usuario.ativo.is_(True)).all()
-    usuario_autenticado = next(
-        (usuario for usuario in usuarios if verificar_senha(pin, usuario.pin)),
-        None,
-    )
+    usuario_autenticado = autenticar_pin(pin, db)
     if usuario_autenticado is None:
         return templates.TemplateResponse(
             request=request,

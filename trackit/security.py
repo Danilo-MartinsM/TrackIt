@@ -10,6 +10,11 @@ import models
 from trackit.config import APP_SECRET_KEY
 
 
+# PIN inválido ainda executa um bcrypt para reduzir diferenças de tempo entre
+# uma impressão encontrada e uma impressão inexistente.
+_HASH_PIN_AUSENTE = bcrypt.hashpw(b"pin-trackit-inexistente", bcrypt.gensalt()).decode("utf-8")
+
+
 def gerar_hash(senha_plana: str) -> str:
     """Gera hash bcrypt com salt aleatório; nunca persista a senha original."""
     senha_bytes = senha_plana.encode('utf-8')
@@ -27,6 +32,40 @@ def verificar_senha(senha_plana: str, senha_criptografada: str) -> bool:
 def gerar_impressao_pin(pin: str) -> str:
     """Produz HMAC estável para detectar PIN repetido sem indexar PIN em claro."""
     return hmac.new(APP_SECRET_KEY.encode("utf-8"), pin.encode("utf-8"), "sha256").hexdigest()
+
+
+def autenticar_pin(pin: str, db: Session):
+    """Localiza pelo HMAC indexado e confirma com um bcrypt.
+
+    Contas antigas sem impressão usam uma busca legada temporária. Quando
+    possível, a impressão é atualizada para acelerar os próximos logins. Um
+    bcrypt fictício mantém custo semelhante para PIN inválido.
+    """
+    impressao = gerar_impressao_pin(pin)
+    usuario = db.query(models.Usuario).filter(
+        models.Usuario.ativo.is_(True),
+        models.Usuario.pin_fingerprint == impressao,
+    ).first()
+    if usuario:
+        return usuario if verificar_senha(pin, usuario.pin) else None
+
+    usuarios = db.query(models.Usuario).filter(
+        models.Usuario.ativo.is_(True),
+        models.Usuario.pin_fingerprint.is_(None),
+    ).all()
+    usuario = next((item for item in usuarios if verificar_senha(pin, item.pin)), None)
+    if usuario is None:
+        verificar_senha(pin, _HASH_PIN_AUSENTE)
+        return None
+
+    duplicidade = db.query(models.Usuario.id).filter(
+        models.Usuario.pin_fingerprint == impressao,
+        models.Usuario.id != usuario.id,
+    ).first()
+    if duplicidade is None:
+        usuario.pin_fingerprint = impressao
+        db.commit()
+    return usuario
 
 
 def validar_pin_disponivel(pin: str, db: Session, usuario_id: int | None = None) -> None:

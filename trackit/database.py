@@ -58,6 +58,37 @@ def preparar_banco() -> None:
             "CREATE UNIQUE INDEX IF NOT EXISTS ix_usuarios_pin_fingerprint "
             "ON usuarios (pin_fingerprint)"
         ))
+        # Índices focam filtros frequentes de listagem, relações por chave
+        # estrangeira, ordenação do histórico e o fluxo de autenticação por PIN.
+        # A migração é idempotente para atualizar bancos existentes sem recriá-los.
+        indices = (
+            "CREATE INDEX IF NOT EXISTS ix_locais_ativo_nome ON locais (ativo, nome)",
+            "CREATE INDEX IF NOT EXISTS ix_setores_ativo_nome ON setores (ativo, nome)",
+            "CREATE INDEX IF NOT EXISTS ix_usuarios_ativo_nome ON usuarios (ativo, nome)",
+            "CREATE INDEX IF NOT EXISTS ix_usuarios_local_id ON usuarios (local_id)",
+            "CREATE INDEX IF NOT EXISTS ix_usuarios_setor_id ON usuarios (setor_id)",
+            "CREATE INDEX IF NOT EXISTS ix_equipamentos_ativo_nome ON equipamentos (ativo, nome)",
+            "CREATE INDEX IF NOT EXISTS ix_equipamentos_local_atual_id ON equipamentos (local_atual_id)",
+            "CREATE INDEX IF NOT EXISTS ix_equipamentos_responsavel_atual_id ON equipamentos (responsavel_atual_id)",
+            "CREATE INDEX IF NOT EXISTS ix_equipamentos_setor_atual_id ON equipamentos (setor_atual_id)",
+            "CREATE INDEX IF NOT EXISTS ix_historico_equipamento_id_id ON historico (equipamento_id, id)",
+            "CREATE INDEX IF NOT EXISTS ix_historico_entregador_id ON historico (entregador_id)",
+            "CREATE INDEX IF NOT EXISTS ix_historico_responsavel_id ON historico (responsavel_id)",
+            "CREATE INDEX IF NOT EXISTS ix_historico_responsavel_anterior_id ON historico (responsavel_anterior_id)",
+            "CREATE INDEX IF NOT EXISTS ix_historico_local_origem_id ON historico (local_origem_id)",
+            "CREATE INDEX IF NOT EXISTS ix_historico_local_id ON historico (local_id)",
+            "CREATE INDEX IF NOT EXISTS ix_historico_setor_origem_id ON historico (setor_origem_id)",
+            "CREATE INDEX IF NOT EXISTS ix_historico_setor_id ON historico (setor_id)",
+            "CREATE INDEX IF NOT EXISTS ix_transferencias_pendentes_responsavel_id ON transferencias_pendentes (responsavel_id)",
+            "CREATE INDEX IF NOT EXISTS ix_transferencias_pendentes_entregador_id ON transferencias_pendentes (entregador_id)",
+            "CREATE INDEX IF NOT EXISTS ix_transferencias_pendentes_local_id ON transferencias_pendentes (local_id)",
+            "CREATE INDEX IF NOT EXISTS ix_transferencias_pendentes_setor_id ON transferencias_pendentes (setor_id)",
+            "CREATE INDEX IF NOT EXISTS ix_auditoria_usuario_id ON auditoria (usuario_id)",
+            "CREATE INDEX IF NOT EXISTS ix_auditoria_data_hora ON auditoria (data_hora)",
+            "CREATE INDEX IF NOT EXISTS ix_auditoria_entidade_entidade_id ON auditoria (entidade, entidade_id)",
+        )
+        for sql in indices:
+            conexao.execute(text(sql))
 
 def get_db():
     """Entrega uma sessão por requisição e garante seu fechamento no final."""

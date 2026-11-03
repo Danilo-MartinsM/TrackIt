@@ -1,12 +1,13 @@
 """Tabelas e relações persistentes usadas pelo inventário e pela auditoria."""
 
-from sqlalchemy import Column, Integer, String, ForeignKey, Boolean
+from sqlalchemy import Column, Integer, String, ForeignKey, Boolean, Index
 from sqlalchemy.orm import relationship
 from database import Base
 
 class Local(Base):
     """Unidade física usada como localização atual ou destino de movimentação."""
     __tablename__ = "locais"
+    __table_args__ = (Index("ix_locais_ativo_nome", "ativo", "nome"),)
     id = Column(Integer, primary_key=True, index=True)
     nome = Column(String, nullable=False)
     ativo = Column(Boolean, nullable=False, default=True)
@@ -14,6 +15,7 @@ class Local(Base):
 class Setor(Base):
     """Área organizacional opcional vinculada a pessoas e equipamentos."""
     __tablename__ = "setores"
+    __table_args__ = (Index("ix_setores_ativo_nome", "ativo", "nome"),)
     id = Column(Integer, primary_key=True, index=True)
     nome = Column(String, index=True)
     ativo = Column(Boolean, nullable=False, default=True)
@@ -21,6 +23,11 @@ class Setor(Base):
 class Usuario(Base):
     """Conta pessoal com PIN e, para administradores, credencial separada do painel."""
     __tablename__ = "usuarios"
+    __table_args__ = (
+        Index("ix_usuarios_ativo_nome", "ativo", "nome"),
+        Index("ix_usuarios_local_id", "local_id"),
+        Index("ix_usuarios_setor_id", "setor_id"),
+    )
     id = Column(Integer, primary_key=True, index=True)
     nome = Column(String, nullable=False)
     username = Column(String, unique=True, index=True)
@@ -42,6 +49,12 @@ class Usuario(Base):
 class Equipamento(Base):
     """Cadastro, situação e custódia efetiva de um ativo rastreável."""
     __tablename__ = "equipamentos"
+    __table_args__ = (
+        Index("ix_equipamentos_ativo_nome", "ativo", "nome"),
+        Index("ix_equipamentos_local_atual_id", "local_atual_id"),
+        Index("ix_equipamentos_responsavel_atual_id", "responsavel_atual_id"),
+        Index("ix_equipamentos_setor_atual_id", "setor_atual_id"),
+    )
     
     # O UUID não muda durante a vida do ativo e compõe a URL da etiqueta QR.
     id = Column(String, primary_key=True, index=True)
@@ -80,6 +93,16 @@ class Equipamento(Base):
 class HistoricoMovimentacao(Base):
     """Evento imutável de transferência concluída, com origem e destino preservados."""
     __tablename__ = "historico"
+    __table_args__ = (
+        Index("ix_historico_equipamento_id_id", "equipamento_id", "id"),
+        Index("ix_historico_entregador_id", "entregador_id"),
+        Index("ix_historico_responsavel_id", "responsavel_id"),
+        Index("ix_historico_responsavel_anterior_id", "responsavel_anterior_id"),
+        Index("ix_historico_local_origem_id", "local_origem_id"),
+        Index("ix_historico_local_id", "local_id"),
+        Index("ix_historico_setor_origem_id", "setor_origem_id"),
+        Index("ix_historico_setor_id", "setor_id"),
+    )
     
     id = Column(Integer, primary_key=True, index=True)
     equipamento_id = Column(String, ForeignKey("equipamentos.id"), nullable=False)
@@ -111,6 +134,12 @@ class HistoricoMovimentacao(Base):
 class TransferenciaPendente(Base):
     """Pedido interno ainda sujeito à decisão do destinatário, sem mudar custódia."""
     __tablename__ = "transferencias_pendentes"
+    __table_args__ = (
+        Index("ix_transferencias_pendentes_responsavel_id", "responsavel_id"),
+        Index("ix_transferencias_pendentes_entregador_id", "entregador_id"),
+        Index("ix_transferencias_pendentes_local_id", "local_id"),
+        Index("ix_transferencias_pendentes_setor_id", "setor_id"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     equipamento_id = Column(String, ForeignKey("equipamentos.id"), nullable=False, unique=True)
@@ -133,6 +162,11 @@ class TransferenciaPendente(Base):
 class RegistroAuditoria(Base):
     """Ação administrativa resumida, sem credenciais ou hashes de credenciais."""
     __tablename__ = "auditoria"
+    __table_args__ = (
+        Index("ix_auditoria_usuario_id", "usuario_id"),
+        Index("ix_auditoria_data_hora", "data_hora"),
+        Index("ix_auditoria_entidade_entidade_id", "entidade", "entidade_id"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
