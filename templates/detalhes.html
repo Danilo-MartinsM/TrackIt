@@ -6,14 +6,10 @@
 </head>
 <body class="bg-gray-50 font-sans antialiased text-gray-900">
     
-    <header class="mb-6 border-b border-gray-200 bg-white px-4 py-4 shadow-sm sm:mb-8 sm:px-8">
-        <div class="flex items-center gap-4">
-            <a href="{{ url_voltar }}" aria-label="Voltar" class="text-gray-400 hover:text-blue-600 transition"><i class="fa-solid fa-arrow-left text-xl"></i></a>
-            <h1 class="min-w-0 text-base font-bold leading-tight text-gray-800 sm:text-xl"><img class="brand-mark brand-mark--large mr-1" src="/favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">TrackIT <span class="font-medium text-gray-500">· Detalhes do ativo</span></h1>
-        </div>
-    </header>
+    {% set menu_titulo = "Detalhes do ativo" %}
+    {% include "_menu.html" %}
 
-    <main class="max-w-6xl mx-auto px-4 pb-12">
+    <main class="max-w-6xl mx-auto px-4 pb-12 pt-6 sm:pt-8">
         <div class="asset-overview mb-6 flex items-start justify-between gap-5 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:mb-8 sm:gap-8 sm:p-8">
             
             <div class="asset-main flex-1">

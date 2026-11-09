@@ -5,13 +5,10 @@
     <title>TrackIT · Impressão de QR codes</title>
 </head>
 <body class="min-h-screen bg-gray-50 text-gray-900">
-    <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/95 px-4 py-4 shadow-sm backdrop-blur sm:px-8">
-        <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-3">
-            <a href="/dashboard" aria-label="Voltar ao painel" class="rounded-lg p-2 text-gray-600 hover:bg-gray-100"><i class="fa-solid fa-arrow-left"></i></a>
-            <div class="min-w-0"><p class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600"><img class="brand-mark" src="/favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">TrackIT</p><h1 class="text-lg font-bold">Imprimir QR codes</h1></div>
-            <nav class="ml-auto flex flex-wrap items-center gap-1 text-sm font-semibold"><a href="/admin/relatorios" class="rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Relatórios</a><a href="/admin/cadastros" class="rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Cadastros</a></nav>
-        </div>
-    </header>
+    {% set is_admin = true %}
+    {% set menu_titulo = "Imprimir QR codes" %}
+    {% set menu_ativo = "qrcodes" %}
+    {% include "_menu.html" %}
     <main class="mx-auto max-w-7xl px-4 py-7 sm:px-8">
         <section class="page-intro mb-6"><p class="eyebrow flex items-center gap-2"><img class="brand-mark" src="/favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">Etiquetas dos equipamentos</p><h2 class="mt-2 text-2xl font-bold">Monte sua seleção</h2><p class="mt-2 text-sm text-gray-600">Pesquise os equipamentos e adicione ao carrinho. A seleção fica salva neste navegador enquanto você navega e pode ser impressa toda de uma vez.</p></section>
         <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,.7fr)]">

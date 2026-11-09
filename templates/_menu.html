@@ -1,0 +1,49 @@
+{# Cabeçalho e menu lateral únicos das páginas logadas. Antes de incluir, a página
+   define menu_titulo e, se fizer parte do menu, menu_ativo. Os itens seguem o
+   perfil informado por is_admin, is_supervisor e conta_admin. #}
+{% macro item_menu(href, icone, texto, chave) %}
+            <a href="{{ href }}"{% if chave == menu_ativo %} aria-current="page"{% endif %} class="flex items-center gap-3 rounded-xl px-4 py-3 {{ 'bg-blue-50 font-semibold text-blue-700' if chave == menu_ativo else 'font-medium text-gray-700 hover:bg-gray-50' }}"><i class="{{ icone }} w-5" aria-hidden="true"></i>{{ texto }}</a>
+{% endmacro %}
+    <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur sm:px-8">
+        <div class="flex items-center gap-3 sm:gap-4">
+            <button id="botaoMenu" type="button" onclick="abrirMenu()" aria-label="Abrir menu" aria-controls="menuPrincipal" aria-expanded="false" class="min-h-11 min-w-11 rounded-lg p-2 text-gray-600 transition hover:bg-gray-100 hover:text-blue-700"><i class="fa-solid fa-bars text-xl" aria-hidden="true"></i></button>
+            <div class="min-w-0">
+                <p class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600"><img class="brand-mark" src="/favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">TrackIT</p>
+                <h1 class="text-base font-bold text-gray-900 sm:text-lg">{{ menu_titulo }}</h1>
+            </div>
+        </div>
+    </header>
+
+    <div id="menuFundo" onclick="fecharMenu()" class="fixed inset-0 z-40 hidden bg-gray-900/40"></div>
+    <aside id="menuPrincipal" inert class="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] -translate-x-full flex-col bg-white shadow-2xl transition-transform duration-300" aria-label="Menu principal">
+        <div class="flex items-center justify-between border-b border-gray-100 px-6 py-5">
+            <div>
+                <p class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600"><img class="brand-mark" src="/favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">TrackIT</p>
+                <h2 class="font-bold text-gray-900">{{ 'Menu administrativo' if is_admin else 'Menu' }}</h2>
+            </div>
+            <button id="fecharMenuBotao" type="button" onclick="fecharMenu()" aria-label="Fechar menu" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        <nav class="flex-1 space-y-1 overflow-y-auto p-3">
+            {% if is_admin %}
+            {{ item_menu("/dashboard", "fa-solid fa-chart-line", "Painel de ativos", "painel") }}
+            {% elif is_supervisor %}
+            {{ item_menu("/dashboard", "fa-solid fa-building-user", "Painel da unidade", "painel") }}
+            {% endif %}
+            {{ item_menu("/minha-area", "fa-regular fa-user", "Minha área", "minha_area") }}
+            {% if is_admin %}
+            {{ item_menu("/admin/cadastros", "fa-solid fa-square-plus", "Cadastros", "cadastros") }}
+            {{ item_menu("/admin/administracao?aba=usuarios", "fa-solid fa-sliders", "Administrar registros", "administracao") }}
+            {{ item_menu("/admin/relatorios", "fa-solid fa-file-excel", "Relatórios", "relatorios") }}
+            {{ item_menu("/admin/qrcodes", "fa-solid fa-qrcode", "Imprimir QR codes", "qrcodes") }}
+            {{ item_menu("/admin/auditoria", "fa-solid fa-clipboard-list", "Auditoria", "auditoria") }}
+            {{ item_menu("/admin/backup", "fa-solid fa-database", "Backup e restauração", "backup") }}
+            {% elif conta_admin and not is_supervisor %}
+            {{ item_menu("/login-ti?proxima=/dashboard", "fa-solid fa-lock", "Entrar no painel admin", "entrar_admin") }}
+            {% endif %}
+        </nav>
+        <div class="border-t border-gray-100 p-4">
+            <p class="mb-3 break-words px-2 text-sm text-gray-500">{{ request.session.get('usuario_nome', 'Usuário') }}</p>
+            <form action="/logout" method="post"><button type="submit" class="flex items-center gap-3 rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-50"><i class="fa-solid fa-arrow-right-from-bracket w-5" aria-hidden="true"></i>Sair</button></form>
+        </div>
+    </aside>
+    <script src="{{ estatico('menu.js') }}"></script>

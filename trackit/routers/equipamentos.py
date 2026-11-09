@@ -153,7 +153,9 @@ def tela_detalhes(request: Request, equipamento_id: str, db: Session = Depends(g
             "equipamento": equipamento,
             "historico": historico_detalhado,
             "pode_editar": pode_editar,
-            "url_voltar": "/dashboard" if pode_editar or usuario.supervisor else "/minha-area",
+            "is_admin": pode_editar,
+            "is_supervisor": usuario.supervisor,
+            "conta_admin": usuario.admin,
         },
     )
 

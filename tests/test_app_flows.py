@@ -434,6 +434,93 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         supervisor = self.criar_supervisor("5678", "sup", self.criar_unidade())
         self.assertEqual(supervisor.get(f"/equipamento/{self.equipamento_id}").status_code, 403)
 
+    def assertMenuPadrao(self, resposta, item_ativo=None):
+        """Toda página logada abre o mesmo menu e não oferece atalhos no cabeçalho."""
+        self.assertEqual(resposta.status_code, 200, resposta.text)
+        texto = resposta.text
+        self.assertEqual(texto.count('id="botaoMenu"'), 1)
+        self.assertEqual(texto.count('id="menuPrincipal"'), 1)
+        self.assertIn("/logout", texto)
+        self.assertNotIn("fa-arrow-left", texto)
+        cabecalho = re.search(r"<header.*?</header>", texto, re.DOTALL).group(0)
+        self.assertNotIn("<a ", cabecalho)
+        self.assertNotIn("/logout", cabecalho)
+        ativos = re.findall(r'<a href="([^"]+)"[^>]*aria-current="page"', texto)
+        self.assertEqual(ativos, [item_ativo] if item_ativo else [])
+
+    def test_admin_ve_menu_completo_em_todas_as_paginas(self):
+        cliente = self.cliente_admin()
+        links = (
+            "/dashboard",
+            "/minha-area",
+            "/admin/cadastros",
+            "/admin/administracao?aba=usuarios",
+            "/admin/relatorios",
+            "/admin/qrcodes",
+            "/admin/auditoria",
+            "/admin/backup",
+        )
+        paginas = (
+            ("/dashboard", "/dashboard"),
+            ("/minha-area", "/minha-area"),
+            ("/admin/cadastros", "/admin/cadastros"),
+            ("/admin/administracao", "/admin/administracao?aba=usuarios"),
+            ("/admin/relatorios", "/admin/relatorios"),
+            ("/admin/qrcodes", "/admin/qrcodes"),
+            ("/admin/auditoria", "/admin/auditoria"),
+            ("/admin/backup", "/admin/backup"),
+            (f"/equipamento/{self.equipamento_id}", None),
+            (f"/bipar/{self.equipamento_id}", None),
+        )
+        for caminho, item_ativo in paginas:
+            with self.subTest(caminho=caminho):
+                resposta = cliente.get(caminho)
+                self.assertMenuPadrao(resposta, item_ativo)
+                for link in links:
+                    self.assertIn(f'href="{link}"', resposta.text)
+
+    def test_funcionario_ve_somente_a_propria_area_no_menu(self):
+        cliente = self.cliente_com_pin("2345")
+        paginas = (
+            ("/minha-area", "/minha-area"),
+            (f"/equipamento/{self.equipamento_id}", None),
+            (f"/bipar/{self.equipamento_id}", None),
+        )
+        for caminho, item_ativo in paginas:
+            with self.subTest(caminho=caminho):
+                resposta = cliente.get(caminho)
+                self.assertMenuPadrao(resposta, item_ativo)
+                self.assertIn('href="/minha-area"', resposta.text)
+                self.assertNotIn('href="/dashboard"', resposta.text)
+                self.assertNotIn('href="/admin/', resposta.text)
+                self.assertNotIn('href="/login-ti', resposta.text)
+
+    def test_supervisor_ve_painel_da_unidade_sem_links_de_admin(self):
+        cliente = self.criar_supervisor("5678", "sup", self.local_id)
+        paginas = (
+            ("/dashboard", "/dashboard"),
+            ("/minha-area", "/minha-area"),
+            (f"/equipamento/{self.equipamento_id}", None),
+            (f"/bipar/{self.equipamento_id}", None),
+        )
+        for caminho, item_ativo in paginas:
+            with self.subTest(caminho=caminho):
+                resposta = cliente.get(caminho)
+                self.assertMenuPadrao(resposta, item_ativo)
+                self.assertIn("Painel da unidade", resposta.text)
+                self.assertIn('href="/dashboard"', resposta.text)
+                self.assertNotIn('href="/admin/', resposta.text)
+
+    def test_conta_admin_sem_senha_ve_apenas_entrada_do_painel(self):
+        cliente = self.cliente_com_pin("1234")
+        for caminho in ("/minha-area", f"/bipar/{self.equipamento_id}"):
+            with self.subTest(caminho=caminho):
+                resposta = cliente.get(caminho)
+                self.assertMenuPadrao(resposta, "/minha-area" if caminho == "/minha-area" else None)
+                self.assertIn('href="/login-ti?proxima=/dashboard"', resposta.text)
+                self.assertNotIn('href="/admin/', resposta.text)
+                self.assertNotIn('href="/dashboard"', resposta.text)
+
     def test_visitante_sem_login_vai_para_o_login(self):
         resposta = self.client.get(f"/equipamento/{self.equipamento_id}")
         self.assertEqual(resposta.status_code, 303)
@@ -629,17 +716,17 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         funcionario = self.cliente_com_pin("2345")
         resposta_funcionario = funcionario.get(f"/bipar/{self.equipamento_id}")
         self.assertIn("Minha área", resposta_funcionario.text)
-        self.assertNotIn("Dashboard admin", resposta_funcionario.text)
+        self.assertNotIn("Painel de ativos", resposta_funcionario.text)
 
         admin = self.cliente_com_pin("1234")
         resposta_pin_admin = admin.get(f"/bipar/{self.equipamento_id}")
         self.assertIn("Entrar no painel admin", resposta_pin_admin.text)
-        self.assertNotIn(">Dashboard admin</a>", resposta_pin_admin.text)
+        self.assertNotIn("Painel de ativos", resposta_pin_admin.text)
         admin.post(
             "/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS
         )
         resposta_admin = admin.get(f"/bipar/{self.equipamento_id}")
-        self.assertIn("Dashboard admin", resposta_admin.text)
+        self.assertIn("Painel de ativos", resposta_admin.text)
 
     def test_login_limpa_dados_de_sessao_anteriores(self):
         """Dados do cookie pré-login não sobrevivem quando a autenticação ocorre."""

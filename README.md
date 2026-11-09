@@ -33,7 +33,9 @@ usados nas telas, e a fonte Inter fica em `static/fonts/`.
 
 Campos seguem um único padrão: use `campo-form` ou `campo-pesquisa` e, em listas
 longas, `data-busca` (ou `data-busca-multipla`) no `<select>`. Novas telas incluem
-`{% include "_head.html" %}` e referenciam arquivos com `estatico('nome')`.
+`{% include "_head.html" %}` e referenciam arquivos com `estatico('nome')`. Páginas
+logadas definem `menu_titulo` e, se fizerem parte do menu, `menu_ativo`, e incluem
+`{% include "_menu.html" %}`; os links de navegação ficam somente nesse arquivo.
 
 Após alterar classes HTML ou estilos, gere novamente o arquivo compilado:
 

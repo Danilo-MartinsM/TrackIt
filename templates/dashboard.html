@@ -6,44 +6,11 @@
 </head>
 <body class="bg-gray-50 font-sans antialiased text-gray-900">
     
-    <header class="bg-white shadow-sm border-b border-gray-200 px-4 sm:px-8 py-4 mb-8">
-        <div class="w-full flex items-center gap-4">
-            <button type="button" onclick="abrirMenu()" aria-label="Abrir menu" class="p-2 rounded-lg text-gray-600 hover:bg-gray-100 hover:text-blue-700 transition">
-                <i class="fa-solid fa-bars text-xl"></i>
-            </button>
-            <h1 class="min-w-0 flex-1 text-base font-bold leading-tight text-gray-800 sm:text-xl"><img class="brand-mark brand-mark--large mr-1 sm:mr-2" src="/favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">TrackIT <span class="font-medium text-gray-500">· {{ 'Painel do supervisor' if is_supervisor and not is_admin else 'Painel de ativos' }}</span></h1>
-            <a href="/minha-area" class="ml-auto rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"><i class="fa-regular fa-user mr-2"></i><span class="hidden sm:inline">Minha área</span><span class="sm:hidden">Área</span></a>
-        </div>
-    </header>
+    {% set menu_titulo = 'Painel do supervisor' if is_supervisor and not is_admin else 'Painel de ativos' %}
+    {% set menu_ativo = "painel" %}
+    {% include "_menu.html" %}
 
-    <div id="menuFundo" onclick="fecharMenu()" class="fixed inset-0 bg-gray-900/40 z-40 hidden"></div>
-    <aside id="menuAdmin" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-white shadow-2xl -translate-x-full transition-transform duration-300" aria-label="Menu administrativo">
-        <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100">
-            <div>
-                <p class="text-xs uppercase tracking-wider font-bold text-blue-600">TrackIT</p>
-                <h2 class="font-bold text-gray-900">{{ 'Painel do supervisor' if is_supervisor and not is_admin else 'Menu administrativo' }}</h2>
-            </div>
-            <button type="button" onclick="fecharMenu()" aria-label="Fechar menu" class="p-2 rounded-lg text-gray-500 hover:bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <nav class="p-3 space-y-1">
-            <a href="/dashboard" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-blue-50 text-blue-700 font-semibold"><i class="fa-solid fa-chart-line w-5"></i>{{ 'Painel da unidade' if is_supervisor and not is_admin else 'Painel de ativos' }}</a>
-            <a href="/minha-area" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-regular fa-user w-5"></i>Minha área</a>
-            {% if is_admin %}
-            <a href="/admin/cadastros" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-square-plus w-5"></i>Cadastros</a>
-            <a href="/admin/administracao?aba=usuarios" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-sliders w-5"></i>Administrar registros</a>
-            <a href="/admin/relatorios" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-file-excel w-5"></i>Relatórios</a>
-            <a href="/admin/qrcodes" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-qrcode w-5"></i>Imprimir QR codes</a>
-            <a href="/admin/auditoria" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-clipboard-list w-5"></i>Auditoria</a>
-            <a href="/admin/backup" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"><i class="fa-solid fa-database w-5"></i>Backup e restauração</a>
-            {% endif %}
-        </nav>
-        <div class="absolute bottom-0 left-0 right-0 border-t border-gray-100 p-4">
-            <p class="text-sm text-gray-500 px-2 mb-3">{{ request.session.get('usuario_nome', 'Administrador') }}</p>
-            <form action="/logout" method="post"><button type="submit" class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50"><i class="fa-solid fa-arrow-right-from-bracket w-5"></i>Sair</button></form>
-        </div>
-    </aside>
-
-    <main class="w-full min-w-0 px-3 pb-12 sm:px-4">
+    <main class="w-full min-w-0 px-3 pb-12 pt-8 sm:px-4">
         
         {% if is_supervisor and not is_admin %}
         <section class="mb-6 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-6">
@@ -180,16 +147,6 @@
     </main>
     {# A busca e a paginação rodam no servidor; a ordenação afeta somente a página atual. #}
     <script>
-        function abrirMenu() {
-            document.getElementById("menuAdmin").classList.remove("-translate-x-full");
-            document.getElementById("menuFundo").classList.remove("hidden");
-        }
-
-        function fecharMenu() {
-            document.getElementById("menuAdmin").classList.add("-translate-x-full");
-            document.getElementById("menuFundo").classList.add("hidden");
-        }
-
         const linhasEquipamentos = [...document.querySelectorAll("#linhasEquipamentos tr:not(:has(td[colspan]))")];
         const seletorTamanhoPagina = document.getElementById("tamanhoPagina");
         let colunaOrdenada = -1;

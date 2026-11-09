@@ -239,10 +239,10 @@ table td { line-height: 1.45; }
 
 /* O menu lateral aparece sobre uma camada escurecida; item ativo usa o mesmo
    tom de ação do restante do painel para indicar a seção aberta. */
-#menuAdmin { background: var(--surface) !important; box-shadow: 12px 0 32px rgb(30 50 80 / 8%) !important; }
-#menuAdmin[class~="-translate-x-full"] { box-shadow: none !important; }
+#menuPrincipal { background: var(--surface) !important; box-shadow: 12px 0 32px rgb(30 50 80 / 8%) !important; }
+#menuPrincipal[class~="-translate-x-full"] { box-shadow: none !important; }
 #menuFundo { background: rgb(20 32 50 / 30%) !important; }
-#menuAdmin nav a[class*="bg-blue-50"] { background: var(--accent-soft) !important; }
+#menuPrincipal nav a[class*="bg-blue-50"] { background: var(--accent-soft) !important; }
 
 /* Os dois logins compartilham um cartão estreito; estes seletores evitam que
    grades e estilos do dashboard alterem campos de autenticação. */
@@ -290,22 +290,7 @@ table td { line-height: 1.45; }
 .auth-card .auth-switch a { color: var(--accent) !important; font-weight: 700; }
 .auth-card *, .auth-brand { overflow-wrap: anywhere; }
 
-/* Cabeçalho e lista da área pessoal priorizam leitura em celular e diferenciam
-   ações do usuário sem usar o antigo cabeçalho colorido como painel de dados. */
-.area-header {
-    background: var(--surface) !important;
-    color: var(--ink) !important;
-    border-bottom: 1px solid var(--line);
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    padding: 1.2rem clamp(1rem, 4vw, 3rem) !important;
-}
-.area-header p { color: var(--muted) !important; }
-.area-header h1 { font-size: clamp(1.5rem, 3vw, 2.1rem); }
-.area-header .area-actions a { color: var(--ink); }
-.area-header [class~="text-white"] { color: var(--ink) !important; }
-.area-header [class*="bg-white/"] { background: var(--surface-quiet) !important; }
-.area-header [class*="bg-white/"]:hover { background: var(--accent-soft) !important; }
+/* A lista da área pessoal prioriza a leitura em celular. */
 .area-content { max-width: 76rem !important; padding-top: 2rem !important; }
 .equipment-row { background: var(--surface) !important; border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; box-shadow: none !important; }
 .eyebrow { color: var(--accent); font-size: .78rem; font-weight: 600; letter-spacing: .01em; }
@@ -313,7 +298,7 @@ table td { line-height: 1.45; }
 
 /* Páginas de transferência e detalhes mantêm o formulário como coluna principal
    e a etiqueta QR como painel auxiliar, recolhido abaixo em telas estreitas. */
-.transfer-page { min-height: 100vh; padding: clamp(1rem, 4vw, 3.5rem) !important; }
+.transfer-page { padding: clamp(1rem, 4vw, 3.5rem) !important; }
 .transfer-card { max-width: 760px !important; margin: 0 auto !important; padding: clamp(1.25rem, 4vw, 2.5rem) !important; border-radius: 14px !important; box-shadow: 0 5px 24px rgb(30 50 80 / 5%) !important; }
 .asset-overview { align-items: stretch !important; }
 .asset-main { flex: 1 1 68% !important; }
@@ -415,9 +400,6 @@ table td { line-height: 1.45; }
         text-align: center;
     }
 
-    .area-header > div { flex-wrap: wrap; }
-    .area-header > div > div:first-child { min-width: 0; flex: 1 1 9rem; }
-    .area-actions { flex: 0 0 auto; gap: .5rem !important; }
     .equipment-row > div:first-child { min-width: 0; overflow-wrap: anywhere; }
     .equipment-row > a { flex: 0 0 auto; }
     .asset-overview { padding: 1rem !important; }
@@ -427,8 +409,6 @@ table td { line-height: 1.45; }
     .asset-main form > div.flex > a { min-height: 2.75rem; }
     .asset-main form > div.flex > button:last-child { margin-left: 0 !important; }
     .confirm-dialog .confirm-dialog__detail { align-items: flex-start; }
-    .area-actions { flex-wrap: wrap; justify-content: flex-end; }
-    .area-actions a { min-height: 2.75rem; display: inline-flex; align-items: center; }
     .area-content { width: 100%; padding-inline: 1rem !important; }
     .transfer-page { padding: 1rem !important; }
     .transfer-card { width: 100%; }
@@ -451,7 +431,6 @@ table td { line-height: 1.45; }
         gap: .45rem;
         padding-inline: .6rem;
     }
-    .area-header { padding-inline: .85rem !important; }
     .tabela-mobile-cards tbody td[data-label] { grid-template-columns: minmax(4.75rem, .68fr) minmax(0, 1.32fr); }
     .auth-switch a { display: inline-block; }
 }

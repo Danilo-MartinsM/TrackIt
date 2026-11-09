@@ -5,44 +5,10 @@
     <title>TrackIT · Cadastros</title>
 </head>
 <body class="min-h-screen bg-gray-50 font-sans text-gray-900">
-    <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/95 px-4 py-4 shadow-sm backdrop-blur sm:px-8">
-        <div class="mx-auto flex max-w-7xl items-center gap-3 sm:gap-4">
-            <button type="button" onclick="abrirMenu()" aria-label="Abrir menu" class="rounded-lg p-2 text-gray-600 transition hover:bg-gray-100 hover:text-blue-700">
-                <i class="fa-solid fa-bars text-xl"></i>
-            </button>
-            <div class="min-w-0">
-                <p class="text-xs font-bold uppercase tracking-widest text-blue-600">Administração</p>
-                <h1 class="text-base font-bold text-gray-900 sm:text-lg">Cadastros</h1>
-            </div>
-            <a href="/dashboard" class="ml-auto rounded-lg px-3 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-100">
-                <i class="fa-solid fa-arrow-left mr-2"></i><span class="hidden sm:inline">Voltar ao painel</span><span class="sm:hidden">Painel</span>
-            </a>
-        </div>
-    </header>
-
-    <div id="menuFundo" onclick="fecharMenu()" class="fixed inset-0 z-40 hidden bg-gray-900/40"></div>
-    <aside id="menuAdmin" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] -translate-x-full bg-white shadow-2xl transition-transform duration-300" aria-label="Menu administrativo">
-        <div class="flex items-center justify-between border-b border-gray-100 px-6 py-5">
-            <div>
-                <p class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600"><img class="brand-mark" src="/favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">TrackIT</p>
-                <h2 class="font-bold text-gray-900">Menu administrativo</h2>
-            </div>
-            <button type="button" onclick="fecharMenu()" aria-label="Fechar menu" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <nav class="space-y-1 p-3">
-            <a href="/dashboard" class="flex items-center gap-3 rounded-xl px-4 py-3 font-medium text-gray-700 hover:bg-gray-50"><i class="fa-solid fa-chart-line w-5"></i>Painel de ativos</a>
-            <a href="/admin/cadastros" class="flex items-center gap-3 rounded-xl bg-blue-50 px-4 py-3 font-semibold text-blue-700"><i class="fa-solid fa-square-plus w-5"></i>Cadastros</a>
-            <a href="/admin/administracao?aba=usuarios" class="flex items-center gap-3 rounded-xl px-4 py-3 font-medium text-gray-700 hover:bg-gray-50"><i class="fa-solid fa-sliders w-5"></i>Administrar registros</a>
-            <a href="/admin/relatorios" class="flex items-center gap-3 rounded-xl px-4 py-3 font-medium text-gray-700 hover:bg-gray-50"><i class="fa-solid fa-file-excel w-5"></i>Relatórios</a>
-            <a href="/admin/qrcodes" class="flex items-center gap-3 rounded-xl px-4 py-3 font-medium text-gray-700 hover:bg-gray-50"><i class="fa-solid fa-qrcode w-5"></i>Imprimir QR codes</a>
-            <a href="/admin/auditoria" class="flex items-center gap-3 rounded-xl px-4 py-3 font-medium text-gray-700 hover:bg-gray-50"><i class="fa-solid fa-clipboard-list w-5"></i>Auditoria</a>
-            <a href="/admin/backup" class="flex items-center gap-3 rounded-xl px-4 py-3 font-medium text-gray-700 hover:bg-gray-50"><i class="fa-solid fa-database w-5"></i>Backup e restauração</a>
-        </nav>
-        <div class="absolute bottom-0 left-0 right-0 border-t border-gray-100 p-4">
-            <p class="mb-3 px-2 text-sm text-gray-500">{{ nome_usuario }}</p>
-            <form action="/logout" method="post"><button type="submit" class="flex items-center gap-3 rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-50"><i class="fa-solid fa-arrow-right-from-bracket w-5"></i>Sair</button></form>
-        </div>
-    </aside>
+    {% set is_admin = true %}
+    {% set menu_titulo = "Cadastros" %}
+    {% set menu_ativo = "cadastros" %}
+    {% include "_menu.html" %}
 
     <main class="mx-auto max-w-5xl px-4 py-8 sm:px-8">
         <section class="page-intro mb-7">
@@ -130,16 +96,6 @@
 
     <script src="{{ estatico('select-busca.js') }}"></script>
     <script>
-        function abrirMenu() {
-            document.getElementById("menuAdmin").classList.remove("-translate-x-full");
-            document.getElementById("menuFundo").classList.remove("hidden");
-        }
-
-        function fecharMenu() {
-            document.getElementById("menuAdmin").classList.add("-translate-x-full");
-            document.getElementById("menuFundo").classList.add("hidden");
-        }
-
         function selecionarAba(aba) {
             document.querySelectorAll("[data-panel]").forEach(painel => {
                 painel.classList.toggle("hidden", painel.dataset.panel !== aba);
