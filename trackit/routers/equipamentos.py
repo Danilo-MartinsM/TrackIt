@@ -3,17 +3,30 @@
 import json
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 import models
 import schemas
 from trackit.templates import templates
 from trackit.database import get_db
-from trackit.security import exigir_admin
-from trackit.services import registrar_auditoria
+from trackit.security import exigir_admin, url_login_admin, usuario_admin_ativo
+from trackit.services import filtro_visao_supervisor, registrar_auditoria
 
 
 router = APIRouter()
+
+
+def _pode_consultar(usuario: models.Usuario, equipamento: models.Equipamento, db: Session) -> bool:
+    """Libera a leitura do que o usuário já vê na Minha área ou no painel da unidade."""
+    if not equipamento.ativo:
+        return False
+    if equipamento.responsavel_atual_id == usuario.id:
+        return True
+    return bool(usuario.supervisor and db.query(models.Equipamento.id).filter(
+        models.Equipamento.id == equipamento.id,
+        filtro_visao_supervisor(usuario),
+    ).first())
 
 
 @router.get("/equipamento/{equipamento_id}")
@@ -22,11 +35,22 @@ def tela_detalhes(
     equipamento_id: str,
     db: Session = Depends(get_db)
 ):
-    """Renderiza os detalhes, o formulário de edição e o histórico do equipamento."""
-    exigir_admin(request, db)
+    """Renderiza detalhes e histórico; só a sessão administrativa recebe a edição."""
+    usuario = db.query(models.Usuario).filter(
+        models.Usuario.id == request.session.get("usuario_id"),
+        models.Usuario.ativo.is_(True),
+    ).first()
+    if usuario is None:
+        return RedirectResponse(url=f"/login?proxima={request.url.path}", status_code=303)
     equipamento = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
     if equipamento is None:
         raise HTTPException(status_code=404, detail="Equipamento não encontrado.")
+
+    pode_editar = usuario_admin_ativo(request, db)
+    if not pode_editar and not _pode_consultar(usuario, equipamento, db):
+        if usuario.admin:
+            return RedirectResponse(url=url_login_admin(request.url.path), status_code=303)
+        raise HTTPException(status_code=403, detail="Você não tem acesso a este equipamento.")
 
     locais_por_id = {local.id: local.nome for local in db.query(models.Local).all()}
     setores_por_id = {setor.id: setor.nome for setor in db.query(models.Setor).all()}
@@ -88,6 +112,8 @@ def tela_detalhes(
         context={
             "equipamento": equipamento,
             "historico": historico_detalhado,
+            "pode_editar": pode_editar,
+            "url_voltar": "/dashboard" if pode_editar or usuario.supervisor else "/minha-area",
         }
     )
 

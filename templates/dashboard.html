@@ -110,7 +110,7 @@
                             <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Responsável</th>
                             <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Transferência</th>
                             <th scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Última movimentação</th>
-                            {% if is_admin %}<th data-acao scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Ações</th>{% endif %}
+                            <th data-acao scope="col" class="px-3 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Ações</th>
                         </tr>
                     </thead>
                     <tbody id="linhasEquipamentos" class="divide-y divide-gray-100">
@@ -131,9 +131,13 @@
                                 {% endif %}
                             </td>
                             <td data-label="Última movimentação" class="px-3 py-4 text-sm text-gray-500 break-words"><span><i class="fa-regular fa-calendar mr-1"></i>{{ ultima_movimentacao.get(equipamento.id, 'Sem registro') }}</span></td>
-                            {% if is_admin %}
                             <td data-label="Ações" class="px-2 py-4 text-sm font-medium">
                                 <div class="flex gap-1 justify-center">
+                                    {% if not is_admin %}
+                                    <a href="/equipamento/{{ equipamento.id }}" aria-label="Ver detalhes" title="Ver detalhes" class="text-gray-600 hover:text-blue-700 bg-gray-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-md transition border border-transparent hover:border-blue-100">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </a>
+                                    {% else %}
                                     <a href="/equipamento/{{ equipamento.id }}" aria-label="Editar equipamento" class="text-gray-600 hover:text-blue-700 bg-gray-100 hover:bg-blue-50 px-2.5 py-1.5 rounded-md transition border border-transparent hover:border-blue-100">
                                         <i class="fa-solid fa-pen"></i>
                                     </a>
@@ -146,12 +150,12 @@
                                         <i class="fa-solid fa-rotate-left"></i>
                                     </button>
                                     {% endif %}
+                                    {% endif %}
                                 </div>
                             </td>
-                            {% endif %}
                         </tr>
                         {% endfor %}
-                        {% if not equipamentos %}<tr><td colspan="{{ 7 if is_admin else 6 }}" class="px-4 py-10 text-center text-sm text-gray-500">Nenhum equipamento corresponde à busca.</td></tr>{% endif %}
+                        {% if not equipamentos %}<tr><td colspan="7" class="px-4 py-10 text-center text-sm text-gray-500">Nenhum equipamento corresponde à busca.</td></tr>{% endif %}
                     </tbody>
                 </table>
         </div>

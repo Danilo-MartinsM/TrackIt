@@ -12,6 +12,20 @@ import models
 from trackit.config import PUBLIC_BASE_URL
 
 
+def filtro_visao_supervisor(usuario: models.Usuario):
+    """Define os equipamentos que um supervisor acompanha: unidade e custódia própria."""
+    return or_(
+        models.Equipamento.responsavel_atual_id == usuario.id,
+        models.Equipamento.local_atual_id == usuario.local_id,
+        models.Equipamento.transferencia_pendente.has(
+            or_(
+                models.TransferenciaPendente.responsavel_id == usuario.id,
+                models.TransferenciaPendente.local_id == usuario.local_id,
+            )
+        ),
+    )
+
+
 def carregar_relacoes_equipamento(consulta: Query) -> Query:
     """Traz em lote o que as listagens exibem, evitando uma consulta por equipamento."""
     pedido = selectinload(models.Equipamento.transferencia_pendente)

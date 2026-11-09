@@ -8,7 +8,7 @@
     
     <header class="mb-6 border-b border-gray-200 bg-white px-4 py-4 shadow-sm sm:mb-8 sm:px-8">
         <div class="flex items-center gap-4">
-            <a href="/dashboard" class="text-gray-400 hover:text-blue-600 transition"><i class="fa-solid fa-arrow-left text-xl"></i></a>
+            <a href="{{ url_voltar }}" aria-label="Voltar" class="text-gray-400 hover:text-blue-600 transition"><i class="fa-solid fa-arrow-left text-xl"></i></a>
             <h1 class="min-w-0 text-base font-bold leading-tight text-gray-800 sm:text-xl"><img class="brand-mark brand-mark--large mr-1" src="/favicon_io/android-chrome-192x192.png" alt="" aria-hidden="true">TrackIT <span class="font-medium text-gray-500">· Detalhes do ativo</span></h1>
         </div>
     </header>
@@ -19,6 +19,27 @@
             <div class="asset-main flex-1">
                 <h2 class="text-lg font-semibold text-gray-700 mb-6 uppercase tracking-wider border-b pb-2">Informações Base</h2>
                 
+                {% if not pode_editar %}
+                {# Sem campos nem ações: quem não é administrador apenas consulta os dados. #}
+                <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
+                    <div class="sm:col-span-2">
+                        <dt class="text-xs font-bold uppercase tracking-wide text-gray-500">Nome do Equipamento</dt>
+                        <dd class="mt-1 break-words text-gray-900">{{ equipamento.nome }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-bold uppercase tracking-wide text-gray-500">Patrimônio</dt>
+                        <dd class="mt-1 break-words text-gray-900">{{ equipamento.patrimonio or 'Não definido' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-bold uppercase tracking-wide text-gray-500">N° de Série</dt>
+                        <dd class="mt-1 break-words text-gray-900">{{ equipamento.numero_serie or 'Não definido' }}</dd>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <dt class="text-xs font-bold uppercase tracking-wide text-gray-500">Observações (Padrão)</dt>
+                        <dd class="mt-1 break-words whitespace-pre-line text-gray-900">{{ equipamento.observacao or 'Sem observações' }}</dd>
+                    </div>
+                </dl>
+                {% else %}
                 {# Apenas dados cadastrais são editáveis aqui; custódia muda por fluxo de transferência. #}
                 <form class="space-y-5" id="formEditar">
                     <input type="hidden" id="equipamento_id" value="{{ equipamento.id }}">
@@ -62,6 +83,7 @@
                         </button>
                     </div>
                 </form>
+                {% endif %}
             </div>
 
             <div class="asset-qr flex flex-col items-center border border-gray-100 p-6 rounded-2xl bg-gray-50 w-72 shadow-inner">
@@ -117,6 +139,7 @@
         </div>
 
     </main>
+    {% if pode_editar %}
     {# Os formulários chamam as rotas de edição e inativação lógica, exibindo retorno sem recarregar antes da resposta. #}
     <script>
         // Enviar somente os campos do esquema de edição impede que este formulário
@@ -180,5 +203,6 @@
         }
     </script>
     <script src="{{ estatico('feedback-ui.js') }}"></script>
+    {% endif %}
 </body>
 </html>

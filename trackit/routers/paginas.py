@@ -12,7 +12,8 @@ from trackit.templates import templates
 from trackit.database import get_db
 from trackit.security import (conta_admin_ativa, url_login_admin, usuario_admin_ativo,
                               usuario_ativo, supervisor_ativo)
-from trackit.services import carregar_relacoes_equipamento, consultar_equipamentos
+from trackit.services import (carregar_relacoes_equipamento, consultar_equipamentos,
+                              filtro_visao_supervisor)
 
 
 router = APIRouter()
@@ -101,16 +102,7 @@ def tela_dashboard(
         if is_supervisor and not is_admin:
             status_equipamento = "ativos"
             consulta_equipamentos = consultar_equipamentos(db, busca, None, None, None, "ativos")
-            consulta_equipamentos = consulta_equipamentos.filter(or_(
-                models.Equipamento.responsavel_atual_id == usuario.id,
-                models.Equipamento.local_atual_id == usuario.local_id,
-                models.Equipamento.transferencia_pendente.has(
-                    or_(
-                        models.TransferenciaPendente.responsavel_id == usuario.id,
-                        models.TransferenciaPendente.local_id == usuario.local_id,
-                    )
-                ),
-            ))
+            consulta_equipamentos = consulta_equipamentos.filter(filtro_visao_supervisor(usuario))
             filtro_local = filtro_usuario = filtro_setor = None
         else:
             consulta_equipamentos = consultar_equipamentos(

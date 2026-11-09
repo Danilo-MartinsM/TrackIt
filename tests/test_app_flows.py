@@ -313,6 +313,103 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
                 with self.subTest(icone=f"{estilo} {nome}"):
                     self.assertRegex(css, rf"\.fa-{estilo}\.fa-{nome}\b|\.fa-{nome}\.fa-{estilo}\b")
 
+    def criar_supervisor(self, pin, username, local_id):
+        """Cria um supervisor e devolve a sessão autenticada por PIN."""
+        with main.SessionLocal() as db:
+            db.add(models.Usuario(
+                nome=f"Supervisor {username}", username=username, pin=main.gerar_hash(pin),
+                pin_fingerprint=main.gerar_impressao_pin(pin),
+                local_id=local_id, admin=False, supervisor=True, ativo=True,
+            ))
+            db.commit()
+        return self.cliente_com_pin(pin)
+
+    def criar_unidade(self, nome="Outra unidade"):
+        with main.SessionLocal() as db:
+            local = models.Local(nome=nome, ativo=True)
+            db.add(local)
+            db.commit()
+            return local.id
+
+    def assertDetalhesSomenteLeitura(self, resposta):
+        """A tela mostra os dados sem nenhum controle de alteração."""
+        self.assertEqual(resposta.status_code, 200, resposta.text)
+        self.assertIn("Notebook", resposta.text)
+        self.assertIn("Histórico de Movimentações", resposta.text)
+        for controle in ("formEditar", "alterarStatusEquipamento", "Salvar", "Inativar", "/bipar/", "<input", "<textarea"):
+            self.assertNotIn(controle, resposta.text)
+
+    def test_responsavel_ve_detalhes_somente_leitura(self):
+        """Quem está com o equipamento consulta os detalhes sem poder alterá-los."""
+        resposta = self.cliente_com_pin("2345").get(f"/equipamento/{self.equipamento_id}")
+        self.assertDetalhesSomenteLeitura(resposta)
+        self.assertIn('href="/minha-area"', resposta.text)
+
+    def test_outro_usuario_nao_ve_detalhes(self):
+        """Usuário comum só acessa o que está sob sua guarda."""
+        resposta = self.cliente_com_pin("3456").get(f"/equipamento/{self.equipamento_id}")
+        self.assertEqual(resposta.status_code, 403)
+
+    def test_responsavel_nao_ve_equipamento_inativo(self):
+        """O acesso acompanha a Minha área, que lista apenas equipamentos ativos."""
+        with main.SessionLocal() as db:
+            db.get(models.Equipamento, self.equipamento_id).ativo = False
+            db.commit()
+        resposta = self.cliente_com_pin("2345").get(f"/equipamento/{self.equipamento_id}")
+        self.assertEqual(resposta.status_code, 403)
+
+    def test_supervisor_ve_detalhes_da_propria_unidade_somente_leitura(self):
+        supervisor = self.criar_supervisor("5678", "sup", self.local_id)
+        resposta = supervisor.get(f"/equipamento/{self.equipamento_id}")
+        self.assertDetalhesSomenteLeitura(resposta)
+        self.assertIn('href="/dashboard"', resposta.text)
+
+    def test_supervisor_nao_ve_detalhes_de_outra_unidade(self):
+        supervisor = self.criar_supervisor("5678", "sup", self.criar_unidade())
+        self.assertEqual(supervisor.get(f"/equipamento/{self.equipamento_id}").status_code, 403)
+
+    def test_visitante_sem_login_vai_para_o_login(self):
+        resposta = self.client.get(f"/equipamento/{self.equipamento_id}")
+        self.assertEqual(resposta.status_code, 303)
+        self.assertEqual(resposta.headers["location"], f"/login?proxima=/equipamento/{self.equipamento_id}")
+
+    def test_admin_com_pin_precisa_da_senha_para_equipamento_de_terceiros(self):
+        resposta = self.cliente_com_pin("1234").get(f"/equipamento/{self.equipamento_id}")
+        self.assertEqual(resposta.status_code, 303)
+        self.assertTrue(resposta.headers["location"].startswith("/login-ti"))
+
+    def test_admin_continua_editando_nos_detalhes(self):
+        resposta = self.cliente_admin().get(f"/equipamento/{self.equipamento_id}")
+        self.assertEqual(resposta.status_code, 200)
+        for controle in ("formEditar", "alterarStatusEquipamento", "Salvar", "/bipar/"):
+            self.assertIn(controle, resposta.text)
+
+    def test_responsavel_e_supervisor_nao_alteram_equipamento(self):
+        """Mesmo chamando as rotas diretamente, nada muda sem a sessão administrativa."""
+        rota = f"/equipamento/{self.equipamento_id}"
+        edicao = {"nome": "Alterado", "patrimonio": None, "numero_serie": None, "observacao": None}
+        sessoes = (self.cliente_com_pin("2345"), self.criar_supervisor("5678", "sup", self.local_id))
+        for sessao in sessoes:
+            self.assertEqual(sessao.put(rota, json=edicao, headers=HEADERS).status_code, 403)
+            self.assertEqual(sessao.patch(f"{rota}/status", json={"ativo": False}, headers=HEADERS).status_code, 403)
+            self.assertEqual(sessao.delete(rota, headers=HEADERS).status_code, 403)
+        with main.SessionLocal() as db:
+            equipamento = db.get(models.Equipamento, self.equipamento_id)
+            self.assertEqual(equipamento.nome, "Notebook")
+            self.assertTrue(equipamento.ativo)
+
+    def test_minha_area_tem_link_para_detalhes(self):
+        pagina = self.cliente_com_pin("2345").get("/minha-area")
+        self.assertIn(f'href="/equipamento/{self.equipamento_id}"', pagina.text)
+
+    def test_painel_do_supervisor_tem_link_para_detalhes_sem_acoes_de_admin(self):
+        supervisor = self.criar_supervisor("5678", "sup", self.local_id)
+        pagina = supervisor.get("/dashboard", params={"consulta": "1"})
+        self.assertIn(f'href="/equipamento/{self.equipamento_id}"', pagina.text)
+        self.assertIn("Ver detalhes", pagina.text)
+        self.assertNotIn("Editar equipamento", pagina.text)
+        self.assertNotIn("Transferir equipamento", pagina.text)
+
     def test_navegador_recebe_pagina_de_erro_e_interface_recebe_json(self):
         """O fetch das telas continua lendo detail; quem navega vê uma página."""
         html = {"Accept": "text/html,application/xhtml+xml"}

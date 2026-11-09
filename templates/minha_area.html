@@ -52,8 +52,8 @@
         <div class="space-y-4">
             {% if equipamentos %}
                 {% for equipamento in equipamentos %}
-                <div class="equipment-row bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between">
-                    <div>
+                <div class="equipment-row bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-2">
+                    <div class="mr-auto">
                         <h3 class="font-bold text-gray-900">{{ equipamento.nome }}</h3>
                         <p class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-location-dot mr-1 text-blue-500"></i> {{ equipamento.local.nome }}</p>
                         {% if equipamento.patrimonio %}
@@ -61,7 +61,10 @@
                         {% endif %}
                     </div>
                     
-                    <a href="/bipar/{{ equipamento.id }}" class="bg-blue-50 hover:bg-blue-100 text-blue-600 p-3 rounded-xl transition">
+                    <a href="/equipamento/{{ equipamento.id }}" aria-label="Ver detalhes" title="Ver detalhes" class="bg-gray-100 hover:bg-gray-200 text-gray-600 p-3 rounded-xl transition">
+                        <i class="fa-solid fa-eye"></i>
+                    </a>
+                    <a href="/bipar/{{ equipamento.id }}" aria-label="Transferir" title="Transferir" class="bg-blue-50 hover:bg-blue-100 text-blue-600 p-3 rounded-xl transition">
                         <i class="fa-solid fa-exchange-alt"></i>
                     </a>
                 </div>
