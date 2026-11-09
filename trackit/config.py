@@ -12,7 +12,9 @@ AMBIENTE_PRODUCAO = os.environ.get("CUSTODIA_ENV", "development").lower() == "pr
 if APP_SECRET_KEY and len(APP_SECRET_KEY) < 32:
     raise RuntimeError("CUSTODIA_SECRET_KEY precisa ter pelo menos 32 caracteres aleatórios.")
 if not APP_SECRET_KEY and AMBIENTE_PRODUCAO:
-    raise RuntimeError("Configure CUSTODIA_SECRET_KEY com pelo menos 32 caracteres aleatórios em produção.")
+    raise RuntimeError(
+        "Configure CUSTODIA_SECRET_KEY com pelo menos 32 caracteres aleatórios em produção."
+    )
 if not APP_SECRET_KEY:
     arquivo_chave_local = PROJECT_ROOT / ".custodia_dev_secret"
     try:
@@ -22,7 +24,9 @@ if not APP_SECRET_KEY:
         pass
     APP_SECRET_KEY = arquivo_chave_local.read_text(encoding="utf-8").strip()
     if len(APP_SECRET_KEY) < 32:
-        raise RuntimeError("O arquivo .custodia_dev_secret está inválido; remova-o para gerar uma nova chave local.")
+        raise RuntimeError(
+            "O arquivo .custodia_dev_secret está inválido; remova-o para gerar uma nova chave local."
+        )
 
 PUBLIC_BASE_URL = os.environ.get("CUSTODIA_PUBLIC_BASE_URL", "").rstrip("/")
 if not PUBLIC_BASE_URL and not AMBIENTE_PRODUCAO:
@@ -34,4 +38,6 @@ if AMBIENTE_PRODUCAO and (
     or url_publica.username is not None
     or url_publica.password is not None
 ):
-    raise RuntimeError("Configure CUSTODIA_PUBLIC_BASE_URL com uma URL HTTPS acessível aos celulares em produção.")
+    raise RuntimeError(
+        "Configure CUSTODIA_PUBLIC_BASE_URL com uma URL HTTPS acessível aos celulares em produção."
+    )

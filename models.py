@@ -1,27 +1,34 @@
 """Tabelas e relações persistentes usadas pelo inventário e pela auditoria."""
 
-from sqlalchemy import Column, Integer, String, ForeignKey, Boolean, Index
+from sqlalchemy import Boolean, Column, ForeignKey, Index, Integer, String
 from sqlalchemy.orm import relationship
+
 from database import Base
+
 
 class Local(Base):
     """Unidade física usada como localização atual ou destino de movimentação."""
+
     __tablename__ = "locais"
     __table_args__ = (Index("ix_locais_ativo_nome", "ativo", "nome"),)
     id = Column(Integer, primary_key=True, index=True)
     nome = Column(String, nullable=False)
     ativo = Column(Boolean, nullable=False, default=True)
 
+
 class Setor(Base):
     """Área organizacional opcional vinculada a pessoas e equipamentos."""
+
     __tablename__ = "setores"
     __table_args__ = (Index("ix_setores_ativo_nome", "ativo", "nome"),)
     id = Column(Integer, primary_key=True, index=True)
     nome = Column(String, index=True)
     ativo = Column(Boolean, nullable=False, default=True)
 
+
 class Usuario(Base):
     """Conta pessoal com PIN e, para administradores, credencial separada do painel."""
+
     __tablename__ = "usuarios"
     __table_args__ = (
         Index("ix_usuarios_ativo_nome", "ativo", "nome"),
@@ -47,8 +54,10 @@ class Usuario(Base):
     local = relationship("Local", foreign_keys=[local_id])
     setor = relationship("Setor", foreign_keys=[setor_id])
 
+
 class Equipamento(Base):
     """Cadastro, situação e custódia efetiva de um ativo rastreável."""
+
     __tablename__ = "equipamentos"
     __table_args__ = (
         Index("ix_equipamentos_ativo_nome", "ativo", "nome"),
@@ -56,7 +65,7 @@ class Equipamento(Base):
         Index("ix_equipamentos_responsavel_atual_id", "responsavel_atual_id"),
         Index("ix_equipamentos_setor_atual_id", "setor_atual_id"),
     )
-    
+
     # O UUID não muda durante a vida do ativo e compõe a URL da etiqueta QR.
     id = Column(String, primary_key=True, index=True)
     nome = Column(String, nullable=False)
@@ -64,7 +73,7 @@ class Equipamento(Base):
     numero_serie = Column(String, nullable=True)
     observacao = Column(String, nullable=True)
     ativo = Column(Boolean, default=True)
-    
+
     # Estes campos descrevem a custódia já aceita. Um pedido interno só os altera
     # depois que o destinatário confirma a transferência.
     local_atual_id = Column(Integer, ForeignKey("locais.id"), nullable=False)
@@ -81,8 +90,15 @@ class Equipamento(Base):
 
     # A relação singular representa o único pedido aberto permitido por ativo;
     # a ordenação do histórico coloca o evento mais novo no início da lista.
-    movimentacoes = relationship("HistoricoMovimentacao", order_by="HistoricoMovimentacao.id.desc()")
-    transferencia_pendente = relationship("TransferenciaPendente", back_populates="equipamento", uselist=False, cascade="all, delete-orphan")
+    movimentacoes = relationship(
+        "HistoricoMovimentacao", order_by="HistoricoMovimentacao.id.desc()"
+    )
+    transferencia_pendente = relationship(
+        "TransferenciaPendente",
+        back_populates="equipamento",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
 
     @property
     def data_ultima_movimentacao(self):
@@ -91,8 +107,10 @@ class Equipamento(Base):
             return self.movimentacoes[0].data_hora
         return "Sem registro"
 
+
 class HistoricoMovimentacao(Base):
     """Evento imutável de transferência concluída, com origem e destino preservados."""
+
     __tablename__ = "historico"
     __table_args__ = (
         Index("ix_historico_equipamento_id_id", "equipamento_id", "id"),
@@ -104,7 +122,7 @@ class HistoricoMovimentacao(Base):
         Index("ix_historico_setor_origem_id", "setor_origem_id"),
         Index("ix_historico_setor_id", "setor_id"),
     )
-    
+
     id = Column(Integer, primary_key=True, index=True)
     equipamento_id = Column(String, ForeignKey("equipamentos.id"), nullable=False)
 
@@ -134,6 +152,7 @@ class HistoricoMovimentacao(Base):
 
 class TransferenciaPendente(Base):
     """Pedido interno ainda sujeito à decisão do destinatário, sem mudar custódia."""
+
     __tablename__ = "transferencias_pendentes"
     __table_args__ = (
         Index("ix_transferencias_pendentes_responsavel_id", "responsavel_id"),
@@ -162,6 +181,7 @@ class TransferenciaPendente(Base):
 
 class RegistroAuditoria(Base):
     """Ação administrativa resumida, sem credenciais ou hashes de credenciais."""
+
     __tablename__ = "auditoria"
     __table_args__ = (
         Index("ix_auditoria_usuario_id", "usuario_id"),

@@ -17,7 +17,9 @@ def main() -> None:
     if args.origem.resolve() == args.destino.resolve():
         raise SystemExit("Origem e destino precisam ser arquivos diferentes.")
     if args.destino.exists():
-        raise SystemExit(f"O destino já existe; escolha outro nome para não sobrescrever: {args.destino}")
+        raise SystemExit(
+            f"O destino já existe; escolha outro nome para não sobrescrever: {args.destino}"
+        )
 
     args.destino.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(args.origem) as origem, sqlite3.connect(args.destino) as copia:

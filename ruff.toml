@@ -1,0 +1,34 @@
+# Padrão de código Python. O Ruff é usado só em desenvolvimento: não entra em
+# requirements.txt nem na imagem Docker.
+line-length = 100
+# Mínimo aceito no desenvolvimento local; a produção roda em versão mais nova.
+target-version = "py313"
+src = ["."]
+extend-exclude = ["graphify-out"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "E501", # O formatador já cuida da largura; textos longos ficam inteiros.
+    "E712", # No SQLAlchemy, `coluna == True` monta SQL e não é comparação Python.
+]
+
+[lint.flake8-bugbear]
+# O FastAPI declara dependências e parâmetros nos valores padrão das rotas.
+extend-immutable-calls = [
+    "fastapi.Body",
+    "fastapi.Cookie",
+    "fastapi.Depends",
+    "fastapi.File",
+    "fastapi.Form",
+    "fastapi.Header",
+    "fastapi.Path",
+    "fastapi.Query",
+]
+
+[lint.per-file-ignores]
+# main.py reexporta nomes usados por testes e chama preparar_banco() antes de
+# carregar as configurações; a ordem e os imports são intencionais.
+"main.py" = ["E402", "F401", "I001"]
+# O ambiente temporário precisa existir antes de importar a aplicação.
+"tests/test_app_flows.py" = ["E402"]

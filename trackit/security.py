@@ -9,7 +9,6 @@ from sqlalchemy.orm import Session
 import models
 from trackit.config import APP_SECRET_KEY
 
-
 # PIN inválido ainda executa um bcrypt para reduzir diferenças de tempo entre
 # uma impressão encontrada e uma impressão inexistente.
 _HASH_PIN_AUSENTE = bcrypt.hashpw(b"pin-trackit-inexistente", bcrypt.gensalt()).decode("utf-8")
@@ -17,10 +16,11 @@ _HASH_PIN_AUSENTE = bcrypt.hashpw(b"pin-trackit-inexistente", bcrypt.gensalt()).
 
 def gerar_hash(senha_plana: str) -> str:
     """Gera hash bcrypt com salt aleatório; nunca persista a senha original."""
-    senha_bytes = senha_plana.encode('utf-8')
+    senha_bytes = senha_plana.encode("utf-8")
     salt = bcrypt.gensalt()
     hash_bytes = bcrypt.hashpw(senha_bytes, salt)
-    return hash_bytes.decode('utf-8')
+    return hash_bytes.decode("utf-8")
+
 
 def verificar_senha(senha_plana: str, senha_criptografada: str) -> bool:
     """Compara credencial digitada com hash salvo usando a verificação bcrypt.
@@ -28,8 +28,8 @@ def verificar_senha(senha_plana: str, senha_criptografada: str) -> bool:
     O bcrypt lança ValueError para senha acima do limite ou hash ausente; nos dois
     casos a credencial simplesmente não confere.
     """
-    senha_bytes = senha_plana.encode('utf-8')
-    hash_bytes = senha_criptografada.encode('utf-8')
+    senha_bytes = senha_plana.encode("utf-8")
+    hash_bytes = senha_criptografada.encode("utf-8")
     try:
         return bcrypt.checkpw(senha_bytes, hash_bytes)
     except ValueError:
@@ -47,9 +47,13 @@ def verificar_senha_admin(usuario: models.Usuario | None, senha: str) -> bool:
 def validar_senha_admin(senha: str) -> None:
     """Aplica os limites da senha administrativa: mínimo próprio e máximo do bcrypt."""
     if len(senha) < 8:
-        raise HTTPException(status_code=400, detail="A senha administrativa deve ter pelo menos 8 caracteres.")
+        raise HTTPException(
+            status_code=400, detail="A senha administrativa deve ter pelo menos 8 caracteres."
+        )
     if len(senha.encode("utf-8")) > 72:
-        raise HTTPException(status_code=400, detail="A senha administrativa deve ter no máximo 72 caracteres.")
+        raise HTTPException(
+            status_code=400, detail="A senha administrativa deve ter no máximo 72 caracteres."
+        )
 
 
 def gerar_impressao_pin(pin: str) -> str:
@@ -65,26 +69,38 @@ def autenticar_pin(pin: str, db: Session):
     bcrypt fictício mantém custo semelhante para PIN inválido.
     """
     impressao = gerar_impressao_pin(pin)
-    usuario = db.query(models.Usuario).filter(
-        models.Usuario.ativo.is_(True),
-        models.Usuario.pin_fingerprint == impressao,
-    ).first()
+    usuario = (
+        db.query(models.Usuario)
+        .filter(
+            models.Usuario.ativo.is_(True),
+            models.Usuario.pin_fingerprint == impressao,
+        )
+        .first()
+    )
     if usuario:
         return usuario if verificar_senha(pin, usuario.pin) else None
 
-    usuarios = db.query(models.Usuario).filter(
-        models.Usuario.ativo.is_(True),
-        models.Usuario.pin_fingerprint.is_(None),
-    ).all()
+    usuarios = (
+        db.query(models.Usuario)
+        .filter(
+            models.Usuario.ativo.is_(True),
+            models.Usuario.pin_fingerprint.is_(None),
+        )
+        .all()
+    )
     usuario = next((item for item in usuarios if verificar_senha(pin, item.pin)), None)
     if usuario is None:
         verificar_senha(pin, _HASH_PIN_AUSENTE)
         return None
 
-    duplicidade = db.query(models.Usuario.id).filter(
-        models.Usuario.pin_fingerprint == impressao,
-        models.Usuario.id != usuario.id,
-    ).first()
+    duplicidade = (
+        db.query(models.Usuario.id)
+        .filter(
+            models.Usuario.pin_fingerprint == impressao,
+            models.Usuario.id != usuario.id,
+        )
+        .first()
+    )
     if duplicidade is None:
         usuario.pin_fingerprint = impressao
         db.commit()
@@ -100,7 +116,9 @@ def validar_pin_disponivel(pin: str, db: Session, usuario_id: int | None = None)
     """
     outros_usuarios = db.query(models.Usuario).filter(models.Usuario.id != usuario_id)
     impressao = gerar_impressao_pin(pin)
-    pin_em_uso = outros_usuarios.filter(models.Usuario.pin_fingerprint == impressao).first() is not None
+    pin_em_uso = (
+        outros_usuarios.filter(models.Usuario.pin_fingerprint == impressao).first() is not None
+    )
     if not pin_em_uso:
         contas_legadas = outros_usuarios.filter(models.Usuario.pin_fingerprint.is_(None)).all()
         pin_em_uso = any(verificar_senha(pin, usuario.pin) for usuario in contas_legadas)
@@ -111,11 +129,16 @@ def validar_pin_disponivel(pin: str, db: Session, usuario_id: int | None = None)
 def conta_admin_ativa(request: Request, db: Session) -> bool:
     """Revalida no banco o perfil e a ativação, sem confiar só no cookie."""
     usuario_id = request.session.get("usuario_id")
-    return bool(usuario_id and db.query(models.Usuario).filter(
-        models.Usuario.id == usuario_id,
-        models.Usuario.admin.is_(True),
-        models.Usuario.ativo.is_(True),
-    ).first())
+    return bool(
+        usuario_id
+        and db.query(models.Usuario)
+        .filter(
+            models.Usuario.id == usuario_id,
+            models.Usuario.admin.is_(True),
+            models.Usuario.ativo.is_(True),
+        )
+        .first()
+    )
 
 
 def usuario_admin_ativo(request: Request, db: Session) -> bool:
@@ -126,30 +149,47 @@ def usuario_admin_ativo(request: Request, db: Session) -> bool:
 def supervisor_ativo(request: Request, db: Session) -> bool:
     """Confirma no banco que a conta ativa possui perfil de supervisor."""
     usuario_id = request.session.get("usuario_id")
-    return bool(usuario_id and db.query(models.Usuario).filter(
-        models.Usuario.id == usuario_id,
-        models.Usuario.supervisor.is_(True),
-        models.Usuario.ativo.is_(True),
-    ).first())
+    return bool(
+        usuario_id
+        and db.query(models.Usuario)
+        .filter(
+            models.Usuario.id == usuario_id,
+            models.Usuario.supervisor.is_(True),
+            models.Usuario.ativo.is_(True),
+        )
+        .first()
+    )
 
 
 def url_login_admin(destino: str) -> str:
     """Monta retorno local após login e troca destino externo por dashboard."""
     from urllib.parse import urlencode
-    caminho_seguro = destino if destino.startswith("/") and not destino.startswith("//") and "\\" not in destino else "/dashboard"
+
+    caminho_seguro = (
+        destino
+        if destino.startswith("/") and not destino.startswith("//") and "\\" not in destino
+        else "/dashboard"
+    )
     return f"/login-ti?{urlencode({'proxima': caminho_seguro})}"
 
 
 def usuario_ativo(request: Request, db: Session) -> bool:
     """Consulta se a conta da sessão ainda existe e não foi desativada."""
     usuario_id = request.session.get("usuario_id")
-    return bool(usuario_id and db.query(models.Usuario).filter(
-        models.Usuario.id == usuario_id,
-        models.Usuario.ativo.is_(True),
-    ).first())
+    return bool(
+        usuario_id
+        and db.query(models.Usuario)
+        .filter(
+            models.Usuario.id == usuario_id,
+            models.Usuario.ativo.is_(True),
+        )
+        .first()
+    )
 
 
 def exigir_admin(request: Request, db: Session) -> None:
     """Centraliza a barreira de acesso às ações exclusivas do painel admin."""
     if not usuario_admin_ativo(request, db):
-        raise HTTPException(status_code=403, detail="Acesso permitido somente para administradores.")
+        raise HTTPException(
+            status_code=403, detail="Acesso permitido somente para administradores."
+        )

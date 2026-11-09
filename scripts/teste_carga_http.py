@@ -1,19 +1,18 @@
 """Teste leve de carga somente leitura para o painel TrackIT em produção."""
 
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
-from getpass import getpass
-from http.cookiejar import CookieJar
-from http.client import HTTPSConnection
 import math
 import ssl
 import statistics
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from getpass import getpass
+from http.client import HTTPSConnection
+from http.cookiejar import CookieJar
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPCookieProcessor, Request, build_opener
-
 
 BASE_URL = "https://trackit-app.duckdns.org"
 CAMINHO_TESTADO = "/dashboard"
@@ -160,4 +159,4 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except KeyboardInterrupt:
         print("\nTeste cancelado pelo usuário.", file=sys.stderr)
-        raise SystemExit(130)
+        raise SystemExit(130) from None

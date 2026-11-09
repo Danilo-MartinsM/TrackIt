@@ -118,3 +118,14 @@ python -m unittest discover -s tests -v
 Os testes da aplicação usam um banco e cópias dos arquivos estáticos em uma
 pasta temporária; não alteram `custodia.db`.
 
+## Padrão de código
+
+O Python segue as regras de `ruff.toml`. O Ruff roda só em desenvolvimento, sem
+entrar em `requirements.txt` nem na imagem Docker. Com o `uv` instalado, verifique
+e formate o código antes de enviar alterações:
+
+```powershell
+uvx ruff@0.17.4 check --fix .
+uvx ruff@0.17.4 format .
+```
+

@@ -54,7 +54,9 @@ def gerar_qrcode_equipamento(equipamento_id: str) -> None:
     )
     etiqueta.add_data(f"{PUBLIC_BASE_URL}/bipar/{equipamento_id}")
     etiqueta.make(fit=True)
-    etiqueta.make_image(fill_color="black", back_color="white").save(f"qrcodes/{equipamento_id}.png")
+    etiqueta.make_image(fill_color="black", back_color="white").save(
+        f"qrcodes/{equipamento_id}.png"
+    )
 
 
 def registrar_auditoria(
@@ -74,14 +76,16 @@ def registrar_auditoria(
     dados = {"resumo": resumo}
     if alteracoes:
         dados["alteracoes"] = alteracoes
-    db.add(models.RegistroAuditoria(
-        usuario_id=request.session.get("usuario_id"),
-        acao=acao,
-        entidade=entidade,
-        entidade_id=str(entidade_id),
-        detalhes=json.dumps(dados, ensure_ascii=False),
-        data_hora=datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
-    ))
+    db.add(
+        models.RegistroAuditoria(
+            usuario_id=request.session.get("usuario_id"),
+            acao=acao,
+            entidade=entidade,
+            entidade_id=str(entidade_id),
+            detalhes=json.dumps(dados, ensure_ascii=False),
+            data_hora=datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
+        )
+    )
 
 
 def consultar_equipamentos(
@@ -106,19 +110,27 @@ def consultar_equipamentos(
     elif status_equipamento == "inativos":
         consulta = consulta.filter(models.Equipamento.ativo.is_(False))
     if busca:
-        consulta = consulta.filter(or_(
-            models.Equipamento.nome.contains(busca),
-            models.Equipamento.patrimonio.contains(busca),
-            models.Equipamento.numero_serie.contains(busca),
-            models.Equipamento.local.has(models.Local.nome.contains(busca)),
-            models.Equipamento.setor.has(models.Setor.nome.contains(busca)),
-            models.Equipamento.responsavel.has(models.Usuario.nome.contains(busca)),
-            models.Equipamento.recebedor_externo.contains(busca),
-            models.Equipamento.transferencia_pendente.has(or_(
-                models.TransferenciaPendente.entregador.has(models.Usuario.nome.contains(busca)),
-                models.TransferenciaPendente.recebedor.has(models.Usuario.nome.contains(busca)),
-            )),
-        ))
+        consulta = consulta.filter(
+            or_(
+                models.Equipamento.nome.contains(busca),
+                models.Equipamento.patrimonio.contains(busca),
+                models.Equipamento.numero_serie.contains(busca),
+                models.Equipamento.local.has(models.Local.nome.contains(busca)),
+                models.Equipamento.setor.has(models.Setor.nome.contains(busca)),
+                models.Equipamento.responsavel.has(models.Usuario.nome.contains(busca)),
+                models.Equipamento.recebedor_externo.contains(busca),
+                models.Equipamento.transferencia_pendente.has(
+                    or_(
+                        models.TransferenciaPendente.entregador.has(
+                            models.Usuario.nome.contains(busca)
+                        ),
+                        models.TransferenciaPendente.recebedor.has(
+                            models.Usuario.nome.contains(busca)
+                        ),
+                    )
+                ),
+            )
+        )
     for valor, campo, mensagem in (
         (filtro_local, models.Equipamento.local_atual_id, "Filtro de unidade inválido."),
         (filtro_usuario, models.Equipamento.responsavel_atual_id, "Filtro de usuário inválido."),

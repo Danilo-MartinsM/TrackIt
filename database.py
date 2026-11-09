@@ -1,9 +1,10 @@
 """Configuração compartilhada do banco e da fábrica de sessões."""
 
 import os
+
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
-from sqlalchemy.orm import sessionmaker, declarative_base
+from sqlalchemy.orm import declarative_base, sessionmaker
 
 # Todos os modelos herdam de Base; create_all usa esses metadados para criar
 # somente tabelas ausentes, enquanto as alterações de versões antigas ficam em preparar_banco.

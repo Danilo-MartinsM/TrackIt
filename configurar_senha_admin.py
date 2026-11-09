@@ -27,20 +27,24 @@ def main() -> None:
     try:
         # Exija conta ativa e administrativa para não habilitar usuários comuns
         # nem contas desativadas deliberadamente.
-        usuario = db.query(models.Usuario).filter(
-            models.Usuario.username == username,
-            models.Usuario.admin.is_(True),
-            models.Usuario.ativo.is_(True),
-        ).first()
+        usuario = (
+            db.query(models.Usuario)
+            .filter(
+                models.Usuario.username == username,
+                models.Usuario.admin.is_(True),
+                models.Usuario.ativo.is_(True),
+            )
+            .first()
+        )
         if usuario is None:
             raise SystemExit("Não encontrei uma conta administradora ativa com esse usuário.")
         if usuario.senha_admin:
-            raise SystemExit("Essa conta já tem senha administrativa definida; nenhuma alteração foi feita.")
+            raise SystemExit(
+                "Essa conta já tem senha administrativa definida; nenhuma alteração foi feita."
+            )
 
         # Persista somente o hash bcrypt; a senha em texto não vai para o banco.
-        usuario.senha_admin = bcrypt.hashpw(
-            senha.encode("utf-8"), bcrypt.gensalt()
-        ).decode("utf-8")
+        usuario.senha_admin = bcrypt.hashpw(senha.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
         db.commit()
         print("Senha administrativa configurada.")
     finally:

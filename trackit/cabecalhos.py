@@ -2,26 +2,29 @@
 
 from fastapi import Request
 
-
 # Os scripts ainda ficam embutidos nas telas, daí o 'unsafe-inline'. Mesmo assim,
 # nada carrega de outra origem, e dados não saem por fetch nem por formulário.
-POLITICA_CONTEUDO = "; ".join((
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
-    "style-src 'self'",
-    "img-src 'self' data:",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-))
+POLITICA_CONTEUDO = "; ".join(
+    (
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline'",
+        "style-src 'self'",
+        "img-src 'self' data:",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    )
+)
 CACHE_IMUTAVEL = "public, max-age=31536000, immutable"
 CACHE_SEMANAL = "public, max-age=604800"
 
 
 def _politica_cache(request: Request) -> str | None:
     caminho = request.url.path
-    if caminho.startswith("/static/fonts/") or (caminho.startswith("/static/") and "v" in request.query_params):
+    if caminho.startswith("/static/fonts/") or (
+        caminho.startswith("/static/") and "v" in request.query_params
+    ):
         return CACHE_IMUTAVEL
     if caminho.startswith("/favicon_io/"):
         return CACHE_SEMANAL

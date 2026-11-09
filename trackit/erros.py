@@ -9,7 +9,6 @@ from starlette.exceptions import HTTPException
 
 from trackit.templates import templates
 
-
 MENSAGEM_ERRO_INTERNO = "Ocorreu um erro inesperado. Tente novamente em alguns instantes."
 TEXTOS_POR_STATUS = {
     403: ("Acesso negado", "Você não tem permissão para acessar esta página."),
@@ -30,7 +29,11 @@ def _pagina_erro(request: Request, status_code: int, mensagem: str | None = None
     return templates.TemplateResponse(
         request=request,
         name="erro.html",
-        context={"status_code": status_code, "titulo": titulo, "mensagem": mensagem or texto_padrao},
+        context={
+            "status_code": status_code,
+            "titulo": titulo,
+            "mensagem": mensagem or texto_padrao,
+        },
         status_code=status_code,
         headers=headers,
     )

@@ -4,16 +4,15 @@ Cada sessão faz um POST de autenticação e um GET da dashboard usando cookie
 próprio. A senha é solicitada sem eco e nunca aparece nos resultados.
 """
 
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
-from getpass import getpass
-from http.client import HTTPSConnection
 import math
 import statistics
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from getpass import getpass
+from http.client import HTTPSConnection
 from urllib.parse import urlencode, urlsplit
-
 
 BASE_URL = "https://trackit-app.duckdns.org"
 ETAPAS = (1, 2, 4, 8, 16)
@@ -61,7 +60,11 @@ def executar_sessao(username: str, senha: str) -> list[Medicao]:
         cookie_header = resposta.getheader("Set-Cookie") or ""
         cookie = cookie_header.split(";", 1)[0]
         local = resposta.getheader("Location") or ""
-        if resposta.status != 303 or not local.startswith("/dashboard") or not cookie.startswith("session="):
+        if (
+            resposta.status != 303
+            or not local.startswith("/dashboard")
+            or not cookie.startswith("session=")
+        ):
             medidas.append(Medicao("login", resposta.status, duracao, "login não confirmado"))
             return medidas
         medidas.append(Medicao("login", resposta.status, duracao))
@@ -97,8 +100,13 @@ def resumir(acao: str, medidas: list[Medicao]) -> tuple[float, int]:
     p95 = duracoes[max(0, math.ceil(len(duracoes) * 0.95) - 1)] if duracoes else 0
     media = statistics.fmean(duracoes) if duracoes else 0
     maximo = max(duracoes, default=0)
-    erros = sum(medida.erro is not None or medida.status not in ({303} if acao == "login" else {200}) for medida in grupo)
-    print(f"{acao:<9} | {len(grupo):>11} | {erros:>5} | {media:>8.0f} | {p95:>6.0f} | {maximo:>5.0f}")
+    erros = sum(
+        medida.erro is not None or medida.status not in ({303} if acao == "login" else {200})
+        for medida in grupo
+    )
+    print(
+        f"{acao:<9} | {len(grupo):>11} | {erros:>5} | {media:>8.0f} | {p95:>6.0f} | {maximo:>5.0f}"
+    )
     return p95, erros
 
 
@@ -128,17 +136,21 @@ def main() -> int:
         erros_conexao = sum(medida.acao == "conexão" for medida in resultados)
 
         if etapa == 1 and not erros_login and not erros_dashboard:
-            if not any(medida.dashboard_atual for medida in resultados if medida.acao == "dashboard"):
+            if not any(
+                medida.dashboard_atual for medida in resultados if medida.acao == "dashboard"
+            ):
                 print("Teste cancelado: a VM não parece estar com a versão atual da dashboard.")
                 return 1
             print("Pré-verificação confirmou que a VM serve a dashboard atualizada.")
 
         p95_login = sorted(m.duracao_ms for m in resultados if m.acao == "login")
         p95_pagina = sorted(m.duracao_ms for m in resultados if m.acao == "dashboard")
-        p95_login = p95_login[max(0, math.ceil(len(p95_login) * .95) - 1)] if p95_login else 0
-        p95_pagina = p95_pagina[max(0, math.ceil(len(p95_pagina) * .95) - 1)] if p95_pagina else 0
+        p95_login = p95_login[max(0, math.ceil(len(p95_login) * 0.95) - 1)] if p95_login else 0
+        p95_pagina = p95_pagina[max(0, math.ceil(len(p95_pagina) * 0.95) - 1)] if p95_pagina else 0
         if max(p95_login, p95_pagina) > LIMITE_ALERTA_P95_MS:
-            print(f"Aviso: P95 acima de {LIMITE_ALERTA_P95_MS} ms; seguindo até 16 por ser carga somente de leitura.")
+            print(
+                f"Aviso: P95 acima de {LIMITE_ALERTA_P95_MS} ms; seguindo até 16 por ser carga somente de leitura."
+            )
         if erros_login or erros_dashboard or erros_conexao:
             print("Carga interrompida após erro HTTP ou de conexão; nenhuma escrita foi enviada.")
             return 1
@@ -156,4 +168,4 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except KeyboardInterrupt:
         print("\nTeste interrompido; nenhuma escrita foi enviada.", file=sys.stderr)
-        raise SystemExit(130)
+        raise SystemExit(130) from None

@@ -15,3 +15,6 @@ caddy-local-root.crt
 qrcodes
 tests
 *.log
+ruff.toml
+.editorconfig
+.ruff_cache

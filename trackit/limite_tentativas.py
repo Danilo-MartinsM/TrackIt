@@ -7,7 +7,6 @@ from collections import deque
 
 from fastapi import Request
 
-
 # O limite é por IP, e pessoas na mesma rede costumam compartilhar um único IP.
 # Aumente o limite se erros legítimos de uma equipe bloquearem o escritório.
 LIMITE_TENTATIVAS = 10
@@ -23,8 +22,13 @@ class LimitadorTentativas:
     Um login correto devolve a própria reserva com liberar().
     """
 
-    def __init__(self, limite=LIMITE_TENTATIVAS, janela_segundos=JANELA_SEGUNDOS,
-                 relogio=time.monotonic, maximo_enderecos=MAXIMO_ENDERECOS):
+    def __init__(
+        self,
+        limite=LIMITE_TENTATIVAS,
+        janela_segundos=JANELA_SEGUNDOS,
+        relogio=time.monotonic,
+        maximo_enderecos=MAXIMO_ENDERECOS,
+    ):
         self._limite = limite
         self._janela = janela_segundos
         self._relogio = relogio
@@ -63,8 +67,11 @@ class LimitadorTentativas:
         """Mantém a memória limitada mesmo sob tentativas vindas de muitos endereços."""
         if len(self._tentativas) < self._maximo_enderecos:
             return
-        expiradas = [chave for chave, tentativas in self._tentativas.items()
-                     if not tentativas or tentativas[-1] <= agora - self._janela]
+        expiradas = [
+            chave
+            for chave, tentativas in self._tentativas.items()
+            if not tentativas or tentativas[-1] <= agora - self._janela
+        ]
         for chave in expiradas:
             del self._tentativas[chave]
         if len(self._tentativas) >= self._maximo_enderecos:

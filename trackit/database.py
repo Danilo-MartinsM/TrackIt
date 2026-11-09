@@ -1,7 +1,6 @@
 """Migrações idempotentes e sessões do banco de dados."""
 
 from sqlalchemy import event, inspect, text
-from sqlalchemy.orm import Session
 
 import models
 from database import SessionLocal, engine
@@ -61,14 +60,15 @@ def preparar_banco() -> None:
         # Versões antigas chegaram a copiar exatamente o hash do PIN para a
         # coluna administrativa; limpar apenas hashes idênticos corrige esse
         # legado sem apagar senhas administrativas exclusivas.
-        conexao.execute(text(
-            "UPDATE usuarios SET senha_admin = NULL "
-            "WHERE admin = 1 AND senha_admin = pin"
-        ))
-        conexao.execute(text(
-            "CREATE UNIQUE INDEX IF NOT EXISTS ix_usuarios_pin_fingerprint "
-            "ON usuarios (pin_fingerprint)"
-        ))
+        conexao.execute(
+            text("UPDATE usuarios SET senha_admin = NULL WHERE admin = 1 AND senha_admin = pin")
+        )
+        conexao.execute(
+            text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS ix_usuarios_pin_fingerprint "
+                "ON usuarios (pin_fingerprint)"
+            )
+        )
         # Índices focam filtros frequentes de listagem, relações por chave
         # estrangeira, ordenação do histórico e o fluxo de autenticação por PIN.
         # A migração é idempotente para atualizar bancos existentes sem recriá-los.
@@ -100,6 +100,7 @@ def preparar_banco() -> None:
         )
         for sql in indices:
             conexao.execute(text(sql))
+
 
 def get_db():
     """Entrega uma sessão por requisição e garante seu fechamento no final."""

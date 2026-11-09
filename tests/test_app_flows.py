@@ -1,10 +1,10 @@
 """Testes de integração HTTP em banco SQLite temporário e isolado."""
 
+import atexit
+import base64
+import json
 import os
 import re
-import base64
-import atexit
-import json
 import shutil
 import sys
 import tempfile
@@ -15,9 +15,8 @@ from unittest import mock
 
 import bcrypt
 from fastapi.testclient import TestClient
-from sqlalchemy import event, text
 from itsdangerous import TimestampSigner
-
+from sqlalchemy import event, text
 
 # A aplicação resolve templates, estáticos e SQLite relativamente ao diretório
 # atual. Preparar cópias temporárias antes de importá-la impede tocar nos dados reais.
@@ -30,8 +29,12 @@ os.chdir(TEST_ROOT)
 
 import main
 import models
-from trackit.limite_tentativas import (LIMITE_TENTATIVAS, LimitadorTentativas,
-                                       limitador_login_admin, limitador_login_pin)
+from trackit.limite_tentativas import (
+    LIMITE_TENTATIVAS,
+    LimitadorTentativas,
+    limitador_login_admin,
+    limitador_login_pin,
+)
 
 
 def limpar_ambiente_temporario():
@@ -70,27 +73,42 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
             db.add(self.local)
             db.flush()
             self.admin = models.Usuario(
-                nome="Admin", username="admin", pin=main.gerar_hash("1234"),
+                nome="Admin",
+                username="admin",
+                pin=main.gerar_hash("1234"),
                 pin_fingerprint=main.gerar_impressao_pin("1234"),
                 senha_admin=main.gerar_hash("senha-segura-123"),
-                local_id=self.local.id, admin=True, ativo=True,
+                local_id=self.local.id,
+                admin=True,
+                ativo=True,
             )
             self.origem = models.Usuario(
-                nome="Origem", username="origem", pin=main.gerar_hash("2345"),
+                nome="Origem",
+                username="origem",
+                pin=main.gerar_hash("2345"),
                 pin_fingerprint=main.gerar_impressao_pin("2345"),
-                local_id=self.local.id, admin=False, ativo=True,
+                local_id=self.local.id,
+                admin=False,
+                ativo=True,
             )
             self.destino = models.Usuario(
-                nome="Destino", username="destino", pin=main.gerar_hash("3456"),
+                nome="Destino",
+                username="destino",
+                pin=main.gerar_hash("3456"),
                 pin_fingerprint=main.gerar_impressao_pin("3456"),
-                local_id=self.local.id, admin=False, ativo=True,
+                local_id=self.local.id,
+                admin=False,
+                ativo=True,
             )
             db.add_all([self.admin, self.origem, self.destino])
             db.flush()
             self.equipamento = models.Equipamento(
-                id="12345678-1234-1234-1234-123456789abc", nome="Notebook",
-                local_atual_id=self.local.id, responsavel_atual_id=self.origem.id,
-                ativo=True, status_transferencia="concluida",
+                id="12345678-1234-1234-1234-123456789abc",
+                nome="Notebook",
+                local_atual_id=self.local.id,
+                responsavel_atual_id=self.origem.id,
+                ativo=True,
+                status_transferencia="concluida",
             )
             db.add(self.equipamento)
             db.commit()
@@ -143,18 +161,28 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
             db.add_all(locais + setores)
             db.flush()
             for i in range(quantidade):
-                db.add(models.Equipamento(
-                    id=f"00000000-0000-0000-0000-{i:012d}", nome=f"Item {i}",
-                    local_atual_id=locais[i % 5].id, setor_atual_id=setores[i % 5].id,
-                    responsavel_atual_id=self.origem_id, ativo=True, status_transferencia="concluida",
-                ))
+                db.add(
+                    models.Equipamento(
+                        id=f"00000000-0000-0000-0000-{i:012d}",
+                        nome=f"Item {i}",
+                        local_atual_id=locais[i % 5].id,
+                        setor_atual_id=setores[i % 5].id,
+                        responsavel_atual_id=self.origem_id,
+                        ativo=True,
+                        status_transferencia="concluida",
+                    )
+                )
             db.commit()
 
     def test_listagens_nao_fazem_uma_consulta_por_equipamento(self):
         """Relatórios e exportações carregam as relações em lote."""
         self.criar_massa_equipamentos()
         admin = self.cliente_admin()
-        for url in ("/admin/relatorios", "/admin/relatorios/equipamentos.csv", "/admin/relatorios/equipamentos.xlsx"):
+        for url in (
+            "/admin/relatorios",
+            "/admin/relatorios/equipamentos.csv",
+            "/admin/relatorios/equipamentos.xlsx",
+        ):
             with self.subTest(url=url), self.contar_consultas() as consultas:
                 resposta = admin.get(url)
                 self.assertEqual(resposta.status_code, 200)
@@ -194,7 +222,9 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         """Senha administrativa errada também esgota as tentativas."""
         corpo = {"username": "admin", "senha": "senha-errada"}
         for _ in range(LIMITE_TENTATIVAS):
-            self.assertEqual(self.client.post("/login-ti", data=corpo, headers=HEADERS).status_code, 200)
+            self.assertEqual(
+                self.client.post("/login-ti", data=corpo, headers=HEADERS).status_code, 200
+            )
         corpo["senha"] = "senha-segura-123"
         bloqueado = self.client.post("/login-ti", data=corpo, headers=HEADERS)
         self.assertEqual(bloqueado.status_code, 429)
@@ -220,7 +250,9 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
 
     def test_limitador_nao_cresce_sem_limite(self):
         """Endereços novos não aumentam a memória além do máximo configurado."""
-        limitador = LimitadorTentativas(limite=1, janela_segundos=60, maximo_enderecos=3, relogio=lambda: 0.0)
+        limitador = LimitadorTentativas(
+            limite=1, janela_segundos=60, maximo_enderecos=3, relogio=lambda: 0.0
+        )
         for numero in range(10):
             limitador.reservar(f"ip-{numero}")
         self.assertLessEqual(len(limitador._tentativas), 3)
@@ -241,8 +273,13 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertEqual(cadastro.status_code, 400, cadastro.text)
         edicao = admin.put(
             f"/admin/usuarios/{self.origem_id}",
-            json={"nome": "Origem", "username": "origem", "local_id": self.local_id,
-                  "admin": True, "senha_admin": "a" * 100},
+            json={
+                "nome": "Origem",
+                "username": "origem",
+                "local_id": self.local_id,
+                "admin": True,
+                "senha_admin": "a" * 100,
+            },
             headers=HEADERS,
         )
         self.assertEqual(edicao.status_code, 400, edicao.text)
@@ -252,15 +289,24 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         admin = self.cliente_admin()
         resposta = admin.put(
             f"/admin/usuarios/{self.origem_id}",
-            json={"nome": "Origem", "username": "origem", "local_id": self.local_id,
-                  "admin": True, "pin": "7777", "senha_admin": "senha-nova-segura"},
+            json={
+                "nome": "Origem",
+                "username": "origem",
+                "local_id": self.local_id,
+                "admin": True,
+                "pin": "7777",
+                "senha_admin": "senha-nova-segura",
+            },
             headers=HEADERS,
         )
         self.assertEqual(resposta.status_code, 200, resposta.text)
 
     def test_login_admin_compara_bcrypt_mesmo_sem_usuario(self):
         """O tempo de resposta não revela se o nome de usuário existe."""
-        for corpo in ({"username": "nao-existe", "senha": "x"}, {"username": "origem", "senha": "x"}):
+        for corpo in (
+            {"username": "nao-existe", "senha": "x"},
+            {"username": "origem", "senha": "x"},
+        ):
             with mock.patch("bcrypt.checkpw", wraps=bcrypt.checkpw) as comparacoes:
                 self.client.post("/login-ti", data=corpo, headers=HEADERS)
             self.assertEqual(comparacoes.call_count, 1, corpo)
@@ -307,20 +353,32 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
     def test_todos_os_icones_usados_estao_no_css_local(self):
         """Ícone novo sem regenerar o CSS apareceria em branco."""
         css = (PROJECT_ROOT / "static" / "tailwind.css").read_text(encoding="utf-8")
-        fontes = [*(PROJECT_ROOT / "templates").glob("*.html"), *(PROJECT_ROOT / "static").glob("*.js")]
+        fontes = [
+            *(PROJECT_ROOT / "templates").glob("*.html"),
+            *(PROJECT_ROOT / "static").glob("*.js"),
+        ]
         for arquivo in fontes:
-            for estilo, nome in re.findall(r"fa-(solid|regular) fa-([a-z0-9-]+)", arquivo.read_text(encoding="utf-8")):
+            for estilo, nome in re.findall(
+                r"fa-(solid|regular) fa-([a-z0-9-]+)", arquivo.read_text(encoding="utf-8")
+            ):
                 with self.subTest(icone=f"{estilo} {nome}"):
                     self.assertRegex(css, rf"\.fa-{estilo}\.fa-{nome}\b|\.fa-{nome}\.fa-{estilo}\b")
 
     def criar_supervisor(self, pin, username, local_id):
         """Cria um supervisor e devolve a sessão autenticada por PIN."""
         with main.SessionLocal() as db:
-            db.add(models.Usuario(
-                nome=f"Supervisor {username}", username=username, pin=main.gerar_hash(pin),
-                pin_fingerprint=main.gerar_impressao_pin(pin),
-                local_id=local_id, admin=False, supervisor=True, ativo=True,
-            ))
+            db.add(
+                models.Usuario(
+                    nome=f"Supervisor {username}",
+                    username=username,
+                    pin=main.gerar_hash(pin),
+                    pin_fingerprint=main.gerar_impressao_pin(pin),
+                    local_id=local_id,
+                    admin=False,
+                    supervisor=True,
+                    ativo=True,
+                )
+            )
             db.commit()
         return self.cliente_com_pin(pin)
 
@@ -336,7 +394,15 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertEqual(resposta.status_code, 200, resposta.text)
         self.assertIn("Notebook", resposta.text)
         self.assertIn("Histórico de Movimentações", resposta.text)
-        for controle in ("formEditar", "alterarStatusEquipamento", "Salvar", "Inativar", "/bipar/", "<input", "<textarea"):
+        for controle in (
+            "formEditar",
+            "alterarStatusEquipamento",
+            "Salvar",
+            "Inativar",
+            "/bipar/",
+            "<input",
+            "<textarea",
+        ):
             self.assertNotIn(controle, resposta.text)
 
     def test_responsavel_ve_detalhes_somente_leitura(self):
@@ -371,7 +437,9 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
     def test_visitante_sem_login_vai_para_o_login(self):
         resposta = self.client.get(f"/equipamento/{self.equipamento_id}")
         self.assertEqual(resposta.status_code, 303)
-        self.assertEqual(resposta.headers["location"], f"/login?proxima=/equipamento/{self.equipamento_id}")
+        self.assertEqual(
+            resposta.headers["location"], f"/login?proxima=/equipamento/{self.equipamento_id}"
+        )
 
     def test_admin_com_pin_precisa_da_senha_para_equipamento_de_terceiros(self):
         resposta = self.cliente_com_pin("1234").get(f"/equipamento/{self.equipamento_id}")
@@ -388,10 +456,16 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         """Mesmo chamando as rotas diretamente, nada muda sem a sessão administrativa."""
         rota = f"/equipamento/{self.equipamento_id}"
         edicao = {"nome": "Alterado", "patrimonio": None, "numero_serie": None, "observacao": None}
-        sessoes = (self.cliente_com_pin("2345"), self.criar_supervisor("5678", "sup", self.local_id))
+        sessoes = (
+            self.cliente_com_pin("2345"),
+            self.criar_supervisor("5678", "sup", self.local_id),
+        )
         for sessao in sessoes:
             self.assertEqual(sessao.put(rota, json=edicao, headers=HEADERS).status_code, 403)
-            self.assertEqual(sessao.patch(f"{rota}/status", json={"ativo": False}, headers=HEADERS).status_code, 403)
+            self.assertEqual(
+                sessao.patch(f"{rota}/status", json={"ativo": False}, headers=HEADERS).status_code,
+                403,
+            )
             self.assertEqual(sessao.delete(rota, headers=HEADERS).status_code, 403)
         with main.SessionLocal() as db:
             equipamento = db.get(models.Equipamento, self.equipamento_id)
@@ -429,8 +503,12 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
     def test_erro_interno_nao_expoe_detalhes(self):
         """A falha inesperada vira página genérica, sem o texto da exceção."""
         cliente = TestClient(main.app, follow_redirects=False, raise_server_exceptions=False)
-        self.assertEqual(cliente.post("/login", data={"pin": "2345"}, headers=HEADERS).status_code, 303)
-        with mock.patch("trackit.routers.sessoes.usuario_ativo", side_effect=RuntimeError("segredo-interno")):
+        self.assertEqual(
+            cliente.post("/login", data={"pin": "2345"}, headers=HEADERS).status_code, 303
+        )
+        with mock.patch(
+            "trackit.routers.sessoes.usuario_ativo", side_effect=RuntimeError("segredo-interno")
+        ):
             pagina = cliente.get("/minha-area", headers={"Accept": "text/html"})
             chamada = cliente.get("/minha-area")
         self.assertEqual(pagina.status_code, 500)
@@ -443,7 +521,9 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         """Contas com impressão resolvem a unicidade pelo índice, sem bcrypt por conta."""
         admin = self.cliente_admin()
         with mock.patch("bcrypt.checkpw", wraps=bcrypt.checkpw) as comparacoes:
-            resposta = admin.post("/usuarios", json=self.dados_novo_usuario("7777"), headers=HEADERS)
+            resposta = admin.post(
+                "/usuarios", json=self.dados_novo_usuario("7777"), headers=HEADERS
+            )
         self.assertEqual(resposta.status_code, 200, resposta.text)
         self.assertEqual(comparacoes.call_count, 0)
 
@@ -473,7 +553,9 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
             db.get(models.Usuario, self.destino_id).pin_fingerprint = None
             db.commit()
         with mock.patch("bcrypt.checkpw", wraps=bcrypt.checkpw) as comparacoes:
-            repetido = admin.post("/usuarios", json=self.dados_novo_usuario("3456"), headers=HEADERS)
+            repetido = admin.post(
+                "/usuarios", json=self.dados_novo_usuario("3456"), headers=HEADERS
+            )
             self.assertEqual(repetido.status_code, 409, repetido.text)
             self.assertEqual(comparacoes.call_count, 1)
             livre = admin.post("/usuarios", json=self.dados_novo_usuario("7777"), headers=HEADERS)
@@ -501,7 +583,12 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         pagina = admin.get("/dashboard", params={"consulta": "1"})
         self.assertEqual(pagina.status_code, 200)
         self.assertIn("Notebook", pagina.text)
-        for trecho in ("Nº de Série", 'data-label="Nº de série"', 'data-label="Setor"', ">SERIE-OCULTA<"):
+        for trecho in (
+            "Nº de Série",
+            'data-label="Nº de série"',
+            'data-label="Setor"',
+            ">SERIE-OCULTA<",
+        ):
             self.assertNotIn(trecho, pagina.text)
         busca = admin.get("/dashboard", params={"busca": "SERIE-OCULTA"})
         self.assertIn("Notebook", busca.text)
@@ -529,7 +616,8 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertEqual(dashboard.headers["location"], "/login-ti?proxima=%2Fdashboard")
 
         login_admin = cliente.post(
-            "/login-ti", data={"username": "admin", "senha": "senha-segura-123", "proxima": "/dashboard"},
+            "/login-ti",
+            data={"username": "admin", "senha": "senha-segura-123", "proxima": "/dashboard"},
             headers=HEADERS,
         )
         self.assertEqual(login_admin.status_code, 303)
@@ -547,15 +635,21 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         resposta_pin_admin = admin.get(f"/bipar/{self.equipamento_id}")
         self.assertIn("Entrar no painel admin", resposta_pin_admin.text)
         self.assertNotIn(">Dashboard admin</a>", resposta_pin_admin.text)
-        admin.post("/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS)
+        admin.post(
+            "/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS
+        )
         resposta_admin = admin.get(f"/bipar/{self.equipamento_id}")
         self.assertIn("Dashboard admin", resposta_admin.text)
 
     def test_login_limpa_dados_de_sessao_anteriores(self):
         """Dados do cookie pré-login não sobrevivem quando a autenticação ocorre."""
         signer = TimestampSigner(main.APP_SECRET_KEY)
-        sessao_antiga = base64.b64encode(json.dumps({"dado_pre_autenticacao": "nao-preservar"}).encode())
-        self.client.cookies.set("session", signer.sign(sessao_antiga).decode(), domain="testserver", path="/")
+        sessao_antiga = base64.b64encode(
+            json.dumps({"dado_pre_autenticacao": "nao-preservar"}).encode()
+        )
+        self.client.cookies.set(
+            "session", signer.sign(sessao_antiga).decode(), domain="testserver", path="/"
+        )
         resposta = self.client.post("/login", data={"pin": "2345"}, headers=HEADERS)
         self.assertEqual(resposta.status_code, 303)
         cookie = resposta.headers["set-cookie"].split(";", 1)[0].split("=", 1)[1]
@@ -594,12 +688,15 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
     def test_equipamento_inativado_pode_ser_encontrado_e_reativado(self):
         """Inativar mantém cadastro e permite encontrá-lo e reativá-lo no filtro."""
         admin = TestClient(main.app, follow_redirects=False)
-        login = admin.post("/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS)
+        login = admin.post(
+            "/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS
+        )
         self.assertEqual(login.status_code, 303)
 
         inativar = admin.patch(
             f"/equipamento/{self.equipamento_id}/status",
-            json={"ativo": False}, headers=HEADERS,
+            json={"ativo": False},
+            headers=HEADERS,
         )
         self.assertEqual(inativar.status_code, 200, inativar.text)
         with main.SessionLocal() as db:
@@ -614,7 +711,8 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
 
         reativar = admin.patch(
             f"/equipamento/{self.equipamento_id}/status",
-            json={"ativo": True}, headers=HEADERS,
+            json={"ativo": True},
+            headers=HEADERS,
         )
         self.assertEqual(reativar.status_code, 200, reativar.text)
         self.assertIn("Notebook", admin.get("/dashboard?consulta=1").text)
@@ -622,17 +720,27 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
     def test_nao_inativa_equipamento_com_transferencia_pendente(self):
         """Não permitir inativação enquanto o estado depende de aceite pendente."""
         remetente = self.cliente_com_pin("2345")
-        self.assertEqual(remetente.post("/movimentacoes", json={
-            "equipamento_id": self.equipamento_id,
-            "local_id": self.local_id,
-            "responsavel_id": self.destino_id,
-        }, headers=HEADERS).status_code, 200)
+        self.assertEqual(
+            remetente.post(
+                "/movimentacoes",
+                json={
+                    "equipamento_id": self.equipamento_id,
+                    "local_id": self.local_id,
+                    "responsavel_id": self.destino_id,
+                },
+                headers=HEADERS,
+            ).status_code,
+            200,
+        )
 
         admin = TestClient(main.app, follow_redirects=False)
-        admin.post("/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS)
+        admin.post(
+            "/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS
+        )
         resposta = admin.patch(
             f"/equipamento/{self.equipamento_id}/status",
-            json={"ativo": False}, headers=HEADERS,
+            json={"ativo": False},
+            headers=HEADERS,
         )
         self.assertEqual(resposta.status_code, 409)
         with main.SessionLocal() as db:
@@ -642,11 +750,15 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
     def test_notificacoes_de_transferencia_sao_apenas_do_destinatario(self):
         """A notificação do pedido não revela detalhes ao remetente ou a terceiros."""
         remetente = self.cliente_com_pin("2345")
-        criada = remetente.post("/movimentacoes", json={
-            "equipamento_id": self.equipamento_id,
-            "local_id": self.local_id,
-            "responsavel_id": self.destino_id,
-        }, headers=HEADERS)
+        criada = remetente.post(
+            "/movimentacoes",
+            json={
+                "equipamento_id": self.equipamento_id,
+                "local_id": self.local_id,
+                "responsavel_id": self.destino_id,
+            },
+            headers=HEADERS,
+        )
         self.assertEqual(criada.status_code, 200, criada.text)
 
         destinatario = self.cliente_com_pin("3456")
@@ -662,7 +774,9 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertEqual(funcionario.get("/admin/backup").status_code, 403)
 
         admin = TestClient(main.app, follow_redirects=False)
-        admin.post("/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS)
+        admin.post(
+            "/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS
+        )
         pagina = admin.get("/admin/backup")
         self.assertEqual(pagina.status_code, 200)
         self.assertIn("Restaurar uma cópia", pagina.text)
@@ -703,7 +817,9 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
     def test_restauracao_retorna_os_dados_salvos_no_backup(self):
         """Arquivo inválido não troca dados; backup íntegro restaura o snapshot."""
         admin = TestClient(main.app, follow_redirects=False)
-        admin.post("/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS)
+        admin.post(
+            "/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS
+        )
         backup = admin.post("/admin/backup/criar", headers=HEADERS)
         self.assertEqual(backup.status_code, 200, backup.text)
 
@@ -736,7 +852,9 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
     def test_relatorio_csv_e_auditoria_administrativa(self):
         """Relatórios são baixáveis e uma edição gera evento de auditoria consultável."""
         admin = TestClient(main.app, follow_redirects=False)
-        admin.post("/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS)
+        admin.post(
+            "/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS
+        )
 
         csv = admin.get("/admin/relatorios/equipamentos.csv?status_equipamento=ativos")
         self.assertEqual(csv.status_code, 200)
@@ -748,12 +866,16 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertIn("spreadsheetml.sheet", excel.headers["content-type"])
         self.assertEqual(excel.content[:2], b"PK")
 
-        atualizado = admin.put(f"/equipamento/{self.equipamento_id}", json={
-            "nome": "Notebook atualizado",
-            "patrimonio": "PAT-77",
-            "numero_serie": None,
-            "observacao": None,
-        }, headers=HEADERS)
+        atualizado = admin.put(
+            f"/equipamento/{self.equipamento_id}",
+            json={
+                "nome": "Notebook atualizado",
+                "patrimonio": "PAT-77",
+                "numero_serie": None,
+                "observacao": None,
+            },
+            headers=HEADERS,
+        )
         self.assertEqual(atualizado.status_code, 200, atualizado.text)
 
         auditoria = admin.get("/admin/auditoria?busca=Notebook")
@@ -772,9 +894,13 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
             primeiro = db.query(models.Equipamento).filter_by(id=self.equipamento_id).one()
             primeiro.setor_atual_id = setor_a.id
             segundo = models.Equipamento(
-                id="22345678-1234-1234-1234-123456789abc", nome="Notebook alternativo",
-                local_atual_id=outra_local.id, responsavel_atual_id=self.destino_id,
-                setor_atual_id=setor_b.id, ativo=True, status_transferencia="concluida",
+                id="22345678-1234-1234-1234-123456789abc",
+                nome="Notebook alternativo",
+                local_atual_id=outra_local.id,
+                responsavel_atual_id=self.destino_id,
+                setor_atual_id=setor_b.id,
+                ativo=True,
+                status_transferencia="concluida",
             )
             db.add(segundo)
             db.commit()
@@ -782,17 +908,22 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
             setor_a_id, setor_b_id = setor_a.id, setor_b.id
 
         admin = TestClient(main.app, follow_redirects=False)
-        admin.post("/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS)
+        admin.post(
+            "/login-ti", data={"username": "admin", "senha": "senha-segura-123"}, headers=HEADERS
+        )
         params = [
-            ("filtro_local", str(self.local_id)), ("filtro_local", str(outro_local_id)),
-            ("filtro_usuario", str(self.origem_id)), ("filtro_usuario", str(self.destino_id)),
-            ("filtro_setor", str(setor_a_id)), ("filtro_setor", str(setor_b_id)),
+            ("filtro_local", str(self.local_id)),
+            ("filtro_local", str(outro_local_id)),
+            ("filtro_usuario", str(self.origem_id)),
+            ("filtro_usuario", str(self.destino_id)),
+            ("filtro_setor", str(setor_a_id)),
+            ("filtro_setor", str(setor_b_id)),
         ]
 
         relatorio = admin.get("/admin/relatorios", params=params)
         self.assertEqual(relatorio.status_code, 200, relatorio.text)
         self.assertIn("Notebook alternativo", relatorio.text)
-        self.assertIn('data-busca-multipla', relatorio.text)
+        self.assertIn("data-busca-multipla", relatorio.text)
         self.assertGreaterEqual(relatorio.text.count(" selected"), 6)
 
         csv = admin.get("/admin/relatorios/equipamentos.csv", params=params)
@@ -814,7 +945,11 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
 
         with main.SessionLocal() as db:
             equipamento = db.query(models.Equipamento).filter_by(id=self.equipamento_id).one()
-            pedido = db.query(models.TransferenciaPendente).filter_by(equipamento_id=self.equipamento_id).one()
+            pedido = (
+                db.query(models.TransferenciaPendente)
+                .filter_by(equipamento_id=self.equipamento_id)
+                .one()
+            )
             self.assertEqual(equipamento.responsavel_atual_id, self.origem_id)
             self.assertEqual(equipamento.status_transferencia, "pendente")
             pedido_id = pedido.id
@@ -834,8 +969,17 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
             equipamento = db.query(models.Equipamento).filter_by(id=self.equipamento_id).one()
             self.assertEqual(equipamento.responsavel_atual_id, self.destino_id)
             self.assertEqual(equipamento.status_transferencia, "concluida")
-            self.assertEqual(db.query(models.HistoricoMovimentacao).filter_by(equipamento_id=self.equipamento_id).count(), 1)
-            historico = db.query(models.HistoricoMovimentacao).filter_by(equipamento_id=self.equipamento_id).one()
+            self.assertEqual(
+                db.query(models.HistoricoMovimentacao)
+                .filter_by(equipamento_id=self.equipamento_id)
+                .count(),
+                1,
+            )
+            historico = (
+                db.query(models.HistoricoMovimentacao)
+                .filter_by(equipamento_id=self.equipamento_id)
+                .one()
+            )
             self.assertEqual(historico.responsavel_anterior_id, self.origem_id)
             self.assertEqual(historico.responsavel_id, self.destino_id)
             self.assertEqual(historico.local_origem_id, self.local_id)
@@ -843,17 +987,26 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
     def test_destino_externo_conclui_movimentacao_imediatamente(self):
         """Entrega externa atualiza responsável e histórico sem aguardar aceite."""
         remetente = self.cliente_com_pin("2345")
-        resposta = remetente.post("/movimentacoes", json={
-            "equipamento_id": self.equipamento_id,
-            "local_id": self.local_id,
-            "recebedor_externo": "Transportadora",
-        }, headers=HEADERS)
+        resposta = remetente.post(
+            "/movimentacoes",
+            json={
+                "equipamento_id": self.equipamento_id,
+                "local_id": self.local_id,
+                "recebedor_externo": "Transportadora",
+            },
+            headers=HEADERS,
+        )
         self.assertEqual(resposta.status_code, 200, resposta.text)
         with main.SessionLocal() as db:
             equipamento = db.query(models.Equipamento).filter_by(id=self.equipamento_id).one()
             self.assertIsNone(equipamento.responsavel_atual_id)
             self.assertEqual(equipamento.recebedor_externo, "Transportadora")
-            self.assertEqual(db.query(models.HistoricoMovimentacao).filter_by(equipamento_id=self.equipamento_id).count(), 1)
+            self.assertEqual(
+                db.query(models.HistoricoMovimentacao)
+                .filter_by(equipamento_id=self.equipamento_id)
+                .count(),
+                1,
+            )
 
 
 if __name__ == "__main__":

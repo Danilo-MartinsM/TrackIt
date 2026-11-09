@@ -65,9 +65,14 @@ def criar_aplicacao() -> FastAPI:
             origem = request.headers.get("origin")
             referer = request.headers.get("referer")
             fonte = origem or referer
-            if (not fonte
-                    or urlsplit(fonte).netloc.casefold() != (request.headers.get("host") or "").casefold()):
-                return JSONResponse(status_code=403, content={"detail": "Origem da solicitação não permitida."})
+            if (
+                not fonte
+                or urlsplit(fonte).netloc.casefold()
+                != (request.headers.get("host") or "").casefold()
+            ):
+                return JSONResponse(
+                    status_code=403, content={"detail": "Origem da solicitação não permitida."}
+                )
         return await call_next(request)
 
     aplicacao.middleware("http")(aplicar_cabecalhos)

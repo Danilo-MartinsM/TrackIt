@@ -4,16 +4,15 @@ Cada sessão usa uma conexão HTTPS e um cookie independentes. O PIN é solicita
 sem eco, usado apenas em memória e nunca impresso ou gravado em arquivo.
 """
 
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
-from getpass import getpass
-from http.client import HTTPSConnection
 import math
 import statistics
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from getpass import getpass
+from http.client import HTTPSConnection
 from urllib.parse import urlencode, urlsplit
-
 
 BASE_URL = "https://trackit-app.duckdns.org"
 ETAPAS = (1, 2, 4, 8, 16)
@@ -95,7 +94,9 @@ def resumir(acao: str, medidas: list[Medicao]) -> tuple[float, int]:
     maximo = max(duracoes, default=0)
     esperados = {"login-pin": {303}, "minha-area": {200}}[acao]
     erros = sum(medida.erro is not None or medida.status not in esperados for medida in grupo)
-    print(f"{acao:<12} | {len(grupo):>11} | {erros:>5} | {media:>8.0f} | {p95:>6.0f} | {maximo:>5.0f}")
+    print(
+        f"{acao:<12} | {len(grupo):>11} | {erros:>5} | {media:>8.0f} | {p95:>6.0f} | {maximo:>5.0f}"
+    )
     return p95, erros
 
 
@@ -127,7 +128,9 @@ def main() -> int:
         if etapa == 1 and not erros_login and not erros_area:
             print("Pré-verificação confirmou login por PIN e acesso à área pessoal.")
         if max(p95_login, p95_area) > LIMITE_ALERTA_P95_MS:
-            print(f"Aviso: P95 acima de {LIMITE_ALERTA_P95_MS} ms; seguindo até 16 por ser carga somente de leitura.")
+            print(
+                f"Aviso: P95 acima de {LIMITE_ALERTA_P95_MS} ms; seguindo até 16 por ser carga somente de leitura."
+            )
         if erros_login or erros_area or erros_conexao:
             print("Carga interrompida após erro HTTP ou de conexão; nenhuma escrita foi enviada.")
             return 1
@@ -145,4 +148,4 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except KeyboardInterrupt:
         print("\nTeste interrompido; nenhuma escrita foi enviada.", file=sys.stderr)
-        raise SystemExit(130)
+        raise SystemExit(130) from None

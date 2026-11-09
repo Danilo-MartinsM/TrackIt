@@ -8,11 +8,10 @@ from sqlalchemy.orm import Session
 
 import models
 import schemas
-from trackit.templates import templates
 from trackit.database import get_db
 from trackit.security import exigir_admin, url_login_admin, usuario_admin_ativo
 from trackit.services import filtro_visao_supervisor, registrar_auditoria
-
+from trackit.templates import templates
 
 router = APIRouter()
 
@@ -23,26 +22,33 @@ def _pode_consultar(usuario: models.Usuario, equipamento: models.Equipamento, db
         return False
     if equipamento.responsavel_atual_id == usuario.id:
         return True
-    return bool(usuario.supervisor and db.query(models.Equipamento.id).filter(
-        models.Equipamento.id == equipamento.id,
-        filtro_visao_supervisor(usuario),
-    ).first())
+    return bool(
+        usuario.supervisor
+        and db.query(models.Equipamento.id)
+        .filter(
+            models.Equipamento.id == equipamento.id,
+            filtro_visao_supervisor(usuario),
+        )
+        .first()
+    )
 
 
 @router.get("/equipamento/{equipamento_id}")
-def tela_detalhes(
-    request: Request,
-    equipamento_id: str,
-    db: Session = Depends(get_db)
-):
+def tela_detalhes(request: Request, equipamento_id: str, db: Session = Depends(get_db)):
     """Renderiza detalhes e histórico; só a sessão administrativa recebe a edição."""
-    usuario = db.query(models.Usuario).filter(
-        models.Usuario.id == request.session.get("usuario_id"),
-        models.Usuario.ativo.is_(True),
-    ).first()
+    usuario = (
+        db.query(models.Usuario)
+        .filter(
+            models.Usuario.id == request.session.get("usuario_id"),
+            models.Usuario.ativo.is_(True),
+        )
+        .first()
+    )
     if usuario is None:
         return RedirectResponse(url=f"/login?proxima={request.url.path}", status_code=303)
-    equipamento = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
+    equipamento = (
+        db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
+    )
     if equipamento is None:
         raise HTTPException(status_code=404, detail="Equipamento não encontrado.")
 
@@ -56,133 +62,191 @@ def tela_detalhes(
     setores_por_id = {setor.id: setor.nome for setor in db.query(models.Setor).all()}
     usuarios_por_id = {usuario.id: usuario.nome for usuario in db.query(models.Usuario).all()}
     origem_inicial = None
-    registro_criacao = db.query(models.RegistroAuditoria).filter(
-        models.RegistroAuditoria.entidade == "Equipamento",
-        models.RegistroAuditoria.entidade_id == equipamento.id,
-        models.RegistroAuditoria.acao == "Cadastro",
-    ).order_by(models.RegistroAuditoria.id.asc()).first()
+    registro_criacao = (
+        db.query(models.RegistroAuditoria)
+        .filter(
+            models.RegistroAuditoria.entidade == "Equipamento",
+            models.RegistroAuditoria.entidade_id == equipamento.id,
+            models.RegistroAuditoria.acao == "Cadastro",
+        )
+        .order_by(models.RegistroAuditoria.id.asc())
+        .first()
+    )
     if registro_criacao:
         try:
             campos = json.loads(registro_criacao.detalhes).get("alteracoes", {})
             origem_inicial = (
-                campos.get("unidade_id"), campos.get("setor_id"), campos.get("responsavel_id")
+                campos.get("unidade_id"),
+                campos.get("setor_id"),
+                campos.get("responsavel_id"),
             )
         except (TypeError, json.JSONDecodeError):
             pass
 
-    movimentacoes = db.query(models.HistoricoMovimentacao).filter(
-        models.HistoricoMovimentacao.equipamento_id == equipamento.id
-    ).order_by(models.HistoricoMovimentacao.id.asc()).all()
+    movimentacoes = (
+        db.query(models.HistoricoMovimentacao)
+        .filter(models.HistoricoMovimentacao.equipamento_id == equipamento.id)
+        .order_by(models.HistoricoMovimentacao.id.asc())
+        .all()
+    )
     historico_detalhado = []
     ultima_origem = origem_inicial
     for movimento in movimentacoes:
         if movimento.local_origem_id is not None:
-            ids_origem = (movimento.local_origem_id, movimento.setor_origem_id, movimento.responsavel_anterior_id)
+            ids_origem = (
+                movimento.local_origem_id,
+                movimento.setor_origem_id,
+                movimento.responsavel_anterior_id,
+            )
         else:
             ids_origem = ultima_origem
         if ids_origem:
             local_origem, setor_origem, responsavel_origem = ids_origem
-            origem = " · ".join(filter(None, (
-                locais_por_id.get(local_origem, "Unidade anterior"),
-                setores_por_id.get(setor_origem),
-                usuarios_por_id.get(responsavel_origem, "Sem responsável") if responsavel_origem else "Sem responsável",
-            )))
+            origem = " · ".join(
+                filter(
+                    None,
+                    (
+                        locais_por_id.get(local_origem, "Unidade anterior"),
+                        setores_por_id.get(setor_origem),
+                        usuarios_por_id.get(responsavel_origem, "Sem responsável")
+                        if responsavel_origem
+                        else "Sem responsável",
+                    ),
+                )
+            )
         else:
             origem = "Origem não registrada"
 
-        recebedor = movimento.recebedor.nome if movimento.recebedor else movimento.recebedor_externo or "Sem responsável"
-        destino = " · ".join(filter(None, (
-            movimento.local.nome if movimento.local else "Unidade não informada",
-            movimento.setor.nome if movimento.setor else None,
-            recebedor,
-        )))
-        historico_detalhado.append({
-            "data_hora": movimento.data_hora,
-            "origem": origem,
-            "destino": destino,
-            "entregador": movimento.entregador.nome if movimento.entregador else "Conta indisponível",
-            "observacao": movimento.observacao,
-        })
+        recebedor = (
+            movimento.recebedor.nome
+            if movimento.recebedor
+            else movimento.recebedor_externo or "Sem responsável"
+        )
+        destino = " · ".join(
+            filter(
+                None,
+                (
+                    movimento.local.nome if movimento.local else "Unidade não informada",
+                    movimento.setor.nome if movimento.setor else None,
+                    recebedor,
+                ),
+            )
+        )
+        historico_detalhado.append(
+            {
+                "data_hora": movimento.data_hora,
+                "origem": origem,
+                "destino": destino,
+                "entregador": movimento.entregador.nome
+                if movimento.entregador
+                else "Conta indisponível",
+                "observacao": movimento.observacao,
+            }
+        )
         ultima_origem = (movimento.local_id, movimento.setor_id, movimento.responsavel_id)
     historico_detalhado.reverse()
 
     return templates.TemplateResponse(
-        request= request,
+        request=request,
         name="detalhes.html",
         context={
             "equipamento": equipamento,
             "historico": historico_detalhado,
             "pode_editar": pode_editar,
             "url_voltar": "/dashboard" if pode_editar or usuario.supervisor else "/minha-area",
-        }
+        },
     )
 
+
 @router.delete("/equipamento/{equipamento_id}")
-def deletar_equipamento(
-    request: Request,
-    equipamento_id: str,
-    db: Session = Depends(get_db)
-):
+def deletar_equipamento(request: Request, equipamento_id: str, db: Session = Depends(get_db)):
     """Inativa o equipamento sem apagar seu cadastro ou histórico."""
     exigir_admin(request, db)
-    equipamento_banco = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
-        
+    equipamento_banco = (
+        db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
+    )
+
     if equipamento_banco is None:
         raise HTTPException(status_code=404, detail="Equipamento não encontrado!")
 
-    if db.query(models.TransferenciaPendente).filter(
-        models.TransferenciaPendente.equipamento_id == equipamento_id
-    ).first():
-        raise HTTPException(status_code=409, detail="Resolva a transferência pendente antes de inativar este equipamento.")
+    if (
+        db.query(models.TransferenciaPendente)
+        .filter(models.TransferenciaPendente.equipamento_id == equipamento_id)
+        .first()
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Resolva a transferência pendente antes de inativar este equipamento.",
+        )
 
     if equipamento_banco.ativo:
         equipamento_banco.ativo = False
         registrar_auditoria(
-            db, request, "Inativação", "Equipamento", equipamento_banco.id,
+            db,
+            request,
+            "Inativação",
+            "Equipamento",
+            equipamento_banco.id,
             f"Inativou o equipamento {equipamento_banco.nome}.",
         )
     db.commit()
 
     return {"mensagem": "Equipamento inativado."}
 
+
 @router.patch("/equipamento/{equipamento_id}/status")
 def alterar_status_equipamento(
     request: Request,
     equipamento_id: str,
     pacote: schemas.AtivoAtualizar,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Ativa ou inativa um equipamento preservando todos os registros."""
     exigir_admin(request, db)
-    equipamento = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
+    equipamento = (
+        db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
+    )
     if equipamento is None:
         raise HTTPException(status_code=404, detail="Equipamento não encontrado.")
-    if not pacote.ativo and db.query(models.TransferenciaPendente).filter(
-        models.TransferenciaPendente.equipamento_id == equipamento_id
-    ).first():
-        raise HTTPException(status_code=409, detail="Resolva a transferência pendente antes de inativar este equipamento.")
+    if (
+        not pacote.ativo
+        and db.query(models.TransferenciaPendente)
+        .filter(models.TransferenciaPendente.equipamento_id == equipamento_id)
+        .first()
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Resolva a transferência pendente antes de inativar este equipamento.",
+        )
 
     situacao_anterior = equipamento.ativo
     equipamento.ativo = pacote.ativo
     if situacao_anterior != pacote.ativo:
         registrar_auditoria(
-            db, request, "Ativação" if pacote.ativo else "Inativação", "Equipamento", equipamento.id,
+            db,
+            request,
+            "Ativação" if pacote.ativo else "Inativação",
+            "Equipamento",
+            equipamento.id,
             f"{'Reativou' if pacote.ativo else 'Inativou'} o equipamento {equipamento.nome}.",
         )
     db.commit()
     return {"mensagem": "Equipamento reativado." if pacote.ativo else "Equipamento inativado."}
+
 
 @router.put("/equipamento/{equipamento_id}")
 def atualizar_equipamento(
     request: Request,
     equipamento_id: str,
     pacote: schemas.EquipamentoEditar,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Atualiza apenas os dados cadastrais, sem alterar local ou responsável."""
     exigir_admin(request, db)
-    equipamento_banco = db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
-            
+    equipamento_banco = (
+        db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
+    )
+
     if equipamento_banco is None:
         raise HTTPException(status_code=404, detail="Equipamento não encontrado!")
 
@@ -204,10 +268,14 @@ def atualizar_equipamento(
 
     if alteracoes:
         registrar_auditoria(
-            db, request, "Edição", "Equipamento", equipamento_banco.id,
-            f"Atualizou os dados de {equipamento_banco.nome}.", alteracoes,
+            db,
+            request,
+            "Edição",
+            "Equipamento",
+            equipamento_banco.id,
+            f"Atualizou os dados de {equipamento_banco.nome}.",
+            alteracoes,
         )
     db.commit()
 
     return {"mensagem": "Equipamento atualizado"}
-

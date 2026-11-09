@@ -5,21 +5,20 @@ equipamentos que conseguir identificar. Isso ainda deixa auditoria e QR Codes.
 Crie e baixe um backup antes de rodar este script.
 """
 
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from getpass import getpass
-from html.parser import HTMLParser
-from http.cookiejar import CookieJar
 import json
 import math
 import statistics
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from getpass import getpass
+from html.parser import HTMLParser
+from http.cookiejar import CookieJar
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urljoin, urlsplit
 from urllib.request import HTTPCookieProcessor, Request, build_opener
-
 
 BASE_URL = "https://trackit-app.duckdns.org"
 ETAPAS = (1, 2, 4, 8, 16)
@@ -98,8 +97,12 @@ def medir(acao, funcao):
     inicio = time.perf_counter()
     try:
         status = funcao()
-        return Medicao(acao, status, (time.perf_counter() - inicio) * 1000,
-                       None if status == 200 else "HTTP inesperado")
+        return Medicao(
+            acao,
+            status,
+            (time.perf_counter() - inicio) * 1000,
+            None if status == 200 else "HTTP inesperado",
+        )
     except (OSError, HTTPError, URLError, TimeoutError, RuntimeError, ValueError) as erro:
         return Medicao(acao, None, (time.perf_counter() - inicio) * 1000, type(erro).__name__)
 
@@ -107,7 +110,7 @@ def medir(acao, funcao):
 def trabalhador(usuario, senha, vinculos, nome):
     cliente = novo_cliente()
     medidas = []
-    medidas.append(medir("login", lambda: (login(cliente, usuario, senha) or 200)))
+    medidas.append(medir("login", lambda: login(cliente, usuario, senha) or 200))
     if medidas[-1].erro is not None:
         return medidas, None
 
@@ -144,14 +147,17 @@ def trabalhador(usuario, senha, vinculos, nome):
         medidas.append(Medicao("cadastro", status, duracao))
         return medidas, equipamento_id
     except (OSError, HTTPError, URLError, TimeoutError, ValueError) as erro:
-        medidas.append(Medicao("cadastro", None, (time.perf_counter() - inicio) * 1000,
-                               type(erro).__name__))
+        medidas.append(
+            Medicao("cadastro", None, (time.perf_counter() - inicio) * 1000, type(erro).__name__)
+        )
         return medidas, None
 
 
 def desativar(cliente, equipamento_id):
     try:
-        status, _, _ = requisitar(cliente, "PATCH", f"/equipamento/{equipamento_id}/status", {"ativo": False})
+        status, _, _ = requisitar(
+            cliente, "PATCH", f"/equipamento/{equipamento_id}/status", {"ativo": False}
+        )
         return status == 200
     except (OSError, HTTPError, URLError, TimeoutError, RuntimeError):
         return False
@@ -165,12 +171,14 @@ def mostrar_medidas(etapa, medidas):
     for acao in ("login", "painel", "cadastro"):
         grupo = [m for m in medidas if m.acao == acao]
         tempos = sorted(m.duracao_ms for m in grupo)
-        posicao = max(0, math.ceil(len(tempos) * .95) - 1)
+        posicao = max(0, math.ceil(len(tempos) * 0.95) - 1)
         erros = sum(m.erro is not None for m in grupo)
         p95 = tempos[posicao] if tempos else 0
         media = statistics.fmean(tempos) if tempos else 0
         maximo = max(tempos, default=0)
-        print(f"{acao:<8} | {len(grupo):>11} | {erros:>5} | {media:>8.0f} | {p95:>6.0f} | {maximo:>5.0f}")
+        print(
+            f"{acao:<8} | {len(grupo):>11} | {erros:>5} | {media:>8.0f} | {p95:>6.0f} | {maximo:>5.0f}"
+        )
         for item in grupo:
             if item.erro:
                 print(f"  Falha em {acao}: HTTP {item.status or '-'} ({item.erro})")
@@ -214,7 +222,7 @@ def main():
         "local_atual_id": parser.opcoes["local_atual_id"][0],
         "responsavel_atual_id": parser.opcoes["responsavel_atual_id"][0],
     }
-    marca = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    marca = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     criados = []
     falhou = False
     try:
@@ -223,7 +231,10 @@ def main():
             with ThreadPoolExecutor(max_workers=etapa) as executor:
                 tarefas = [
                     executor.submit(
-                        trabalhador, usuario, senha, vinculos,
+                        trabalhador,
+                        usuario,
+                        senha,
+                        vinculos,
                         f"{PREFIXO_TESTE}{marca}-{etapa}-{indice + 1}",
                     )
                     for indice in range(etapa)
@@ -267,4 +278,4 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except KeyboardInterrupt:
         print("\nCancelado pelo usuário.", file=sys.stderr)
-        raise SystemExit(130)
+        raise SystemExit(130) from None
