@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    {% include "_head.html" %}
+    <title>TrackIT · Trocar PIN</title>
+</head>
+<body class="min-h-screen bg-gray-50 font-sans text-gray-900">
+    {% set menu_titulo = "Trocar PIN" %}
+    {% set menu_ativo = "trocar_pin" %}
+    {% include "_menu.html" %}
+
+    <main class="mx-auto max-w-md px-4 py-8">
+        <section class="auth-card" aria-labelledby="titulo-troca">
+            {% if obrigatorio %}
+            <p class="eyebrow">Primeiro passo</p>
+            <h2 id="titulo-troca">Crie seu novo PIN</h2>
+            <p class="auth-intro">Seu PIN atual é provisório. Crie um PIN de 6 números que só você conheça para continuar.</p>
+            {% else %}
+            <p class="eyebrow">Sua conta</p>
+            <h2 id="titulo-troca">Trocar PIN</h2>
+            <p class="auth-intro">Escolha um PIN de 6 números que só você conheça.</p>
+            {% endif %}
+
+            {# O PIN nunca volta preenchido: em caso de erro, a pessoa digita tudo de novo. #}
+            <form action="/trocar-pin" method="POST" class="auth-form">
+                {% if proxima %}
+                <input type="hidden" name="proxima" value="{{ proxima }}">
+                {% endif %}
+                <div class="auth-field">
+                    <label for="pin_atual">PIN atual</label>
+                    <input id="pin_atual" type="password" name="pin_atual" required maxlength="6" inputmode="numeric" pattern="[0-9]{4}([0-9]{2})?" autocomplete="current-password">
+                </div>
+                <div class="auth-field">
+                    <label for="novo_pin">Novo PIN (6 números)</label>
+                    <input id="novo_pin" type="password" name="novo_pin" required minlength="6" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="new-password">
+                </div>
+                <div class="auth-field">
+                    <label for="confirmacao">Confirme o novo PIN</label>
+                    <input id="confirmacao" type="password" name="confirmacao" required minlength="6" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="new-password">
+                </div>
+
+                {% if erro %}
+                <p class="auth-error" role="alert">{{ erro }}</p>
+                {% endif %}
+
+                <button type="submit">Salvar novo PIN</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

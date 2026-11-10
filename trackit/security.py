@@ -1,9 +1,11 @@
 """Autenticação, credenciais e verificações de acesso."""
 
 import hmac
+from urllib.parse import urlencode
 
 import bcrypt
 from fastapi import HTTPException, Request
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 import models
@@ -12,6 +14,7 @@ from trackit.config import APP_SECRET_KEY
 # PIN inválido ainda executa um bcrypt para reduzir diferenças de tempo entre
 # uma impressão encontrada e uma impressão inexistente.
 _HASH_PIN_AUSENTE = bcrypt.hashpw(b"pin-trackit-inexistente", bcrypt.gensalt()).decode("utf-8")
+_LIVRES_DA_TROCA_DE_PIN = ("/trocar-pin", "/logout", "/login", "/static/", "/favicon_io/")
 
 
 def gerar_hash(senha_plana: str) -> str:
@@ -107,6 +110,34 @@ def autenticar_pin(pin: str, db: Session):
     return usuario
 
 
+def pin_e_simples(pin: str) -> bool:
+    """Reconhece dígitos repetidos ou em sequência, os primeiros a serem tentados."""
+    passos = {int(depois) - int(antes) for antes, depois in zip(pin, pin[1:], strict=False)}
+    return len(passos) == 1 and passos <= {-1, 0, 1}
+
+
+def destino_interno(destino: str | None) -> bool:
+    """Aceita apenas caminhos deste site como retorno depois de uma etapa de acesso."""
+    return bool(
+        destino and destino.startswith("/") and not destino.startswith("//") and "\\" not in destino
+    )
+
+
+async def exigir_troca_pin(request: Request, call_next):
+    """Barra qualquer ação de quem entrou com PIN provisório até ele ser trocado."""
+    if request.session.get("pin_provisorio") and not request.url.path.startswith(
+        _LIVRES_DA_TROCA_DE_PIN
+    ):
+        if request.method == "GET" and "text/html" in request.headers.get("accept", ""):
+            consulta = f"?{request.url.query}" if request.url.query else ""
+            destino = urlencode({"proxima": f"{request.url.path}{consulta}"})
+            return RedirectResponse(url=f"/trocar-pin?{destino}", status_code=303)
+        return JSONResponse(
+            status_code=403, content={"detail": "Troque seu PIN provisório para continuar."}
+        )
+    return await call_next(request)
+
+
 def validar_pin_disponivel(pin: str, db: Session, usuario_id: int | None = None) -> None:
     """Rejeita PIN duplicado, incluindo contas legadas sem impressão HMAC.
 
@@ -114,6 +145,11 @@ def validar_pin_disponivel(pin: str, db: Session, usuario_id: int | None = None)
     resolvidas pelo índice da impressão; bcrypt, deliberadamente lento, fica só
     para contas legadas, cuja impressão ainda não existe para comparar.
     """
+    if pin_e_simples(pin):
+        raise HTTPException(
+            status_code=400,
+            detail="Este PIN é muito simples. Evite números repetidos ou em sequência.",
+        )
     outros_usuarios = db.query(models.Usuario).filter(models.Usuario.id != usuario_id)
     impressao = gerar_impressao_pin(pin)
     pin_em_uso = (
@@ -163,13 +199,7 @@ def supervisor_ativo(request: Request, db: Session) -> bool:
 
 def url_login_admin(destino: str) -> str:
     """Monta retorno local após login e troca destino externo por dashboard."""
-    from urllib.parse import urlencode
-
-    caminho_seguro = (
-        destino
-        if destino.startswith("/") and not destino.startswith("//") and "\\" not in destino
-        else "/dashboard"
-    )
+    caminho_seguro = destino if destino_interno(destino) else "/dashboard"
     return f"/login-ti?{urlencode({'proxima': caminho_seguro})}"
 
 

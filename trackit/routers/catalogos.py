@@ -368,6 +368,7 @@ def atualizar_usuario_admin(
             )
         usuario.pin = gerar_hash(pacote.pin)
         usuario.pin_fingerprint = gerar_impressao_pin(pacote.pin)
+        usuario.pin_provisorio = True
     if pacote.admin:
         if pacote.senha_admin:
             usuario.senha_admin = gerar_hash(pacote.senha_admin)

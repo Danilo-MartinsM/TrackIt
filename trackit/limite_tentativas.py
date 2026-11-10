@@ -11,6 +11,7 @@ from fastapi import Request
 # Aumente o limite se erros legítimos de uma equipe bloquearem o escritório.
 LIMITE_TENTATIVAS = 10
 JANELA_SEGUNDOS = 15 * 60
+DIA_EM_SEGUNDOS = 24 * 60 * 60
 MAXIMO_ENDERECOS = 10_000
 
 
@@ -78,10 +79,44 @@ class LimitadorTentativas:
             del self._tentativas[next(iter(self._tentativas))]
 
 
+class LimitadorJanelas:
+    """Aplica várias janelas à mesma chave; a tentativa precisa caber em todas."""
+
+    def __init__(self, *limitadores: LimitadorTentativas):
+        self._limitadores = limitadores
+
+    def reservar(self, chave: str) -> int | None:
+        """Reserva em todas as janelas ou, se alguma recusar, devolve as já reservadas."""
+        reservados = []
+        for limitador in self._limitadores:
+            espera = limitador.reservar(chave)
+            if espera is not None:
+                for anterior in reservados:
+                    anterior.liberar(chave)
+                return espera
+            reservados.append(limitador)
+        return None
+
+    def liberar(self, chave: str) -> None:
+        for limitador in self._limitadores:
+            limitador.liberar(chave)
+
+    def limpar(self) -> None:
+        for limitador in self._limitadores:
+            limitador.limpar()
+
+
 # PIN e senha administrativa têm contagens separadas: errar o PIN não deve
-# impedir o administrador de entrar pelo painel, nem o contrário.
-limitador_login_pin = LimitadorTentativas()
+# impedir o administrador de entrar pelo painel, nem o contrário. Sem usuário no
+# login, um PIN errado não aponta para nenhuma conta, então o limite é por IP. A
+# janela diária contém tentativas lentas sem bloquear um escritório por um erro.
+limitador_login_pin = LimitadorJanelas(
+    LimitadorTentativas(),
+    LimitadorTentativas(limite=40, janela_segundos=DIA_EM_SEGUNDOS),
+)
 limitador_login_admin = LimitadorTentativas()
+# A disponibilidade do PIN revela que ele existe; por isso a troca é limitada por conta.
+limitador_troca_pin = LimitadorTentativas(limite=5)
 
 
 def endereco_cliente(request: Request) -> str:
@@ -91,6 +126,10 @@ def endereco_cliente(request: Request) -> str:
 
 def mensagem_bloqueio(segundos: int) -> str:
     """Formata o aviso exibido na tela de login durante o bloqueio."""
+    if segundos > 2 * 60 * 60:
+        return (
+            f"Muitas tentativas incorretas. Tente novamente em {math.ceil(segundos / 3600)} horas."
+        )
     minutos = math.ceil(segundos / 60)
     unidade = "minuto" if minutos == 1 else "minutos"
     return f"Muitas tentativas incorretas. Tente novamente em {minutos} {unidade}."

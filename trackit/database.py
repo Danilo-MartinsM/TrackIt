@@ -41,6 +41,8 @@ def preparar_banco() -> None:
             # obriga a configurar uma senha administrativa realmente exclusiva.
             "senha_admin": "ALTER TABLE usuarios ADD COLUMN senha_admin VARCHAR",
             "pin_fingerprint": "ALTER TABLE usuarios ADD COLUMN pin_fingerprint VARCHAR",
+            # Contas existentes têm PIN de 4 dígitos e passam pela troca obrigatória.
+            "pin_provisorio": "ALTER TABLE usuarios ADD COLUMN pin_provisorio BOOLEAN NOT NULL DEFAULT 1",
             "ativo": "ALTER TABLE usuarios ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT 1",
             "supervisor": "ALTER TABLE usuarios ADD COLUMN supervisor BOOLEAN NOT NULL DEFAULT 0",
         },

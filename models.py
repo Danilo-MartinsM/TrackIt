@@ -42,6 +42,8 @@ class Usuario(Base):
     # impressão HMAC permite detectar PIN repetido sem guardar o PIN em claro.
     pin = Column(String, nullable=False)
     pin_fingerprint = Column(String, nullable=True, unique=True, index=True)
+    # PIN definido por outra pessoa, ou anterior aos 6 dígitos, até o dono trocá-lo.
+    pin_provisorio = Column(Boolean, nullable=False, default=True)
     senha_admin = Column(String, nullable=True)
     ativo = Column(Boolean, nullable=False, default=True)
     supervisor = Column(Boolean, nullable=False, default=False)

@@ -10,6 +10,7 @@ node_modules/
 __pycache__/
 *.py[cod]
 .env
+.backup-externo.env
 trackit-data/
 trackit_oracle.db
 caddy-local-root.crt

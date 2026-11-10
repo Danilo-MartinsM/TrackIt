@@ -23,6 +23,7 @@ from trackit.config import APP_SECRET_KEY, AMBIENTE_PRODUCAO, PUBLIC_BASE_URL
 from trackit.security import (
     conta_admin_ativa,
     exigir_admin,
+    exigir_troca_pin,
     gerar_hash,
     gerar_impressao_pin,
     url_login_admin,
@@ -46,6 +47,8 @@ def criar_aplicacao() -> FastAPI:
     aplicacao.mount("/qrcodes", StaticFiles(directory="qrcodes"), name="qrcodes")
     aplicacao.mount("/static", StaticFiles(directory="static"), name="static")
     aplicacao.mount("/favicon_io", StaticFiles(directory="favicon_io"), name="favicon")
+    # Middlewares adicionados primeiro ficam mais internos: este precisa ler a sessão.
+    aplicacao.middleware("http")(exigir_troca_pin)
     aplicacao.add_middleware(
         SessionMiddleware,
         secret_key=APP_SECRET_KEY,

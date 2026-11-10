@@ -135,6 +135,15 @@ sudo docker compose logs --tail=50 trackit caddy
 - `git pull --ff-only`: baixa uma atualização sem criar um merge automático.
 - `up -d --build`: reconstrói a imagem do TrackIT com o código atualizado e inicia os serviços.
 
+O `up -d --build` não reinicia o Caddy quando só o `Caddyfile` muda. Se a
+atualização alterar esse arquivo, valide e reinicie o proxy:
+
+```bash
+sudo docker compose restart caddy
+sudo docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+curl -sSI https://trackit-app.duckdns.org/login | grep -i strict-transport-security
+```
+
 Se o `git pull` avisar que há alterações locais, pare e confira `git status`;
 não use `git reset --hard` para tentar resolver, pois isso descarta alterações.
 
@@ -162,6 +171,37 @@ Prefira baixar backups pelo painel do TrackIT e guardar uma cópia fora da VM.
 Um backup guardado apenas no mesmo disco não protege contra perda da VM ou do
 disco. Para restaurar, use **Administração → Backup e restauração**: o sistema
 valida o arquivo e cria uma cópia dos dados atuais antes de trocar o banco.
+
+### Cópia diária fora da VM
+
+O script `scripts/backup_externo.sh` gera uma cópia validada, mantém as 7 cópias
+diárias mais recentes em `trackit-data/backups/` e envia a nova para um bucket do
+Oracle Object Storage. Backups feitos pelo painel não entram na limpeza.
+
+**No OCI Console:**
+
+1. Em **Storage → Buckets**, crie um bucket privado, por exemplo `trackit-backups`.
+2. No bucket, crie um **Pre-Authenticated Request** do tipo *Bucket*, com acesso
+   **Permit object writes** e validade longa. Copie a URL gerada: ela só aparece uma
+   vez e termina em `/o/`. Anote a validade, pois o envio para quando ela expira.
+3. Em **Lifecycle Policy Rules**, crie uma regra que apaga objetos após 30 dias. A
+   Oracle exige uma política IAM permitindo ao serviço de Object Storage da região
+   gerenciar objetos no compartimento; sem ela, a regra não é aplicada.
+
+**VM / Ubuntu:** guarde o link, teste uma vez e agende a execução diária:
+
+```bash
+cd ~/custodia_de_equipamentos
+nano .backup-externo.env    # BACKUP_PAR_URL="https://...termina-em/o/"
+chmod 600 .backup-externo.env
+sudo sh scripts/backup_externo.sh
+echo '15 3 * * * root /bin/sh /home/ubuntu/custodia_de_equipamentos/scripts/backup_externo.sh >> /var/log/trackit-backup.log 2>&1' | sudo tee /etc/cron.d/trackit-backup
+```
+
+Confira no bucket se o arquivo chegou e acompanhe o resultado em
+`/var/log/trackit-backup.log`. O link de envio equivale a uma senha de gravação:
+não o publique. Para testar a recuperação, baixe uma cópia do bucket e use-a em
+**Administração → Backup e restauração** de um ambiente de teste.
 
 ## 7. Conferir domínio e HTTPS
 

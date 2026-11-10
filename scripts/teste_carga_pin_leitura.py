@@ -109,9 +109,9 @@ def main() -> int:
         "Não cria nem edita registros. Use o PIN de um usuário comum, não supervisor.\n"
         "O PIN é solicitado sem aparecer na tela e não é impresso.\n"
     )
-    pin = getpass("PIN de 4 dígitos: ").strip()
-    if len(pin) != 4 or not pin.isascii() or not pin.isdigit():
-        print("O PIN deve conter exatamente 4 dígitos.")
+    pin = getpass("PIN: ").strip()
+    if len(pin) not in (4, 6) or not pin.isascii() or not pin.isdigit():
+        print("O PIN deve conter 4 ou 6 dígitos.")
         return 2
 
     print("\nConcorrência | Ação        | Requisições | Erros | Média ms | P95 ms | Máx ms")

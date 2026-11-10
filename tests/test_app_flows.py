@@ -31,9 +31,11 @@ import main
 import models
 from trackit.limite_tentativas import (
     LIMITE_TENTATIVAS,
+    LimitadorJanelas,
     LimitadorTentativas,
     limitador_login_admin,
     limitador_login_pin,
+    limitador_troca_pin,
 )
 
 
@@ -47,6 +49,7 @@ atexit.register(limpar_ambiente_temporario)
 
 
 HEADERS = {"Origin": "http://testserver"}
+NAVEGADOR = {"Accept": "text/html"}
 
 
 class FluxosDaAplicacaoTests(unittest.TestCase):
@@ -61,6 +64,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         """Reconstrói fixtures com dois funcionários, admin e um ativo de teste."""
         limitador_login_pin.limpar()
         limitador_login_admin.limpar()
+        limitador_troca_pin.limpar()
         with main.SessionLocal() as db:
             db.query(models.RegistroAuditoria).delete()
             db.query(models.HistoricoMovimentacao).delete()
@@ -77,6 +81,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
                 username="admin",
                 pin=main.gerar_hash("1234"),
                 pin_fingerprint=main.gerar_impressao_pin("1234"),
+                pin_provisorio=False,
                 senha_admin=main.gerar_hash("senha-segura-123"),
                 local_id=self.local.id,
                 admin=True,
@@ -87,6 +92,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
                 username="origem",
                 pin=main.gerar_hash("2345"),
                 pin_fingerprint=main.gerar_impressao_pin("2345"),
+                pin_provisorio=False,
                 local_id=self.local.id,
                 admin=False,
                 ativo=True,
@@ -96,6 +102,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
                 username="destino",
                 pin=main.gerar_hash("3456"),
                 pin_fingerprint=main.gerar_impressao_pin("3456"),
+                pin_provisorio=False,
                 local_id=self.local.id,
                 admin=False,
                 ativo=True,
@@ -268,7 +275,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
     def test_cadastro_e_edicao_recusam_senha_admin_longa(self):
         """Senha acima do limite do bcrypt recebe mensagem, não erro interno."""
         admin = self.cliente_admin()
-        corpo = {**self.dados_novo_usuario("7777"), "admin": True, "senha_admin": "a" * 100}
+        corpo = {**self.dados_novo_usuario("736419"), "admin": True, "senha_admin": "a" * 100}
         cadastro = admin.post("/usuarios", json=corpo, headers=HEADERS)
         self.assertEqual(cadastro.status_code, 400, cadastro.text)
         edicao = admin.put(
@@ -294,7 +301,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
                 "username": "origem",
                 "local_id": self.local_id,
                 "admin": True,
-                "pin": "7777",
+                "pin": "736419",
                 "senha_admin": "senha-nova-segura",
             },
             headers=HEADERS,
@@ -373,6 +380,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
                     username=username,
                     pin=main.gerar_hash(pin),
                     pin_fingerprint=main.gerar_impressao_pin(pin),
+                    pin_provisorio=False,
                     local_id=local_id,
                     admin=False,
                     supervisor=True,
@@ -521,6 +529,222 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
                 self.assertNotIn('href="/admin/', resposta.text)
                 self.assertNotIn('href="/dashboard"', resposta.text)
 
+    def criar_conta(self, pin, username="nova", provisorio=True):
+        """Cria uma conta comum, por padrão ainda com PIN provisório."""
+        with main.SessionLocal() as db:
+            usuario = models.Usuario(
+                nome="Conta nova",
+                username=username,
+                pin=main.gerar_hash(pin),
+                pin_fingerprint=main.gerar_impressao_pin(pin),
+                pin_provisorio=provisorio,
+                local_id=self.local_id,
+                admin=False,
+                ativo=True,
+            )
+            db.add(usuario)
+            db.commit()
+            return usuario.id
+
+    def trocar_pin(self, cliente, atual, novo, confirmacao=None, proxima=None):
+        dados = {"pin_atual": atual, "novo_pin": novo, "confirmacao": confirmacao or novo}
+        if proxima:
+            dados["proxima"] = proxima
+        return cliente.post("/trocar-pin", data=dados, headers=HEADERS)
+
+    def test_login_aceita_pin_de_seis_digitos_e_rejeita_outros_tamanhos(self):
+        self.criar_conta("482915", provisorio=False)
+        self.cliente_com_pin("482915")
+        for pin in ("123", "12345", "1234567", "12a456"):
+            with self.subTest(pin=pin):
+                resposta = self.client.post("/login", data={"pin": pin}, headers=HEADERS)
+                self.assertEqual(resposta.status_code, 422)
+
+    def test_pin_provisorio_obriga_a_troca_antes_de_qualquer_acao(self):
+        self.criar_conta("4821")
+        cliente = self.cliente_com_pin("4821")
+
+        pagina = cliente.get("/minha-area", headers=NAVEGADOR)
+        self.assertEqual(pagina.status_code, 303)
+        self.assertEqual(pagina.headers["location"], "/trocar-pin?proxima=%2Fminha-area")
+        self.assertEqual(cliente.get("/minha-area/notificacoes").status_code, 403)
+        transferencia = cliente.post(
+            "/movimentacoes",
+            json={
+                "equipamento_id": self.equipamento_id,
+                "local_id": self.local_id,
+                "responsavel_id": self.destino_id,
+            },
+            headers=HEADERS,
+        )
+        self.assertEqual(transferencia.status_code, 403)
+
+        tela = cliente.get("/trocar-pin", headers=NAVEGADOR)
+        self.assertEqual(tela.status_code, 200)
+        self.assertIn("Crie seu novo PIN", tela.text)
+        self.assertEqual(cliente.post("/logout", headers=HEADERS).status_code, 303)
+
+    def test_troca_de_pin_libera_acesso_e_substitui_a_credencial(self):
+        usuario_id = self.criar_conta("4821")
+        cliente = self.cliente_com_pin("4821")
+
+        resposta = self.trocar_pin(
+            cliente, "4821", "736419", proxima=f"/bipar/{self.equipamento_id}"
+        )
+
+        self.assertEqual(resposta.status_code, 303, resposta.text)
+        self.assertEqual(resposta.headers["location"], f"/bipar/{self.equipamento_id}")
+        self.assertEqual(cliente.get("/minha-area", headers=NAVEGADOR).status_code, 200)
+        with main.SessionLocal() as db:
+            usuario = db.get(models.Usuario, usuario_id)
+            self.assertFalse(usuario.pin_provisorio)
+            self.assertEqual(usuario.pin_fingerprint, main.gerar_impressao_pin("736419"))
+            evento = (
+                db.query(models.RegistroAuditoria)
+                .filter_by(acao="Troca de PIN", entidade_id=str(usuario_id))
+                .one()
+            )
+        self.assertNotIn("736419", evento.detalhes)
+        self.assertNotIn("4821", evento.detalhes)
+        antigo = TestClient(main.app, follow_redirects=False)
+        self.assertEqual(
+            antigo.post("/login", data={"pin": "4821"}, headers=HEADERS).status_code, 200
+        )
+        self.cliente_com_pin("736419")
+
+    def test_troca_de_pin_ignora_destino_externo(self):
+        self.criar_conta("4821")
+        cliente = self.cliente_com_pin("4821")
+        resposta = self.trocar_pin(cliente, "4821", "736419", proxima="//exemplo.com")
+        self.assertEqual(resposta.headers["location"], "/minha-area")
+
+    def test_troca_de_pin_recusa_entradas_invalidas(self):
+        usuario_id = self.criar_conta("4821")
+        self.criar_conta("593026", username="outra", provisorio=False)
+        cliente = self.cliente_com_pin("4821")
+        casos = (
+            ("9999", "736419", None, "PIN atual"),
+            ("4821", "111111", None, "simples"),
+            ("4821", "123456", None, "simples"),
+            ("4821", "654321", None, "simples"),
+            ("4821", "73641", None, "6 números"),
+            ("4821", "736419", "736410", "não confere"),
+            ("4821", "593026", None, "não está disponível"),
+        )
+        for atual, novo, confirmacao, mensagem in casos:
+            with self.subTest(novo=novo, mensagem=mensagem):
+                limitador_troca_pin.limpar()
+                resposta = self.trocar_pin(cliente, atual, novo, confirmacao)
+                self.assertEqual(resposta.status_code, 400, resposta.text)
+                self.assertIn(mensagem, resposta.text)
+        with main.SessionLocal() as db:
+            self.assertTrue(db.get(models.Usuario, usuario_id).pin_provisorio)
+
+    def test_novo_pin_precisa_ser_diferente_do_atual(self):
+        self.criar_conta("482915")
+        cliente = self.cliente_com_pin("482915")
+        resposta = self.trocar_pin(cliente, "482915", "482915")
+        self.assertEqual(resposta.status_code, 400)
+        self.assertIn("diferente", resposta.text)
+
+    def test_troca_de_pin_limita_tentativas_por_conta(self):
+        self.criar_conta("4821")
+        cliente = self.cliente_com_pin("4821")
+        for _ in range(5):
+            self.assertEqual(self.trocar_pin(cliente, "9999", "736419").status_code, 400)
+        bloqueado = self.trocar_pin(cliente, "4821", "736419")
+        self.assertEqual(bloqueado.status_code, 429)
+        self.assertIn("Retry-After", bloqueado.headers)
+
+    def test_erros_de_digitacao_nao_consomem_tentativas_da_troca(self):
+        self.criar_conta("4821")
+        cliente = self.cliente_com_pin("4821")
+        for _ in range(8):
+            self.assertEqual(self.trocar_pin(cliente, "4821", "736419", "000000").status_code, 400)
+        self.assertEqual(self.trocar_pin(cliente, "4821", "736419").status_code, 303)
+
+    def test_tela_de_troca_exige_login_e_usa_o_menu_padrao(self):
+        anonimo = self.client.get("/trocar-pin", headers=NAVEGADOR)
+        self.assertEqual(anonimo.status_code, 303)
+        self.assertEqual(anonimo.headers["location"], "/login")
+        tela = self.cliente_com_pin("2345").get("/trocar-pin", headers=NAVEGADOR)
+        self.assertMenuPadrao(tela, "/trocar-pin")
+        self.assertNotIn("Crie seu novo PIN", tela.text)
+
+    def test_outra_sessao_e_liberada_depois_da_troca(self):
+        self.criar_conta("4821")
+        primeira = self.cliente_com_pin("4821")
+        segunda = self.cliente_com_pin("4821")
+        self.trocar_pin(primeira, "4821", "736419")
+        retorno = segunda.get("/trocar-pin?proxima=/minha-area", headers=NAVEGADOR)
+        self.assertEqual(retorno.status_code, 303)
+        self.assertEqual(retorno.headers["location"], "/minha-area")
+        self.assertEqual(segunda.get("/minha-area", headers=NAVEGADOR).status_code, 200)
+
+    def test_pin_definido_pelo_admin_fica_provisorio(self):
+        admin = self.cliente_admin()
+        criado = admin.post("/usuarios", json=self.dados_novo_usuario("736419"), headers=HEADERS)
+        self.assertEqual(criado.status_code, 200, criado.text)
+        redefinido = admin.put(
+            f"/admin/usuarios/{self.origem_id}",
+            json={
+                "nome": "Origem",
+                "username": "origem",
+                "local_id": self.local_id,
+                "pin": "482915",
+            },
+            headers=HEADERS,
+        )
+        self.assertEqual(redefinido.status_code, 200, redefinido.text)
+        with main.SessionLocal() as db:
+            self.assertTrue(db.get(models.Usuario, criado.json()["id"]).pin_provisorio)
+            self.assertTrue(db.get(models.Usuario, self.origem_id).pin_provisorio)
+        self.assertIn("PIN provisório", admin.get("/admin/administracao?aba=usuarios").text)
+
+    def test_cadastro_recusa_pin_de_quatro_digitos_e_pin_simples(self):
+        admin = self.cliente_admin()
+        curto = admin.post("/usuarios", json=self.dados_novo_usuario("7364"), headers=HEADERS)
+        self.assertEqual(curto.status_code, 422)
+        simples = admin.post("/usuarios", json=self.dados_novo_usuario("222222"), headers=HEADERS)
+        self.assertEqual(simples.status_code, 400)
+
+    def test_login_administrativo_nao_exige_a_troca_do_pin(self):
+        """Quem entra só pela senha pode não lembrar o PIN e não pode ficar trancado."""
+        with main.SessionLocal() as db:
+            db.get(models.Usuario, self.admin_id).pin_provisorio = True
+            db.commit()
+        painel = self.cliente_admin().get("/dashboard", headers=NAVEGADOR)
+        self.assertEqual(painel.status_code, 200)
+
+    def test_limite_em_duas_janelas(self):
+        agora = [0.0]
+        relogio = lambda: agora[0]  # noqa: E731
+        limitador = LimitadorJanelas(
+            LimitadorTentativas(limite=2, janela_segundos=10, relogio=relogio),
+            LimitadorTentativas(limite=3, janela_segundos=100, relogio=relogio),
+        )
+        self.assertIsNone(limitador.reservar("ip"))
+        self.assertIsNone(limitador.reservar("ip"))
+        self.assertIsNotNone(limitador.reservar("ip"))  # janela curta cheia
+        agora[0] = 11.0
+        self.assertIsNone(limitador.reservar("ip"))  # curta liberou; longa com 3
+        agora[0] = 22.0
+        espera = limitador.reservar("ip")  # curta livre, mas a longa segue cheia
+        self.assertEqual(espera, 78)
+        agora[0] = 23.0
+        limitador.liberar("ip")
+        self.assertIsNone(limitador.reservar("ip"))
+
+    def test_bloqueio_na_janela_longa_nao_consome_a_curta(self):
+        agora = [0.0]
+        relogio = lambda: agora[0]  # noqa: E731
+        curta = LimitadorTentativas(limite=2, janela_segundos=10, relogio=relogio)
+        longa = LimitadorTentativas(limite=1, janela_segundos=100, relogio=relogio)
+        limitador = LimitadorJanelas(curta, longa)
+        self.assertIsNone(limitador.reservar("ip"))
+        self.assertIsNotNone(limitador.reservar("ip"))  # recusada pela longa
+        self.assertIsNone(curta.reservar("ip"))  # a recusa devolveu a vaga da curta
+
     def test_visitante_sem_login_vai_para_o_login(self):
         resposta = self.client.get(f"/equipamento/{self.equipamento_id}")
         self.assertEqual(resposta.status_code, 303)
@@ -609,7 +833,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         admin = self.cliente_admin()
         with mock.patch("bcrypt.checkpw", wraps=bcrypt.checkpw) as comparacoes:
             resposta = admin.post(
-                "/usuarios", json=self.dados_novo_usuario("7777"), headers=HEADERS
+                "/usuarios", json=self.dados_novo_usuario("736419"), headers=HEADERS
             )
         self.assertEqual(resposta.status_code, 200, resposta.text)
         self.assertEqual(comparacoes.call_count, 0)
@@ -617,7 +841,7 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
     def test_redefinir_pin_com_contas_migradas_nao_compara_bcrypt(self):
         """Redefinir PIN de usuário comum também dispensa bcrypt nas contas migradas."""
         admin = self.cliente_admin()
-        corpo = {"nome": "Origem", "username": "origem", "local_id": self.local_id, "pin": "7777"}
+        corpo = {"nome": "Origem", "username": "origem", "local_id": self.local_id, "pin": "736419"}
         with mock.patch("bcrypt.checkpw", wraps=bcrypt.checkpw) as comparacoes:
             resposta = admin.put(f"/admin/usuarios/{self.origem_id}", json=corpo, headers=HEADERS)
         self.assertEqual(resposta.status_code, 200, resposta.text)
@@ -629,7 +853,11 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         with main.SessionLocal() as db:
             db.get(models.Usuario, self.destino_id).ativo = False
             db.commit()
-        for pin in ("2345", "3456"):
+        with main.SessionLocal() as db:
+            for usuario_id, pin in ((self.origem_id, "593026"), (self.destino_id, "482915")):
+                db.get(models.Usuario, usuario_id).pin_fingerprint = main.gerar_impressao_pin(pin)
+            db.commit()
+        for pin in ("593026", "482915"):
             resposta = admin.post("/usuarios", json=self.dados_novo_usuario(pin), headers=HEADERS)
             self.assertEqual(resposta.status_code, 409, resposta.text)
 
@@ -637,22 +865,28 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         """Conta sem impressão só pode ser comparada por bcrypt, uma vez por conta."""
         admin = self.cliente_admin()
         with main.SessionLocal() as db:
-            db.get(models.Usuario, self.destino_id).pin_fingerprint = None
+            destino = db.get(models.Usuario, self.destino_id)
+            destino.pin = main.gerar_hash("482915")
+            destino.pin_fingerprint = None
             db.commit()
         with mock.patch("bcrypt.checkpw", wraps=bcrypt.checkpw) as comparacoes:
             repetido = admin.post(
-                "/usuarios", json=self.dados_novo_usuario("3456"), headers=HEADERS
+                "/usuarios", json=self.dados_novo_usuario("482915"), headers=HEADERS
             )
             self.assertEqual(repetido.status_code, 409, repetido.text)
             self.assertEqual(comparacoes.call_count, 1)
-            livre = admin.post("/usuarios", json=self.dados_novo_usuario("7777"), headers=HEADERS)
+            livre = admin.post("/usuarios", json=self.dados_novo_usuario("736419"), headers=HEADERS)
         self.assertEqual(livre.status_code, 200, livre.text)
         self.assertEqual(comparacoes.call_count, 2)
 
     def test_editar_mantendo_o_proprio_pin_e_permitido(self):
         """A busca de duplicidade ignora o próprio usuário em edição."""
         admin = self.cliente_admin()
-        corpo = {"nome": "Origem", "username": "origem", "local_id": self.local_id, "pin": "2345"}
+        with main.SessionLocal() as db:
+            origem = db.get(models.Usuario, self.origem_id)
+            origem.pin_fingerprint = main.gerar_impressao_pin("593026")
+            db.commit()
+        corpo = {"nome": "Origem", "username": "origem", "local_id": self.local_id, "pin": "593026"}
         resposta = admin.put(f"/admin/usuarios/{self.origem_id}", json=corpo, headers=HEADERS)
         self.assertEqual(resposta.status_code, 200, resposta.text)
 

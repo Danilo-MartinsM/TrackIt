@@ -108,6 +108,15 @@ senha localmente com `python configurar_senha_admin.py`; o comando aceita
 somente administradores ativos que ainda não tenham senha definida. O PIN
 continua funcionando somente para o acesso pessoal.
 
+## PIN de acesso
+
+Novos PINs têm 6 números e não podem ser repetidos nem sequenciais. O login usa
+somente o PIN e limita os erros por IP: 10 em 15 minutos e 40 em 24 horas. Um PIN
+definido pelo administrador é provisório, e a pessoa precisa trocá-lo no primeiro
+acesso por PIN. O login ainda aceita 4 números para as contas anteriores; a tela
+de gerenciamento marca quem falta migrar. Quando ninguém mais estiver marcado,
+retire os 4 números do padrão usado em `/login`.
+
 ## Testes
 
 Instale também as dependências de teste e rode a suíte com:

@@ -20,7 +20,7 @@ class UsuarioCriar(BaseModel):
 
     nome: str = Field(min_length=1, max_length=200)
     username: str
-    pin: str = Field(pattern=r"^[0-9]{4}$")
+    pin: str = Field(pattern=r"^[0-9]{6}$")
     senha_admin: str | None = None
     local_id: int
     setor_id: int | None = None
@@ -79,7 +79,7 @@ class UsuarioAdminEditar(BaseModel):
     setor_id: int | None = None
     admin: bool = False
     supervisor: bool = False
-    pin: str | None = Field(default=None, pattern=r"^[0-9]{4}$")
+    pin: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
     senha_admin: str | None = None
 
 
