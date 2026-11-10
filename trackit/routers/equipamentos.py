@@ -10,7 +10,11 @@ import models
 import schemas
 from trackit.database import get_db
 from trackit.security import exigir_admin, url_login_admin, usuario_admin_ativo
-from trackit.services import filtro_visao_supervisor, registrar_auditoria
+from trackit.services import (
+    filtro_visao_supervisor,
+    registrar_auditoria,
+    remover_qrcode_equipamento,
+)
 from trackit.templates import templates
 
 router = APIRouter()
@@ -31,6 +35,25 @@ def _pode_consultar(usuario: models.Usuario, equipamento: models.Equipamento, db
         )
         .first()
     )
+
+
+def _motivo_bloqueio_exclusao(equipamento: models.Equipamento, db: Session) -> str | None:
+    """Explica o que impede a exclusão ou devolve None quando ela é permitida."""
+    if equipamento.ativo:
+        return "Inative o equipamento antes de excluir."
+    if (
+        db.query(models.HistoricoMovimentacao.id)
+        .filter(models.HistoricoMovimentacao.equipamento_id == equipamento.id)
+        .first()
+    ):
+        return "Equipamentos com movimentações não podem ser excluídos."
+    if (
+        db.query(models.TransferenciaPendente.id)
+        .filter(models.TransferenciaPendente.equipamento_id == equipamento.id)
+        .first()
+    ):
+        return "Resolva a transferência pendente antes de excluir este equipamento."
+    return None
 
 
 @router.get("/equipamento/{equipamento_id}")
@@ -145,6 +168,7 @@ def tela_detalhes(request: Request, equipamento_id: str, db: Session = Depends(g
         )
         ultima_origem = (movimento.local_id, movimento.setor_id, movimento.responsavel_id)
     historico_detalhado.reverse()
+    motivo_bloqueio = _motivo_bloqueio_exclusao(equipamento, db) if pode_editar else None
 
     return templates.TemplateResponse(
         request=request,
@@ -153,6 +177,8 @@ def tela_detalhes(request: Request, equipamento_id: str, db: Session = Depends(g
             "equipamento": equipamento,
             "historico": historico_detalhado,
             "pode_editar": pode_editar,
+            "pode_excluir": pode_editar and motivo_bloqueio is None,
+            "motivo_bloqueio": None if equipamento.ativo else motivo_bloqueio,
             "is_admin": pode_editar,
             "is_supervisor": usuario.supervisor,
             "conta_admin": usuario.admin,
@@ -194,6 +220,34 @@ def deletar_equipamento(request: Request, equipamento_id: str, db: Session = Dep
     db.commit()
 
     return {"mensagem": "Equipamento inativado."}
+
+
+@router.post("/equipamento/{equipamento_id}/excluir")
+def excluir_equipamento(request: Request, equipamento_id: str, db: Session = Depends(get_db)):
+    """Apaga de vez um cadastro inativo que nunca foi movimentado."""
+    exigir_admin(request, db)
+    equipamento = (
+        db.query(models.Equipamento).filter(models.Equipamento.id == equipamento_id).first()
+    )
+    if equipamento is None:
+        raise HTTPException(status_code=404, detail="Equipamento não encontrado.")
+    motivo_bloqueio = _motivo_bloqueio_exclusao(equipamento, db)
+    if motivo_bloqueio:
+        raise HTTPException(status_code=409, detail=motivo_bloqueio)
+
+    registrar_auditoria(
+        db,
+        request,
+        "Exclusão",
+        "Equipamento",
+        equipamento.id,
+        f"Excluiu o equipamento {equipamento.nome}.",
+        {"patrimonio": equipamento.patrimonio, "numero_serie": equipamento.numero_serie},
+    )
+    db.delete(equipamento)
+    db.commit()
+    remover_qrcode_equipamento(equipamento_id)
+    return {"mensagem": "Equipamento excluído."}
 
 
 @router.patch("/equipamento/{equipamento_id}/status")

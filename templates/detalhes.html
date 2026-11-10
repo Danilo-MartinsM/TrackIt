@@ -74,7 +74,15 @@
                         <span class="px-2 py-1 rounded-md bg-gray-100 text-gray-600 text-sm">Equipamento inativo</span>
                         {% endif %}
 
-                        <button type="button" onclick="alterarStatusEquipamento()" class="ml-auto inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 font-medium transition {{ 'text-red-600 hover:text-red-700 hover:bg-red-50' if equipamento.ativo else 'text-blue-700 hover:text-blue-800 hover:bg-blue-50' }}">
+                        {% if motivo_bloqueio %}
+                        <p class="order-last w-full text-sm text-gray-500">{{ motivo_bloqueio }}</p>
+                        {% endif %}
+                        {% if pode_excluir %}
+                        <button type="button" onclick="excluirEquipamento()" class="ml-auto inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 font-medium text-red-600 transition hover:bg-red-50 hover:text-red-700">
+                            <i class="fa-solid fa-trash"></i> Excluir
+                        </button>
+                        {% endif %}
+                        <button type="button" onclick="alterarStatusEquipamento()" class="{{ '' if pode_excluir else 'ml-auto' }} inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 font-medium transition {{ 'text-red-600 hover:text-red-700 hover:bg-red-50' if equipamento.ativo else 'text-blue-700 hover:text-blue-800 hover:bg-blue-50' }}">
                             <i class="fa-solid {{ 'fa-box-archive' if equipamento.ativo else 'fa-rotate-left' }}"></i> {{ 'Inativar' if equipamento.ativo else 'Reativar' }}
                         </button>
                     </div>
@@ -166,6 +174,30 @@
                 uiFeedback.notificar(erro.detail || "Erro ao atualizar o equipamento.", "error");
             }
         });
+
+        {% if pode_excluir %}
+        // Diferente da inativação, esta ação apaga o cadastro; o servidor refaz as verificações.
+        async function excluirEquipamento() {
+            const equipamentoId = document.getElementById("equipamento_id").value;
+            const confirmacao = await uiFeedback.confirmar({
+                titulo: "Excluir equipamento?",
+                mensagem: "O cadastro e a etiqueta QR serão apagados definitivamente. Só será possível recuperá-los por um backup.",
+                confirmarTexto: "Excluir equipamento",
+                destrutiva: true,
+            });
+            if (!confirmacao) return;
+
+            try {
+                const resposta = await fetch(`/equipamento/${equipamentoId}/excluir`, { method: "POST" });
+                const resultado = await resposta.json();
+                if (!resposta.ok) throw new Error(resultado.detail || "Não foi possível excluir o equipamento.");
+                uiFeedback.notificar(resultado.mensagem, "success");
+                window.setTimeout(() => window.location.href = "/dashboard?status_equipamento=inativos", 700);
+            } catch (erro) {
+                uiFeedback.notificar(erro.message, "error");
+            }
+        }
+        {% endif %}
 
         // Inativação é lógica: a rota preserva o registro para filtros, auditoria
         // e histórico, e a caixa pede confirmação antes de enviar o DELETE.

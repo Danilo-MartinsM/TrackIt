@@ -80,7 +80,7 @@ desenvolvimento nem a inclua no repositório.
 Na página administrativa de relatórios, é possível baixar os equipamentos em
 CSV ou Excel; a exportação respeita os filtros de situação, unidades, setores,
 responsáveis e busca. A página
-`/admin/auditoria` registra cadastros, edições, ativações, inativações e decisões
+`/admin/auditoria` registra cadastros, edições, ativações, inativações, exclusões e decisões
 de transferência, sempre sem armazenar PINs ou senhas nos eventos. O detalhe de
 cada equipamento mostra origem e destino das movimentações concluídas. Para
 movimentações antigas, a origem inicial pode aparecer como não registrada se

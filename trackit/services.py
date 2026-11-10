@@ -2,6 +2,7 @@
 
 import json
 from datetime import datetime
+from pathlib import Path
 
 import qrcode
 from fastapi import HTTPException, Request
@@ -57,6 +58,14 @@ def gerar_qrcode_equipamento(equipamento_id: str) -> None:
     etiqueta.make_image(fill_color="black", back_color="white").save(
         f"qrcodes/{equipamento_id}.png"
     )
+
+
+def remover_qrcode_equipamento(equipamento_id: str) -> None:
+    """Apaga a etiqueta PNG; uma falha no disco não desfaz a exclusão já confirmada."""
+    try:
+        Path("qrcodes", f"{equipamento_id}.png").unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 def registrar_auditoria(

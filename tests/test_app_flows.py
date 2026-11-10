@@ -804,6 +804,122 @@ class FluxosDaAplicacaoTests(unittest.TestCase):
         self.assertEqual(reativar.status_code, 200, reativar.text)
         self.assertIn("Notebook", admin.get("/dashboard?consulta=1").text)
 
+    def inativar_equipamento_no_banco(self):
+        """Deixa o equipamento apto à exclusão sem passar pela interface."""
+        with main.SessionLocal() as db:
+            db.get(models.Equipamento, self.equipamento_id).ativo = False
+            db.commit()
+
+    def registrar_movimentacao_no_banco(self):
+        """Grava uma movimentação concluída para o equipamento de teste."""
+        with main.SessionLocal() as db:
+            db.add(
+                models.HistoricoMovimentacao(
+                    equipamento_id=self.equipamento_id,
+                    entregador_id=self.origem_id,
+                    responsavel_id=self.destino_id,
+                    local_id=self.local_id,
+                    data_hora="01/01/2026 10:00:00",
+                )
+            )
+            db.commit()
+
+    def excluir_equipamento(self, cliente):
+        return cliente.post(f"/equipamento/{self.equipamento_id}/excluir", headers=HEADERS)
+
+    def assertEquipamentoExiste(self):
+        with main.SessionLocal() as db:
+            self.assertIsNotNone(db.get(models.Equipamento, self.equipamento_id))
+
+    def test_exclui_equipamento_inativo_sem_movimentacoes(self):
+        """A exclusão remove cadastro e etiqueta e mantém o rastro na auditoria."""
+        with main.SessionLocal() as db:
+            equipamento = db.get(models.Equipamento, self.equipamento_id)
+            equipamento.ativo = False
+            equipamento.patrimonio = "PAT-77"
+            equipamento.numero_serie = "SER-88"
+            db.commit()
+        etiqueta = Path("qrcodes", f"{self.equipamento_id}.png")
+        etiqueta.write_bytes(b"png")
+
+        resposta = self.excluir_equipamento(self.cliente_admin())
+
+        self.assertEqual(resposta.status_code, 200, resposta.text)
+        self.assertFalse(etiqueta.exists())
+        with main.SessionLocal() as db:
+            self.assertIsNone(db.get(models.Equipamento, self.equipamento_id))
+            evento = (
+                db.query(models.RegistroAuditoria)
+                .filter_by(entidade="Equipamento", entidade_id=self.equipamento_id)
+                .one()
+            )
+        self.assertEqual(evento.acao, "Exclusão")
+        for dado in ("Notebook", "PAT-77", "SER-88"):
+            self.assertIn(dado, evento.detalhes)
+
+    def test_nao_exclui_equipamento_ativo(self):
+        resposta = self.excluir_equipamento(self.cliente_admin())
+        self.assertEqual(resposta.status_code, 409)
+        self.assertIn("Inative", resposta.json()["detail"])
+        self.assertEquipamentoExiste()
+
+    def test_nao_exclui_equipamento_com_movimentacao(self):
+        self.inativar_equipamento_no_banco()
+        self.registrar_movimentacao_no_banco()
+        resposta = self.excluir_equipamento(self.cliente_admin())
+        self.assertEqual(resposta.status_code, 409)
+        self.assertIn("movimentações", resposta.json()["detail"])
+        self.assertEquipamentoExiste()
+
+    def test_nao_exclui_equipamento_com_transferencia_pendente(self):
+        with main.SessionLocal() as db:
+            db.get(models.Equipamento, self.equipamento_id).ativo = False
+            db.add(
+                models.TransferenciaPendente(
+                    equipamento_id=self.equipamento_id,
+                    entregador_id=self.origem_id,
+                    responsavel_id=self.destino_id,
+                    local_id=self.local_id,
+                    data_hora="01/01/2026 10:00:00",
+                )
+            )
+            db.commit()
+        resposta = self.excluir_equipamento(self.cliente_admin())
+        self.assertEqual(resposta.status_code, 409)
+        self.assertIn("pendente", resposta.json()["detail"])
+        self.assertEquipamentoExiste()
+
+    def test_exclusao_exige_sessao_administrativa(self):
+        self.inativar_equipamento_no_banco()
+        clientes = (
+            TestClient(main.app, follow_redirects=False),
+            self.cliente_com_pin("2345"),
+            self.cliente_com_pin("1234"),
+            self.criar_supervisor("5678", "sup", self.local_id),
+        )
+        for cliente in clientes:
+            self.assertEqual(self.excluir_equipamento(cliente).status_code, 403)
+        self.assertEquipamentoExiste()
+
+    def test_exclusao_de_equipamento_inexistente(self):
+        resposta = self.cliente_admin().post("/equipamento/nao-existe/excluir", headers=HEADERS)
+        self.assertEqual(resposta.status_code, 404)
+
+    def test_botao_excluir_aparece_somente_quando_permitido(self):
+        admin = self.cliente_admin()
+        rota = f"/equipamento/{self.equipamento_id}"
+        self.assertNotIn("excluirEquipamento", admin.get(rota).text)
+
+        self.inativar_equipamento_no_banco()
+        apto = admin.get(rota).text
+        self.assertIn("excluirEquipamento", apto)
+        self.assertNotIn("não podem ser excluídos", apto)
+
+        self.registrar_movimentacao_no_banco()
+        bloqueado = admin.get(rota).text
+        self.assertNotIn("excluirEquipamento", bloqueado)
+        self.assertIn("não podem ser excluídos", bloqueado)
+
     def test_nao_inativa_equipamento_com_transferencia_pendente(self):
         """Não permitir inativação enquanto o estado depende de aceite pendente."""
         remetente = self.cliente_com_pin("2345")
