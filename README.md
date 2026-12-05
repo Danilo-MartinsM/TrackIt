@@ -1,3 +1,22 @@
+# TrackIt — Gestão e rastreabilidade de equipamentos de TI
+
+Sistema web em produção para gestão e rastreabilidade de equipamentos de TI e patrimônio multiunidade: onde está cada equipamento, com quem, por onde passou e quem autorizou.
+
+**App no ar:** https://trackit-app.duckdns.org
+**Portfólio:** https://danilo-martinsm.github.io/
+
+## O que faz
+- QR Code por item, histórico de movimentações e auditoria
+- Controle de acesso por papéis (administrador, supervisor, funcionário)
+- Relatórios em Excel/CSV, backup e restauração
+- Autenticação por PIN pessoal e senha administrativa
+
+## Tecnologias
+Python, FastAPI, SQLite, Docker, Tailwind CSS, Jinja
+
+## Como rodar
+Para publicar em VM com Docker, siga o roteiro em DEPLOY_ORACLE.md. Para manutenção, veja OPERACAO_VM_ORACLE.md. Testes: python -m unittest discover -s tests -v
+
 # TrackIT
 
 ## Organização do código
@@ -139,4 +158,3 @@ e formate o código antes de enviar alterações:
 uvx ruff@0.17.4 check --fix .
 uvx ruff@0.17.4 format .
 ```
-
